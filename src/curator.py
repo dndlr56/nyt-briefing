@@ -118,7 +118,17 @@ SUMMARY_SYSTEM_INSTRUCTION = """당신은 한국인 독자를 위한 글로벌 �
 
 DEFAULT_SELECTION_MODEL = "gemini-4-hydrogen"
 DEFAULT_SELECTION_FREE_FALLBACK_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_SELECTION_THINKING = "low"
+DEFAULT_SELECTION_FREE_FALLBACK_THINKING = "medium"
 DEFAULT_SUMMARY_MODEL = "gemini-4-hydrogen"
+
+
+def _is_flash_lite_model(model: str) -> bool:
+    return "flash-lite" in (model or "").lower()
+
+
+def _selection_max_output_tokens(thinking_level: str) -> int:
+    return 8192 if thinking_level in ("medium", "high", "xhigh") else 4096
 
 
 def select_articles(
@@ -140,6 +150,26 @@ def select_articles(
     free_alt_model = os.getenv(
         "GEMINI_SELECTION_FREE_FALLBACK_MODEL", DEFAULT_SELECTION_FREE_FALLBACK_MODEL
     ).strip()
+    env_selection_thinking = (os.getenv("GEMINI_SELECTION_THINKING") or "").strip().lower()
+    selection_thinking = env_selection_thinking or (
+        DEFAULT_SELECTION_FREE_FALLBACK_THINKING
+        if _is_flash_lite_model(selected_model)
+        else DEFAULT_SELECTION_THINKING
+    )
+    env_alt_thinking = (os.getenv("GEMINI_SELECTION_FREE_FALLBACK_THINKING") or "").strip().lower()
+    free_alt_thinking = env_alt_thinking or (
+        DEFAULT_SELECTION_FREE_FALLBACK_THINKING
+        if _is_flash_lite_model(free_alt_model)
+        else DEFAULT_SELECTION_THINKING
+    )
+    free_alt_gen_config = (
+        {
+            "thinking_level": free_alt_thinking,
+            "max_output_tokens": _selection_max_output_tokens(free_alt_thinking),
+        }
+        if free_alt_model
+        else None
+    )
     client_pool = gemini_pool or GeminiClientPool()
 
     pool = candidates[:85]
@@ -173,13 +203,14 @@ def select_articles(
                 stage="기사 선별",
                 usage_tracker=usage_tracker,
                 free_fallback_model=free_alt_model or None,
+                free_fallback_generation_config=free_alt_gen_config,
                 system_instruction=SELECTION_SYSTEM_INSTRUCTION,
                 input=prompt,
                 response_mime_type="application/json",
                 response_format=SelectionResult.model_json_schema(),
                 generation_config={
-                    "thinking_level": "low",
-                    "max_output_tokens": 4096,
+                    "thinking_level": selection_thinking,
+                    "max_output_tokens": _selection_max_output_tokens(selection_thinking),
                 },
                 store=False,
             )
