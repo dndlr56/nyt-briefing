@@ -1874,6 +1874,146 @@ class DeepDivePipelineTests(unittest.TestCase):
         self.assertFalse(res_parts[0][1])
         self.assertTrue(res_parts[1][1])
 
+    def test_flash_lite_selection_thinking_level_upgrade(self) -> None:
+        from datetime import datetime, timezone
+        import json
+        import os
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from curator import select_articles
+        from deep_dive.gemini_pool import GeminiClientPool
+        from guardian_fetcher import ArticleCandidate
+
+        # 1) GeminiClientPool: free_fallback_generation_config는 무료 대체 모델 호출에만 적용되고
+        #    원래 모델(무료/유료 우회)의 generation_config는 변경하지 않음
+        pool = GeminiClientPool(free_api_key="free", paid_api_key="paid", mode="auto")
+        recorded_free: list[tuple[str, dict]] = []
+        recorded_paid: list[tuple[str, dict]] = []
+
+        class _FreeInteractions:
+            def __init__(self, fail_alt: bool) -> None:
+                self.fail_alt = fail_alt
+
+            def create(self, **kwargs: object) -> object:
+                model_name = str(kwargs.get("model", ""))
+                gen_cfg = dict(kwargs.get("generation_config") or {})  # type: ignore[arg-type]
+                recorded_free.append((model_name, gen_cfg))
+                if model_name == "gemini-4-hydrogen" or self.fail_alt:
+                    raise RuntimeError("503 UNAVAILABLE: high demand")
+                return SimpleNamespace(output_text="ok-alt", usage=None)
+
+        class _PaidInteractions:
+            def create(self, **kwargs: object) -> object:
+                model_name = str(kwargs.get("model", ""))
+                gen_cfg = dict(kwargs.get("generation_config") or {})  # type: ignore[arg-type]
+                recorded_paid.append((model_name, gen_cfg))
+                return SimpleNamespace(output_text="ok-paid", usage=None)
+
+        orig_cfg = {"thinking_level": "low", "max_output_tokens": 4096}
+        pool._free_client = SimpleNamespace(interactions=_FreeInteractions(fail_alt=False))  # type: ignore[assignment]
+        pool._paid_client = SimpleNamespace(interactions=_PaidInteractions())  # type: ignore[assignment]
+        with mock.patch("deep_dive.gemini_pool.time.sleep"):
+            _, tier = pool.create_interaction(
+                model="gemini-4-hydrogen",
+                stage="기사 선별",
+                free_fallback_model="gemini-3.5-flash-lite",
+                free_fallback_generation_config={"thinking_level": "medium", "max_output_tokens": 8192},
+                generation_config=orig_cfg,
+                input="headlines",
+            )
+        self.assertEqual(tier, "free")
+        self.assertEqual(orig_cfg, {"thinking_level": "low", "max_output_tokens": 4096})
+        self.assertEqual(recorded_free[0], ("gemini-4-hydrogen", {"thinking_level": "low", "max_output_tokens": 4096}))
+        self.assertEqual(recorded_free[-1], ("gemini-3.5-flash-lite", {"thinking_level": "medium", "max_output_tokens": 8192}))
+        self.assertEqual(recorded_paid, [])
+
+        # 무료 대체 모델도 실패 시 유료 우회 호출은 원래 generation_config(low/4096)로 복원
+        pool2 = GeminiClientPool(free_api_key="free", paid_api_key="paid", mode="auto")
+        recorded_free.clear()
+        recorded_paid.clear()
+        pool2._free_client = SimpleNamespace(interactions=_FreeInteractions(fail_alt=True))  # type: ignore[assignment]
+        pool2._paid_client = SimpleNamespace(interactions=_PaidInteractions())  # type: ignore[assignment]
+        with mock.patch("deep_dive.gemini_pool.time.sleep"):
+            _, tier2 = pool2.create_interaction(
+                model="gemini-4-hydrogen",
+                stage="기사 선별",
+                free_fallback_model="gemini-3.5-flash-lite",
+                free_fallback_generation_config={"thinking_level": "medium", "max_output_tokens": 8192},
+                generation_config=orig_cfg,
+                input="headlines",
+            )
+        self.assertEqual(tier2, "paid")
+        self.assertEqual(recorded_free[-1], ("gemini-3.5-flash-lite", {"thinking_level": "medium", "max_output_tokens": 8192}))
+        self.assertEqual(recorded_paid, [("gemini-4-hydrogen", {"thinking_level": "low", "max_output_tokens": 4096})])
+
+        # 2) select_articles: 기본(hydrogen + flash-lite 폴백) 및 직접 flash-lite 지정 시 thinking_level 검증
+        now = datetime.now(timezone.utc)
+        candidates = [
+            ArticleCandidate(
+                article_id=f"id-{i}",
+                section="Technology",
+                title=f"Story {i}",
+                trail_text=f"Summary {i}",
+                url=f"https://example.com/{i}",
+                published_at=now,
+                wordcount=800,
+                source=("The Guardian", "BBC", "CNBC", "NPR")[i % 4],
+            )
+            for i in range(1, 13)
+        ]
+        valid_json = json.dumps(
+            {
+                "selected": [
+                    {"candidate_index": i, "category_kr": "테크·AI"}
+                    for i in range(1, 12)
+                ]
+            }
+        )
+
+        captured: list[dict] = []
+
+        class _CapturingPool:
+            def create_interaction(self, **kwargs: object) -> tuple[object, str]:
+                captured.append(dict(kwargs))
+                return SimpleNamespace(output_text=valid_json), "free"
+
+        clean_env = {
+            k: v
+            for k, v in os.environ.items()
+            if k
+            not in (
+                "GEMINI_SELECTION_MODEL",
+                "GEMINI_MODEL",
+                "GEMINI_SELECTION_FREE_FALLBACK_MODEL",
+                "GEMINI_SELECTION_THINKING",
+                "GEMINI_SELECTION_FREE_FALLBACK_THINKING",
+            )
+        }
+        with mock.patch.dict(os.environ, clean_env, clear=True):
+            picked = select_articles(candidates, gemini_pool=_CapturingPool())  # type: ignore[arg-type]
+            self.assertEqual(len(picked), 11)
+            self.assertEqual(captured[-1]["model"], "gemini-4-hydrogen")
+            self.assertEqual(
+                captured[-1]["generation_config"],
+                {"thinking_level": "low", "max_output_tokens": 4096},
+            )
+            self.assertEqual(captured[-1]["free_fallback_model"], "gemini-3.5-flash-lite")
+            self.assertEqual(
+                captured[-1]["free_fallback_generation_config"],
+                {"thinking_level": "medium", "max_output_tokens": 8192},
+            )
+
+            picked_lite = select_articles(
+                candidates, model="gemini-3.5-flash-lite", gemini_pool=_CapturingPool()  # type: ignore[arg-type]
+            )
+            self.assertEqual(len(picked_lite), 11)
+            self.assertEqual(captured[-1]["model"], "gemini-3.5-flash-lite")
+            self.assertEqual(
+                captured[-1]["generation_config"],
+                {"thinking_level": "medium", "max_output_tokens": 8192},
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

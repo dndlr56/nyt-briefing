@@ -227,6 +227,7 @@ class GeminiClientPool:
         fallback_input: Any = None,
         fallback_system_instruction: str | None = None,
         free_fallback_model: str | None = None,
+        free_fallback_generation_config: dict[str, Any] | None = None,
         **create_kwargs: Any,
     ) -> tuple[Any, str]:
         """
@@ -235,6 +236,8 @@ class GeminiClientPool:
         - 무료 티어 한도 도달, 타임아웃, 또는 반복 503 시 유료 프로젝트로 자동 전환합니다.
         - free_fallback_model 지정 시 무료 티어에서 503/할당량 초과가 나면 유료 전환 전에
           지정된 경량 모델을 무료 티어($0)로 1회 먼저 시도합니다.
+        - free_fallback_generation_config 지정 시 무료 대체 모델 호출에만 generation_config를
+          병합 적용합니다(예: 경량 모델의 thinking_level 상향).
         - cached_content 지정 시 동일 티어에서만 사용하고, 티어 전환 또는 캐시 오류 시 자동으로 일반 입력으로 폴백합니다.
         반환: (interaction, actual_tier)
         """
@@ -263,6 +266,12 @@ class GeminiClientPool:
             client = self._get_client(tier)
             call_kwargs = dict(create_kwargs)
             call_kwargs.setdefault("timeout", timeout)
+            if "generation_config" in call_kwargs and isinstance(call_kwargs["generation_config"], dict):
+                call_kwargs["generation_config"] = dict(call_kwargs["generation_config"])
+            if tier == "free" and active_model != model and free_fallback_generation_config:
+                merged_gen_cfg = dict(call_kwargs.get("generation_config") or {})
+                merged_gen_cfg.update(free_fallback_generation_config)
+                call_kwargs["generation_config"] = merged_gen_cfg
 
             use_cache = bool(
                 cached_content
