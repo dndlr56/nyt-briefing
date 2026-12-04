@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 import os
+import re
 import time
 
 from deep_dive.gemini_pool import GeminiClientPool
@@ -23,9 +24,33 @@ KST = timezone(timedelta(hours=9))
 DEFAULT_NOTE_MODEL = "gemini-4-hydrogen"
 DEFAULT_SCRIPT_MODEL = "gemini-4-hydrogen"
 # gemini-4-hydrogen 공식 지원 추론 레벨: low | medium | high (기본) | xhigh  (minimal 미지원 -> 400 에러)
-DEFAULT_NOTE_THINKING = "high"       # Stage 1: 원문 정독·정확한 번역·구조화 요약·캐스팅 설계 (1회 호출)
+DEFAULT_NOTE_THINKING = "medium"     # Stage 1: 원문 정독·정확한 번역·구조화 요약·캐스팅 설계 (high 과추론 시 JSON 붕괴 방지)
 DEFAULT_CHAPTER_THINKING = "low"     # Stage 2: 묶음 파트별 담백한 대화형 대본 전개
 DEFAULT_CHARS_PER_MINUTE = 400       # 대화형 턴 간 호흡 포함 한국어 낭독 기준 ~400자/분
+DEFAULT_NOTE_QUALITY_RETRIES = 2     # Stage 1 출력 붕괴·추론 누출 감지 시 최대 재시도 횟수
+
+_PLACEHOLDER_TOKENS = frozenset(
+    {"a", "b", "c", "x", "n/a", "na", "none", "null", "tbd", "todo", "placeholder", "...", "---", "-", "."}
+)
+_ASCII_DUMMY_RE = re.compile(r"^[A-Za-z0-9._\-]{1,2}$")
+_REASONING_LEAK_RE = re.compile(
+    r"(?:"
+    r"(?:^|[\s—–\-(\[,.!?])(?:잠깐|잠시만|아차)[,!\s]"
+    r"|—\s*아,\s*"
+    r"|실수\s*방지"
+    r"|바로\s*수정해서\s*출력"
+    r"|깔끔하게\s*표기해야\s*함"
+    r"|간결한\s*항목명이어야"
+    r"|원문\s*요약\s*수치만\s*서술해야"
+    r"|(?:수정|항목\s*정리|점검)\s*확인\s*완료"
+    r"|\b(?:item|detail_kr|content_kr|heading_kr|quote_original|translation_kr|source_label"
+    r"|focus_kr|key_points|summary_table|body_sections|dialogue_cast|tldr_bullets"
+    r"|author_stated_limitations_kr|author_conclusions_kr)\b\s*(?:은|는|이|가|을|를|:|=)"
+    r"|(?:^|[\s—–\-(\[,.!?])(?:Wait,\s*(?:I\s+should|let\s+me|the\s+\w+\s+field)|Oops,|Let\s+me\s+(?:fix|rewrite|correct)\s+this)"
+    r")",
+    re.IGNORECASE,
+)
+_META_SPIRAL_WORDS_RE = re.compile(r"(?:완료|확인|정리|수정|반영|점검|표기)")
 
 
 def sanitize_thinking_level(model: str, level: str) -> str:
@@ -42,6 +67,126 @@ def sanitize_thinking_level(model: str, level: str) -> str:
     if cleaned not in ("minimal", "low", "medium", "high", "xhigh"):
         return "low"
     return cleaned
+
+
+def _step_down_thinking_level(model: str, level: str) -> str:
+    """출력 붕괴 재시도 시 추론 강도를 한 단계 낮춰 과추론 루프 재발을 줄입니다."""
+    current = sanitize_thinking_level(model, level)
+    order = ["low", "medium", "high", "xhigh"]
+    if current in order:
+        idx = order.index(current)
+        if idx > 0:
+            return sanitize_thinking_level(model, order[idx - 1])
+    return sanitize_thinking_level(model, "low")
+
+
+def _is_placeholder_text(text: str) -> bool:
+    """Structured Output 붕괴 시 모델이 채워 넣는 1~2글자 더미·플레이스홀더 문자열을 탐지합니다."""
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return True
+    if cleaned.lower() in _PLACEHOLDER_TOKENS:
+        return True
+    if _ASCII_DUMMY_RE.fullmatch(cleaned):
+        return True
+    return False
+
+
+def _has_repetition_spiral(text: str, *, is_short_label: bool = False) -> bool:
+    """단일 필드 내부에서 모델이 동일 구절·메타 단어를 반복하는 생성 붕괴 루프를 탐지합니다."""
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return False
+    if is_short_label and len(_META_SPIRAL_WORDS_RE.findall(cleaned)) >= 4:
+        return True
+    tokens = [tok for tok in re.findall(r"[가-힣A-Za-z0-9]{2,}", cleaned)]
+    if len(tokens) < 10:
+        return False
+    bigram_counts: dict[tuple[str, str], int] = {}
+    for idx in range(len(tokens) - 1):
+        bg = (tokens[idx], tokens[idx + 1])
+        bigram_counts[bg] = bigram_counts.get(bg, 0) + 1
+        if bigram_counts[bg] >= 3 and (is_short_label or len(tokens) <= 40):
+            return True
+    return False
+
+
+def find_study_note_corruption_issues(note: DeepDiveStudyNote) -> list[str]:
+    """
+    Stage 1 구조화 요약 노트(DeepDiveStudyNote)에서 Structured Output 붕괴,
+    더미 값("a"/"b"/"c") 채우기, 내부 추론/자기수정 독백 누출을 탐지합니다.
+    문제가 없으면 빈 리스트를 반환합니다.
+    """
+    issues: list[str] = []
+
+    def _check_field(
+        field_name: str,
+        value: str,
+        *,
+        min_chars: int,
+        max_chars: int | None = None,
+        is_short_label: bool = False,
+    ) -> None:
+        text = (value or "").strip()
+        if _is_placeholder_text(text):
+            issues.append(f"{field_name}: 더미/플레이스홀더 값({text!r})")
+            return
+        if len(text) < min_chars:
+            issues.append(f"{field_name}: 비정상 단문({len(text)}자 < {min_chars}자, {text!r})")
+        if max_chars is not None and len(text) > max_chars:
+            issues.append(f"{field_name}: 라벨 길이 폭주({len(text)}자 > {max_chars}자)")
+        leak = _REASONING_LEAK_RE.search(text)
+        if leak:
+            issues.append(f"{field_name}: 모델 추론/자기수정 독백 누출({leak.group(0).strip()!r})")
+        elif _has_repetition_spiral(text, is_short_label=is_short_label):
+            issues.append(f"{field_name}: 구절 반복 붕괴 의심")
+
+    _check_field("episode_title_kr", note.episode_title_kr, min_chars=5, is_short_label=True)
+    _check_field("subtitle_kr", note.subtitle_kr, min_chars=8)
+    _check_field("overview_and_purpose_kr", note.overview_and_purpose_kr, min_chars=30)
+    _check_field("methodology_and_evidence_kr", note.methodology_and_evidence_kr, min_chars=30)
+
+    for idx, bullet in enumerate(note.tldr_bullets, start=1):
+        _check_field(f"tldr_bullets[{idx}]", bullet, min_chars=10)
+
+    for idx, sec in enumerate(note.body_sections, start=1):
+        _check_field(f"body_sections[{idx}].heading_kr", sec.heading_kr, min_chars=3, is_short_label=True)
+        _check_field(f"body_sections[{idx}].content_kr", sec.content_kr, min_chars=30)
+
+    for idx, row in enumerate(note.summary_table, start=1):
+        _check_field(
+            f"summary_table[{idx}].item",
+            row.item,
+            min_chars=2,
+            max_chars=120,
+            is_short_label=True,
+        )
+        _check_field(f"summary_table[{idx}].detail_kr", row.detail_kr, min_chars=8)
+
+    for idx, lim in enumerate(note.author_stated_limitations_kr, start=1):
+        _check_field(f"author_stated_limitations_kr[{idx}]", lim, min_chars=10)
+
+    for idx, conc in enumerate(note.author_conclusions_kr, start=1):
+        _check_field(f"author_conclusions_kr[{idx}]", conc, min_chars=10)
+
+    for idx, q in enumerate(note.key_quotes, start=1):
+        _check_field(f"key_quotes[{idx}].quote_original", q.quote_original, min_chars=10)
+        _check_field(f"key_quotes[{idx}].translation_kr", q.translation_kr, min_chars=8)
+        _check_field(f"key_quotes[{idx}].source_label", q.source_label, min_chars=2, is_short_label=True)
+
+    _check_field("dialogue_cast.format_reason_kr", note.dialogue_cast.format_reason_kr, min_chars=6)
+    for idx, sp in enumerate(note.dialogue_cast.speakers, start=1):
+        _check_field(f"dialogue_cast.speakers[{idx}].name_kr", sp.name_kr, min_chars=1, is_short_label=True)
+        _check_field(f"dialogue_cast.speakers[{idx}].role_title_kr", sp.role_title_kr, min_chars=2, is_short_label=True)
+        _check_field(f"dialogue_cast.speakers[{idx}].perspective_kr", sp.perspective_kr, min_chars=8)
+
+    for idx, ch in enumerate(note.chapters, start=1):
+        _check_field(f"chapters[{idx}].title_kr", ch.title_kr, min_chars=4, is_short_label=True)
+        _check_field(f"chapters[{idx}].focus_kr", ch.focus_kr, min_chars=8)
+        for kp_idx, kp in enumerate(ch.key_points, start=1):
+            _check_field(f"chapters[{idx}].key_points[{kp_idx}]", kp, min_chars=3, is_short_label=True)
+
+    return issues
 
 
 STUDY_NOTE_SYSTEM_INSTRUCTION = """당신은 학술 논문·장문 보고서·판례·심층 에세이를 왜곡이나 공허한 미사여구 없이 **밀도 높고 읽기 편한 한국어 연구 노트로 구조화하는 수석 학술 편집자**입니다.
@@ -151,6 +296,7 @@ def generate_study_note(
     model: str | None = None,
     usage_tracker: RunUsageTracker | None = None,
     gemini_pool: GeminiClientPool | None = None,
+    max_quality_retries: int = DEFAULT_NOTE_QUALITY_RETRIES,
 ) -> DeepDiveStudyNote:
     """Stage 1: 원문 전문을 자연스러운 한국어로 충실하게 번역·구조화 요약하고 대화 캐스팅 및 챕터 설계도를 생성합니다."""
     selected_model = model or os.getenv("DEEP_NOTE_MODEL", DEFAULT_NOTE_MODEL)
@@ -167,7 +313,7 @@ def generate_study_note(
     )
 
     # 컨텍스트 캐시 친화적으로 대용량 원문(docs_context)을 맨 앞에 배치
-    prompt = (
+    base_prompt = (
         f"{docs_context}\n\n"
         f"=== 요약 및 설계 지시 ===\n"
         f"오늘의 테마 힌트: {theme.emoji} {theme.label_kr} ({theme.theme_id})\n"
@@ -182,23 +328,81 @@ def generate_study_note(
         "4~6개 오디오 챕터 설계도를 JSON으로 작성해 주세요."
     )
 
-    tier_label = pool.active_tier_for(selected_model)
-    print(
-        f"      [Stage 1] 원문 충실 번역·구조화 요약·캐스팅 생성 중 "
-        f"(model={selected_model}, thinking={note_thinking}, tier={tier_label})..."
+    total_attempts = max(1, int(max_quality_retries) + 1)
+    current_thinking = note_thinking
+    last_issues: list[str] = []
+    last_validation_error: Exception | None = None
+
+    for attempt in range(1, total_attempts + 1):
+        prompt = base_prompt
+        if attempt > 1:
+            # 원문 프리픽스(docs_context)는 바이트 동일 유지해 Implicit Context Caching 적중률 보존
+            prompt = (
+                f"{base_prompt}\n\n"
+                "[중요 출력 검증 주의] 직전 응답에서 일부 JSON 필드가 단문 더미('a', 'b', 'c')나 "
+                "내부 수정 메모로 훼손되었습니다. 모든 필드(summary_table, key_quotes, "
+                "author_stated_limitations_kr, author_conclusions_kr, dialogue_cast, chapters)를 "
+                "자기수정 독백이나 생략 없이 끝까지 완결된 한국어/원문 내용으로 채워 주세요. "
+                "summary_table의 item은 3~25자 이내의 간결한 항목명만 작성하세요."
+            )
+
+        tier_label = pool.active_tier_for(selected_model)
+        retry_tag = "" if attempt == 1 else f" [재시도 {attempt - 1}/{total_attempts - 1}]"
+        stage_label = "원문 번역·구조화 요약" if attempt == 1 else f"원문 번역·구조화 요약 (재시도 {attempt - 1})"
+        print(
+            f"      [Stage 1] 원문 충실 번역·구조화 요약·캐스팅 생성 중{retry_tag} "
+            f"(model={selected_model}, thinking={current_thinking}, tier={tier_label})..."
+        )
+        raw_json = _call_json_interaction(
+            pool=pool,
+            model=selected_model,
+            system_instruction=STUDY_NOTE_SYSTEM_INSTRUCTION,
+            prompt=prompt,
+            schema=DeepDiveStudyNote.model_json_schema(),
+            max_output_tokens=32768,
+            thinking_level=current_thinking,
+            stage=stage_label,
+            usage_tracker=usage_tracker,
+        )
+
+        try:
+            note = DeepDiveStudyNote.model_validate_json(raw_json)
+        except Exception as exc:
+            last_validation_error = exc
+            last_issues = [f"JSON 스키마 파싱 실패: {exc}"]
+            if attempt < total_attempts:
+                next_thinking = _step_down_thinking_level(selected_model, current_thinking)
+                print(
+                    f"      [WARN] [Stage 1] JSON 파싱 실패 ({type(exc).__name__}) -> "
+                    f"thinking={next_thinking}으로 재시도 ({attempt}/{total_attempts - 1})..."
+                )
+                current_thinking = next_thinking
+                continue
+            raise
+
+        issues = find_study_note_corruption_issues(note)
+        if not issues:
+            return note
+
+        last_issues = issues
+        preview = "; ".join(issues[:4])
+        if len(issues) > 4:
+            preview += f" 외 {len(issues) - 4}건"
+        if attempt < total_attempts:
+            next_thinking = _step_down_thinking_level(selected_model, current_thinking)
+            print(
+                f"      [WARN] [Stage 1] 요약 노트 출력 붕괴/추론 누출 감지 ({len(issues)}건: {preview}) -> "
+                f"thinking={next_thinking}으로 자동 재시도 ({attempt}/{total_attempts - 1})..."
+            )
+            current_thinking = next_thinking
+            continue
+
+    summary = "; ".join(last_issues[:5])
+    if last_validation_error is not None and not last_issues:
+        raise last_validation_error
+    raise RuntimeError(
+        f"Stage 1 요약 노트 품질 검증 실패 ({total_attempts}회 시도 후 붕괴/추론 누출 지속: {summary})"
     )
-    raw_json = _call_json_interaction(
-        pool=pool,
-        model=selected_model,
-        system_instruction=STUDY_NOTE_SYSTEM_INSTRUCTION,
-        prompt=prompt,
-        schema=DeepDiveStudyNote.model_json_schema(),
-        max_output_tokens=32768,
-        thinking_level=note_thinking,
-        stage="원문 번역·구조화 요약",
-        usage_tracker=usage_tracker,
-    )
-    return DeepDiveStudyNote.model_validate_json(raw_json)
 
 
 def _normalize_speaker_ids(
