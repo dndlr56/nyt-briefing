@@ -2014,6 +2014,136 @@ class DeepDivePipelineTests(unittest.TestCase):
                 {"thinking_level": "medium", "max_output_tokens": 8192},
             )
 
+    def test_stage1_study_note_corruption_detection_and_auto_retry(self) -> None:
+        """Stage 1 기본 thinking=medium, 추론 누출·더미('a'/'b'/'c') 붕괴 감지 및 자동 재시도 복구를 검증합니다."""
+        import os
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from deep_dive.writer import (
+            DEFAULT_NOTE_THINKING,
+            _step_down_thinking_level,
+            find_study_note_corruption_issues,
+            generate_study_note,
+        )
+
+        # 1) 기본값은 medium, 재시도 시 단계적 하향
+        self.assertEqual(DEFAULT_NOTE_THINKING, "medium")
+        self.assertEqual(_step_down_thinking_level("gemini-4-hydrogen", "xhigh"), "high")
+        self.assertEqual(_step_down_thinking_level("gemini-4-hydrogen", "high"), "medium")
+        self.assertEqual(_step_down_thinking_level("gemini-4-hydrogen", "medium"), "low")
+        self.assertEqual(_step_down_thinking_level("gemini-4-hydrogen", "low"), "low")
+
+        # 2) 정상 노트는 문제 0건
+        healthy_note = _sample_note()
+        self.assertEqual(find_study_note_corruption_issues(healthy_note), [])
+
+        # 3) 2026-12-03 실제 붕괴 사례 재현(추론 독백 누출 + 반복 폭주 + 'a'/'b'/'c' 더미)
+        corrupted_note = healthy_note.model_copy(
+            update={
+                "summary_table": [
+                    SummaryTableRow(
+                        item=(
+                            "소비 지출 급감 (2020년 4월 저점 대비 2월 기준 변화율 및 비중 분석 결과 "
+                            "요약 표기 반영 확인 포함 내역 정리 항목 수정 확인 완료 항목 정리 완료 점검 완료 — 아, 깔끔하게 표기해야 함!)"
+                        ),
+                        detail_kr="잠깐, item은 간결한 항목명이어야 한다.",
+                    ),
+                    SummaryTableRow(
+                        item="소비 지출 급감 (원문 요약 수치만 서술해야 함!)",
+                        detail_kr="아차, 실수 방지",
+                    ),
+                    SummaryTableRow(
+                        item="소비 지출 급감 (정리본 확인 완료 반영!)",
+                        detail_kr="잠시만, 바로 수정해서 출력한다!",
+                    ),
+                ],
+                "key_quotes": [
+                    KeyQuote(quote_original="a", translation_kr="b", source_label="c"),
+                    KeyQuote(quote_original="a", translation_kr="b", source_label="c"),
+                ],
+                "author_stated_limitations_kr": ["a"],
+                "author_conclusions_kr": ["a", "b"],
+                "chapters": [
+                    ChapterBlueprint(chapter_number=i, title_kr="a", focus_kr="a", key_points=["a", "a"])
+                    for i in range(1, 5)
+                ],
+            }
+        )
+        issues = find_study_note_corruption_issues(corrupted_note)
+        self.assertTrue(len(issues) >= 10, f"expected many corruption issues, got: {issues}")
+        joined = "\n".join(issues)
+        self.assertIn("summary_table[1].item", joined)
+        self.assertIn("summary_table[1].detail_kr", joined)
+        self.assertIn("key_quotes[1].quote_original", joined)
+        self.assertIn("chapters[1].title_kr", joined)
+
+        # 4) generate_study_note: 1차 호출이 붕괴 JSON 반환 시 thinking=medium -> low로 자동 재시도 후 복구
+        doc = FetchedDocument(
+            candidate=SourceCandidate(
+                title="The Economic Impacts of COVID-19",
+                url="https://example.org/covid-qje",
+                source_name="QJE",
+                theme_id="econ_geopolitics",
+            ),
+            full_text="Private sector data tracking economic impacts of COVID-19. " * 100,
+            text_source="pmc_xml",
+        )
+        theme = resolve_theme_slot("econ_geopolitics")
+        decision = CurationDecision(
+            mode="single_deep_dive",
+            unifying_angle_kr="민간 실시간 데이터로 본 코로나19 경제 충격",
+            sub_subject_kr="거시경제·실증 데이터 분석",
+            picks=[CuratedPick(candidate_index=1, why_selected_kr="대표 실증 연구")],
+        )
+
+        corrupted_json = corrupted_note.model_dump_json()
+        healthy_json = healthy_note.model_dump_json()
+        recorded_calls: list[dict] = []
+
+        class _SequencedPool:
+            def __init__(self, responses: list[str]) -> None:
+                self._responses = list(responses)
+
+            def active_tier_for(self, _model: str = "") -> str:
+                return "free"
+
+            def create_interaction(self, **kwargs: object) -> tuple[object, str]:
+                recorded_calls.append(dict(kwargs))
+                payload = self._responses.pop(0)
+                return SimpleNamespace(output_text=payload), "free"
+
+        clean_env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in ("DEEP_NOTE_MODEL", "DEEP_NOTE_THINKING")
+        }
+        with mock.patch.dict(os.environ, clean_env, clear=True):
+            recovered = generate_study_note(
+                docs=[doc],
+                theme=theme,
+                decision=decision,
+                gemini_pool=_SequencedPool([corrupted_json, healthy_json]),  # type: ignore[arg-type]
+            )
+            self.assertEqual(recovered.episode_title_kr, healthy_note.episode_title_kr)
+            self.assertEqual(len(recorded_calls), 2)
+            self.assertEqual(recorded_calls[0]["generation_config"]["thinking_level"], "medium")
+            self.assertEqual(recorded_calls[1]["generation_config"]["thinking_level"], "low")
+            # Implicit Context Caching 보존: 원문 프리픽스가 바이트 동일해야 함
+            self.assertTrue(
+                str(recorded_calls[1]["input"]).startswith(str(recorded_calls[0]["input"]))
+            )
+
+            # 5) 재시도 소진 시에도 계속 붕괴되면 조용히 통과시키지 않고 RuntimeError 발생
+            with self.assertRaises(RuntimeError):
+                generate_study_note(
+                    docs=[doc],
+                    theme=theme,
+                    decision=decision,
+                    gemini_pool=_SequencedPool([corrupted_json, corrupted_json]),  # type: ignore[arg-type]
+                    max_quality_retries=1,
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
