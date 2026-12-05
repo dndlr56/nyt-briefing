@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 import os
-import re
 import time
 
 from deep_dive.gemini_pool import GeminiClientPool
@@ -27,30 +26,11 @@ DEFAULT_SCRIPT_MODEL = "gemini-4-hydrogen"
 DEFAULT_NOTE_THINKING = "medium"     # Stage 1: 원문 정독·정확한 번역·구조화 요약·캐스팅 설계 (high 과추론 시 JSON 붕괴 방지)
 DEFAULT_CHAPTER_THINKING = "low"     # Stage 2: 묶음 파트별 담백한 대화형 대본 전개
 DEFAULT_CHARS_PER_MINUTE = 400       # 대화형 턴 간 호흡 포함 한국어 낭독 기준 ~400자/분
-DEFAULT_NOTE_QUALITY_RETRIES = 2     # Stage 1 출력 붕괴·추론 누출 감지 시 최대 재시도 횟수
+DEFAULT_NOTE_QUALITY_RETRIES = 1     # Stage 1 구조 붕괴 감지 시 최대 1회 재시도
 
 _PLACEHOLDER_TOKENS = frozenset(
     {"a", "b", "c", "x", "n/a", "na", "none", "null", "tbd", "todo", "placeholder", "...", "---", "-", "."}
 )
-_ASCII_DUMMY_RE = re.compile(r"^[A-Za-z0-9._\-]{1,2}$")
-_REASONING_LEAK_RE = re.compile(
-    r"(?:"
-    r"(?:^|[\s—–\-(\[,.!?])(?:잠깐|잠시만|아차)[,!\s]"
-    r"|—\s*아,\s*"
-    r"|실수\s*방지"
-    r"|바로\s*수정해서\s*출력"
-    r"|깔끔하게\s*표기해야\s*함"
-    r"|간결한\s*항목명이어야"
-    r"|원문\s*요약\s*수치만\s*서술해야"
-    r"|(?:수정|항목\s*정리|점검)\s*확인\s*완료"
-    r"|\b(?:item|detail_kr|content_kr|heading_kr|quote_original|translation_kr|source_label"
-    r"|focus_kr|key_points|summary_table|body_sections|dialogue_cast|tldr_bullets"
-    r"|author_stated_limitations_kr|author_conclusions_kr)\b\s*(?:은|는|이|가|을|를|:|=)"
-    r"|(?:^|[\s—–\-(\[,.!?])(?:Wait,\s*(?:I\s+should|let\s+me|the\s+\w+\s+field)|Oops,|Let\s+me\s+(?:fix|rewrite|correct)\s+this)"
-    r")",
-    re.IGNORECASE,
-)
-_META_SPIRAL_WORDS_RE = re.compile(r"(?:완료|확인|정리|수정|반영|점검|표기)")
 
 
 def sanitize_thinking_level(model: str, level: str) -> str:
@@ -81,40 +61,21 @@ def _step_down_thinking_level(model: str, level: str) -> str:
 
 
 def _is_placeholder_text(text: str) -> bool:
-    """Structured Output 붕괴 시 모델이 채워 넣는 1~2글자 더미·플레이스홀더 문자열을 탐지합니다."""
+    """Structured Output 붕괴 시 모델이 채워 넣는 1글자 더미·플레이스홀더 문자열을 탐지합니다."""
     cleaned = (text or "").strip()
     if not cleaned:
         return True
     if cleaned.lower() in _PLACEHOLDER_TOKENS:
         return True
-    if _ASCII_DUMMY_RE.fullmatch(cleaned):
+    if len(cleaned) == 1 and cleaned.isascii():
         return True
-    return False
-
-
-def _has_repetition_spiral(text: str, *, is_short_label: bool = False) -> bool:
-    """단일 필드 내부에서 모델이 동일 구절·메타 단어를 반복하는 생성 붕괴 루프를 탐지합니다."""
-    cleaned = (text or "").strip()
-    if not cleaned:
-        return False
-    if is_short_label and len(_META_SPIRAL_WORDS_RE.findall(cleaned)) >= 4:
-        return True
-    tokens = [tok for tok in re.findall(r"[가-힣A-Za-z0-9]{2,}", cleaned)]
-    if len(tokens) < 10:
-        return False
-    bigram_counts: dict[tuple[str, str], int] = {}
-    for idx in range(len(tokens) - 1):
-        bg = (tokens[idx], tokens[idx + 1])
-        bigram_counts[bg] = bigram_counts.get(bg, 0) + 1
-        if bigram_counts[bg] >= 3 and (is_short_label or len(tokens) <= 40):
-            return True
     return False
 
 
 def find_study_note_corruption_issues(note: DeepDiveStudyNote) -> list[str]:
     """
     Stage 1 구조화 요약 노트(DeepDiveStudyNote)에서 Structured Output 붕괴,
-    더미 값("a"/"b"/"c") 채우기, 내부 추론/자기수정 독백 누출을 탐지합니다.
+    더미 값("a"/"b"/"c") 채우기, 라벨 길이 폭주를 탐지합니다.
     문제가 없으면 빈 리스트를 반환합니다.
     """
     issues: list[str] = []
@@ -125,7 +86,6 @@ def find_study_note_corruption_issues(note: DeepDiveStudyNote) -> list[str]:
         *,
         min_chars: int,
         max_chars: int | None = None,
-        is_short_label: bool = False,
     ) -> None:
         text = (value or "").strip()
         if _is_placeholder_text(text):
@@ -135,13 +95,8 @@ def find_study_note_corruption_issues(note: DeepDiveStudyNote) -> list[str]:
             issues.append(f"{field_name}: 비정상 단문({len(text)}자 < {min_chars}자, {text!r})")
         if max_chars is not None and len(text) > max_chars:
             issues.append(f"{field_name}: 라벨 길이 폭주({len(text)}자 > {max_chars}자)")
-        leak = _REASONING_LEAK_RE.search(text)
-        if leak:
-            issues.append(f"{field_name}: 모델 추론/자기수정 독백 누출({leak.group(0).strip()!r})")
-        elif _has_repetition_spiral(text, is_short_label=is_short_label):
-            issues.append(f"{field_name}: 구절 반복 붕괴 의심")
 
-    _check_field("episode_title_kr", note.episode_title_kr, min_chars=5, is_short_label=True)
+    _check_field("episode_title_kr", note.episode_title_kr, min_chars=5)
     _check_field("subtitle_kr", note.subtitle_kr, min_chars=8)
     _check_field("overview_and_purpose_kr", note.overview_and_purpose_kr, min_chars=30)
     _check_field("methodology_and_evidence_kr", note.methodology_and_evidence_kr, min_chars=30)
@@ -150,7 +105,7 @@ def find_study_note_corruption_issues(note: DeepDiveStudyNote) -> list[str]:
         _check_field(f"tldr_bullets[{idx}]", bullet, min_chars=10)
 
     for idx, sec in enumerate(note.body_sections, start=1):
-        _check_field(f"body_sections[{idx}].heading_kr", sec.heading_kr, min_chars=3, is_short_label=True)
+        _check_field(f"body_sections[{idx}].heading_kr", sec.heading_kr, min_chars=3)
         _check_field(f"body_sections[{idx}].content_kr", sec.content_kr, min_chars=30)
 
     for idx, row in enumerate(note.summary_table, start=1):
@@ -158,8 +113,7 @@ def find_study_note_corruption_issues(note: DeepDiveStudyNote) -> list[str]:
             f"summary_table[{idx}].item",
             row.item,
             min_chars=2,
-            max_chars=120,
-            is_short_label=True,
+            max_chars=80,
         )
         _check_field(f"summary_table[{idx}].detail_kr", row.detail_kr, min_chars=8)
 
@@ -172,19 +126,19 @@ def find_study_note_corruption_issues(note: DeepDiveStudyNote) -> list[str]:
     for idx, q in enumerate(note.key_quotes, start=1):
         _check_field(f"key_quotes[{idx}].quote_original", q.quote_original, min_chars=10)
         _check_field(f"key_quotes[{idx}].translation_kr", q.translation_kr, min_chars=8)
-        _check_field(f"key_quotes[{idx}].source_label", q.source_label, min_chars=2, is_short_label=True)
+        _check_field(f"key_quotes[{idx}].source_label", q.source_label, min_chars=2)
 
     _check_field("dialogue_cast.format_reason_kr", note.dialogue_cast.format_reason_kr, min_chars=6)
     for idx, sp in enumerate(note.dialogue_cast.speakers, start=1):
-        _check_field(f"dialogue_cast.speakers[{idx}].name_kr", sp.name_kr, min_chars=1, is_short_label=True)
-        _check_field(f"dialogue_cast.speakers[{idx}].role_title_kr", sp.role_title_kr, min_chars=2, is_short_label=True)
+        _check_field(f"dialogue_cast.speakers[{idx}].name_kr", sp.name_kr, min_chars=1)
+        _check_field(f"dialogue_cast.speakers[{idx}].role_title_kr", sp.role_title_kr, min_chars=2)
         _check_field(f"dialogue_cast.speakers[{idx}].perspective_kr", sp.perspective_kr, min_chars=8)
 
     for idx, ch in enumerate(note.chapters, start=1):
-        _check_field(f"chapters[{idx}].title_kr", ch.title_kr, min_chars=4, is_short_label=True)
+        _check_field(f"chapters[{idx}].title_kr", ch.title_kr, min_chars=4)
         _check_field(f"chapters[{idx}].focus_kr", ch.focus_kr, min_chars=8)
         for kp_idx, kp in enumerate(ch.key_points, start=1):
-            _check_field(f"chapters[{idx}].key_points[{kp_idx}]", kp, min_chars=3, is_short_label=True)
+            _check_field(f"chapters[{idx}].key_points[{kp_idx}]", kp, min_chars=3)
 
     return issues
 
@@ -391,7 +345,7 @@ def generate_study_note(
         if attempt < total_attempts:
             next_thinking = _step_down_thinking_level(selected_model, current_thinking)
             print(
-                f"      [WARN] [Stage 1] 요약 노트 출력 붕괴/추론 누출 감지 ({len(issues)}건: {preview}) -> "
+                f"      [WARN] [Stage 1] 요약 노트 출력 구조 붕괴 감지 ({len(issues)}건: {preview}) -> "
                 f"thinking={next_thinking}으로 자동 재시도 ({attempt}/{total_attempts - 1})..."
             )
             current_thinking = next_thinking
@@ -401,7 +355,7 @@ def generate_study_note(
     if last_validation_error is not None and not last_issues:
         raise last_validation_error
     raise RuntimeError(
-        f"Stage 1 요약 노트 품질 검증 실패 ({total_attempts}회 시도 후 붕괴/추론 누출 지속: {summary})"
+        f"Stage 1 요약 노트 품질 검증 실패 ({total_attempts}회 시도 후 출력 구조 붕괴 지속: {summary})"
     )
 
 

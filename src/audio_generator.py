@@ -15,11 +15,9 @@ import tempfile
 import time
 import wave
 
-from google import genai
 import requests
 
 from script_writer import RoundupAudioScript, get_script_segments
-from usage_tracker import is_rate_limit_error, try_switch_to_paid_key
 
 
 KST = timezone(timedelta(hours=9))
@@ -395,12 +393,16 @@ MIN_TTS_SECONDS_PER_CHAR = 0.085
 
 
 def _is_tts_audio_truncated(text: str, wav_bytes: bytes) -> tuple[bool, float, float]:
-    """생성된 WAV 길이가 입력 텍스트 길이 대비 비정상적으로 짧은지(구간 스킵 의심) 검사합니다."""
+    """생성된 WAV 길이가 입력 텍스트 길이 대비 비정상적으로 짧거나 0초(손상)인지 검사합니다."""
     char_count = len((text or "").strip())
     wav_dur = _get_wav_duration_seconds(wav_bytes)
-    if char_count < MIN_TTS_DURATION_CHECK_CHARS or wav_dur <= 0:
+    if char_count == 0:
         return False, wav_dur, 0.0
     min_expected = char_count * MIN_TTS_SECONDS_PER_CHAR
+    if wav_dur <= 0:
+        return True, wav_dur, min_expected
+    if char_count < MIN_TTS_DURATION_CHECK_CHARS:
+        return False, wav_dur, 0.0
     return wav_dur < min_expected, wav_dur, min_expected
 
 
@@ -452,79 +454,6 @@ def _group_segments_balanced(
 ) -> list[str]:
     """세그먼트 순서를 유지하면서 최대 max_parts개의 균형 잡힌 파트(~2분 내외)로 묶습니다."""
     return ["\n\n".join(group) for group in _group_segment_lists_balanced(segments, max_parts=max_parts)]
-
-
-def _synthesize_gemini_tts_part(
-    client: genai.Client,
-    text: str,
-    model: str,
-    voice: str,
-    style: str,
-    max_retries: int = 4,
-) -> tuple[bytes, genai.Client]:
-    """Gemini TTS로 단일 파트를 WAV 음성 합성합니다 (무료 한도 소진 시 유료 키 자동 전환 포함)."""
-    part_payload: dict[str, object] = {
-        "type": "text",
-        "text": text.strip(),
-    }
-    if style and style.strip():
-        part_payload["annotations"] = [
-            {
-                "type": "speech_metadata",
-                "style": style.strip(),
-            }
-        ]
-
-    active_client = client
-    last_exc: Exception | None = None
-    for attempt in range(1, max_retries + 1):
-        try:
-            interaction = active_client.interactions.create(
-                model=model,
-                input=[part_payload],
-                response_format={"type": "audio"},
-                generation_config={
-                    "speech_config": [
-                        {"voice": voice},
-                    ]
-                },
-                store=False,
-            )
-
-            output_audio = getattr(interaction, "output_audio", None)
-            raw_data = getattr(output_audio, "data", None) if output_audio is not None else None
-            if not raw_data:
-                raise RuntimeError(
-                    "Gemini TTS API 응답에서 오디오 데이터를 찾지 못했습니다."
-                )
-
-            if isinstance(raw_data, bytes):
-                return raw_data, active_client
-            if isinstance(raw_data, str):
-                return base64.b64decode(raw_data), active_client
-            raise TypeError(f"예상하지 못한 오디오 데이터 타입입니다: {type(raw_data)}")
-        except Exception as exc:
-            last_exc = exc
-            if attempt < max_retries:
-                if is_rate_limit_error(exc):
-                    if attempt >= 2:
-                        paid_key = try_switch_to_paid_key()
-                        if paid_key:
-                            active_client = genai.Client(
-                                api_key=paid_key,
-                                http_options={"api_version": "v1beta"},
-                            )
-                            continue
-                    wait_sec = 22
-                else:
-                    wait_sec = 5 * attempt
-                print(
-                    f"      [WARN] Gemini TTS attempt {attempt}/{max_retries} failed "
-                    f"({type(exc).__name__}: {exc}). Retrying in {wait_sec}s..."
-                )
-                time.sleep(wait_sec)
-
-    raise RuntimeError(f"Gemini TTS 합성 {max_retries}회 실패: {last_exc}")
 
 
 def _concat_audio_parts_to_mp3(
@@ -682,9 +611,13 @@ def generate_audio_from_segments(
 
             def _call_gemini_single_tts(text: str, stage_label: str) -> bytes:
                 nonlocal last_call_start
+                needs_free_pacing = (
+                    pool.is_free_tier_for(selected_model)
+                    and pool.last_tier_for(selected_model) == "free"
+                )
                 min_interval = (
                     GEMINI_TTS_MIN_INTERVAL_SECONDS
-                    if pool.is_free_tier_for(selected_model)
+                    if needs_free_pacing
                     else 0.5
                 )
                 if last_call_start > 0 and min_interval > 0:
@@ -1050,9 +983,13 @@ def _synthesize_gemini_dialogue_parts(
 
     def _call_dialogue_chunk(turns: list[tuple[str, str]], stage_label: str) -> bytes:
         nonlocal last_call_start
-        # 무료 티어(3 RPM)일 때만 22초 간격 유지; 유료 티어로 전환되면 즉시 0.5초 간격으로 가속
+        # 무료 티어(3 RPM)일 때만 22초 간격 유지; 유료 티어로 전환(또는 1회 우회)되면 즉시 0.5초 간격으로 가속
         if last_call_start > 0:
-            min_gap = GEMINI_TTS_MIN_INTERVAL_SECONDS if pool.is_free_tier_for(tts_model) else 0.5
+            needs_free_pacing = (
+                pool.is_free_tier_for(tts_model)
+                and pool.last_tier_for(tts_model) == "free"
+            )
+            min_gap = GEMINI_TTS_MIN_INTERVAL_SECONDS if needs_free_pacing else 0.5
             elapsed = time.monotonic() - last_call_start
             if elapsed < min_gap:
                 sleep_sec = min_gap - elapsed

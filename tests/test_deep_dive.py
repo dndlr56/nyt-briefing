@@ -1169,6 +1169,53 @@ class DeepDivePipelineTests(unittest.TestCase):
         self.assertEqual(slow_attempts["n"], 3)
         self.assertEqual([c.args[0] for c in slow_sleep.call_args_list], [10, 25])
 
+        # 4) FAILOVER-ONCE 유료 호출에서 일시 오류 발생 시 무료로 회귀하지 않고 유료에서 재시도 성공
+        retry_pool = GeminiClientPool(free_api_key="free", paid_api_key="paid", mode="auto")
+        call_trace: list[tuple[str, str]] = []
+
+        class _FreeFailAll:
+            def create(self, **kwargs: object) -> object:
+                call_trace.append(("free", str(kwargs.get("model", ""))))
+                raise RuntimeError("503 UNAVAILABLE: overloaded")
+
+        class _PaidFailOnce:
+            def __init__(self) -> None:
+                self.calls = 0
+
+            def create(self, **kwargs: object) -> object:
+                self.calls += 1
+                call_trace.append(("paid", str(kwargs.get("model", ""))))
+                if self.calls == 1:
+                    raise RuntimeError("503 UNAVAILABLE: transient paid blip")
+                return SimpleNamespace(output_text="ok-paid-retry", usage=None)
+
+        paid_fail_once = _PaidFailOnce()
+        retry_pool._free_client = SimpleNamespace(interactions=_FreeFailAll())  # type: ignore[assignment]
+        retry_pool._paid_client = SimpleNamespace(interactions=paid_fail_once)  # type: ignore[assignment]
+
+        with mock.patch("deep_dive.gemini_pool.time.sleep"):
+            res_paid, tier_paid = retry_pool.create_interaction(
+                model="gemini-4-hydrogen",
+                stage="기사 선별",
+                free_fallback_model="gemini-3.5-flash-lite",
+                max_retries=2,
+                input="hi",
+            )
+        self.assertEqual(tier_paid, "paid")
+        self.assertEqual(res_paid.output_text, "ok-paid-retry")
+        self.assertEqual(paid_fail_once.calls, 2)
+        self.assertEqual(
+            call_trace,
+            [
+                ("free", "gemini-4-hydrogen"),
+                ("free", "gemini-4-hydrogen"),
+                ("free", "gemini-3.5-flash-lite"),
+                ("paid", "gemini-4-hydrogen"),
+                ("paid", "gemini-4-hydrogen"),
+            ],
+        )
+        self.assertEqual(retry_pool.active_tier_for("gemini-4-hydrogen"), "free")
+
     def test_multi_outlet_rss_and_conservative_cross_dedup(self) -> None:
         from datetime import datetime, timezone
         from email.utils import format_datetime
@@ -1779,10 +1826,13 @@ class DeepDivePipelineTests(unittest.TestCase):
                 wf.writeframes(b"\x00\x00" * int(rate * duration_sec))
             return buf.getvalue()
 
-        # 1) 904자 -> 52초 (오늘 실제 장애 수준)는 누락 감지, 125초는 정상, 113자 짧은 클로징은 스킵
+        # 1) 904자 -> 52초 (오늘 실제 장애 수준)는 누락 감지, 125초는 정상, 113자 짧은 클로징은 스킵,
+        #    손상된 WAV 및 0초 WAV는 길이에 관계없이 재시도 대상
         self.assertTrue(_is_tts_audio_truncated("가" * 904, _make_wav(52.0))[0])
         self.assertFalse(_is_tts_audio_truncated("가" * 904, _make_wav(125.0))[0])
         self.assertFalse(_is_tts_audio_truncated("가" * 113, _make_wav(5.0))[0])
+        self.assertTrue(_is_tts_audio_truncated("가" * 113, b"not-a-wav")[0])
+        self.assertTrue(_is_tts_audio_truncated("가" * 300, _make_wav(0.0))[0])
 
         # 2) 단일 화자 모닝 브리핑: 묶인 파트가 짧게 나오면 세그먼트별로 자동 분할 재합성
         seg1_text = "오프닝입니다. " + ("가" * 260)
@@ -2015,30 +2065,54 @@ class DeepDivePipelineTests(unittest.TestCase):
             )
 
     def test_stage1_study_note_corruption_detection_and_auto_retry(self) -> None:
-        """Stage 1 기본 thinking=medium, 추론 누출·더미('a'/'b'/'c') 붕괴 감지 및 자동 재시도 복구를 검증합니다."""
+        """Stage 1 기본 thinking=medium, 구조 붕괴('a'/'b'/'c' 더미·라벨 폭주) 감지 및 1회 자동 재시도 복구를 검증합니다."""
         import os
         from types import SimpleNamespace
         from unittest import mock
 
         from deep_dive.writer import (
+            DEFAULT_NOTE_QUALITY_RETRIES,
             DEFAULT_NOTE_THINKING,
             _step_down_thinking_level,
             find_study_note_corruption_issues,
             generate_study_note,
         )
 
-        # 1) 기본값은 medium, 재시도 시 단계적 하향
+        # 1) 기본값은 medium / 재시도 1회, 재시도 시 단계적 하향
         self.assertEqual(DEFAULT_NOTE_THINKING, "medium")
+        self.assertEqual(DEFAULT_NOTE_QUALITY_RETRIES, 1)
         self.assertEqual(_step_down_thinking_level("gemini-4-hydrogen", "xhigh"), "high")
         self.assertEqual(_step_down_thinking_level("gemini-4-hydrogen", "high"), "medium")
         self.assertEqual(_step_down_thinking_level("gemini-4-hydrogen", "medium"), "low")
         self.assertEqual(_step_down_thinking_level("gemini-4-hydrogen", "low"), "low")
 
-        # 2) 정상 노트는 문제 0건
+        # 2) 정상 노트 및 오탐 방지 회귀 케이스(영어 바이그램 반복, 2글자 약어, 일반 표현)는 문제 0건
         healthy_note = _sample_note()
         self.assertEqual(find_study_note_corruption_issues(healthy_note), [])
 
-        # 3) 2026-12-03 실제 붕괴 사례 재현(추론 독백 누출 + 반복 폭주 + 'a'/'b'/'c' 더미)
+        edge_healthy_note = healthy_note.model_copy(
+            update={
+                "summary_table": [
+                    SummaryTableRow(item="AI", detail_kr="item은 실험 조건별 정확도를 비교한 지표다."),
+                    SummaryTableRow(item="US", detail_kr="미국 표본 집단에서의 장기 추적 결과를 정리했다."),
+                    SummaryTableRow(item="지연 회상 성과", detail_kr="7일 이상 지연 검사에서 인출 연습이 일관된 우위"),
+                ],
+                "key_quotes": [
+                    KeyQuote(
+                        quote_original=(
+                            "The structure of the argument depends on the evidence of the study "
+                            "and the interpretation of the primary data across cohorts."
+                        ),
+                        translation_kr="잠깐, 이 논증의 구조는 코호트 전반의 연구 근거와 1차 자료 해석에 달려 있다.",
+                        source_label="EU",
+                    ),
+                    healthy_note.key_quotes[1],
+                ],
+            }
+        )
+        self.assertEqual(find_study_note_corruption_issues(edge_healthy_note), [])
+
+        # 3) 2026-12-03 실제 붕괴 사례 재현(라벨 길이 폭주 + 'a'/'b'/'c' 더미)
         corrupted_note = healthy_note.model_copy(
             update={
                 "summary_table": [
@@ -2074,7 +2148,6 @@ class DeepDivePipelineTests(unittest.TestCase):
         self.assertTrue(len(issues) >= 10, f"expected many corruption issues, got: {issues}")
         joined = "\n".join(issues)
         self.assertIn("summary_table[1].item", joined)
-        self.assertIn("summary_table[1].detail_kr", joined)
         self.assertIn("key_quotes[1].quote_original", joined)
         self.assertIn("chapters[1].title_kr", joined)
 

@@ -252,12 +252,13 @@ class GeminiClientPool:
         override_model_once: str | None = None
         free_fallback_model_tried = False
         disable_cache = False
+        generic_retry_count = 0
 
         alt_free_model = (free_fallback_model or "").strip()
         if alt_free_model == model:
             alt_free_model = ""
 
-        max_total_attempts = max(max_retries + 4, 8)
+        max_total_attempts = max(max_retries + 8, 12)
         for attempt in range(1, max_total_attempts):
             tier = override_tier_once or self.active_tier_for(model)
             override_tier_once = None
@@ -440,10 +441,13 @@ class GeminiClientPool:
                     override_tier_once = "paid"
                     continue
 
-                if attempt <= max_retries:
-                    wait_sec = (25 * attempt) if is_quota else (5 * attempt)
+                if generic_retry_count < max_retries:
+                    generic_retry_count += 1
+                    wait_sec = (25 * generic_retry_count) if is_quota else (5 * generic_retry_count)
+                    if tier == "paid" and self.active_tier_for(model) != "paid":
+                        override_tier_once = "paid"
                     print(
-                        f"      [WARN] {stage} [{tier}] failed (attempt {attempt}/{max_retries}, {elapsed:.1f}s): "
+                        f"      [WARN] {stage} [{tier}] failed (attempt {generic_retry_count}/{max_retries}, {elapsed:.1f}s): "
                         f"{type(exc).__name__}: {exc}. Retrying in {wait_sec}s..."
                     )
                     time.sleep(wait_sec)
