@@ -18,6 +18,7 @@ MODEL_PRICING_PER_1M: dict[str, tuple[float, float, float]] = {
     "gemini-3.5-flash-lite": (0.30, 0.03, 2.50),
     "gemini-3.8-flash-tts": (0.50, 0.125, 9.00),
     "gemini-3.8-flash-lite-tts": (0.50, 0.125, 6.00),
+    "gemini-decision-1": (0.10, 0.10, 0.0),
 }
 DEFAULT_PRICING_PER_1M: tuple[float, float, float] = (1.50, 0.075, 7.50)
 KRW_PER_USD = 1400
@@ -101,6 +102,40 @@ def extract_interaction_usage(
             usage, "total_thought_tokens", "thought_tokens", "thoughts_token_count"
         ),
         total_tokens=_read_int(usage, "total_tokens", "total_token_count"),
+        tier=tier,
+    )
+
+
+def extract_decision_usage(
+    decision_resp: Any,
+    stage: str,
+    model: str,
+    tier: str = "",
+) -> GeminiCallUsage:
+    """Gemini Decisions API 응답에서 usage 토큰 통계를 안전하게 추출합니다 (출력 토큰은 항상 0)."""
+    usage = getattr(decision_resp, "usage", None)
+    if usage is None and isinstance(decision_resp, dict):
+        usage = decision_resp.get("usage")
+
+    input_tokens = _read_int(usage, "total_input_tokens", "input_tokens", "prompt_token_count")
+    if input_tokens == 0 and usage is not None:
+        by_mod = (
+            usage.get("input_tokens_by_modality")
+            if isinstance(usage, dict)
+            else getattr(usage, "input_tokens_by_modality", None)
+        )
+        if isinstance(by_mod, (list, tuple)):
+            input_tokens = sum(_read_int(item, "tokens", "token_count") for item in by_mod)
+
+    total_tokens = _read_int(usage, "total_tokens", "total_input_tokens") or input_tokens
+    return GeminiCallUsage(
+        stage=stage,
+        model=model,
+        input_tokens=input_tokens,
+        cached_input_tokens=0,
+        output_tokens=0,
+        thought_tokens=0,
+        total_tokens=total_tokens,
         tier=tier,
     )
 
@@ -196,6 +231,21 @@ class RunUsageTracker:
         resolved_tier = (tier or self.api_tier or "paid").strip().lower()
         record = extract_interaction_usage(
             interaction, stage=stage, model=model, tier=resolved_tier
+        )
+        self.calls.append(record)
+        return record
+
+    def add_decision(
+        self,
+        decision_resp: Any,
+        stage: str,
+        model: str,
+        tier: str | None = None,
+    ) -> GeminiCallUsage:
+        self.refresh_tier_from_env()
+        resolved_tier = (tier or self.api_tier or "paid").strip().lower()
+        record = extract_decision_usage(
+            decision_resp, stage=stage, model=model, tier=resolved_tier
         )
         self.calls.append(record)
         return record
@@ -386,8 +436,9 @@ class RunUsageTracker:
                 f"총 {self.total_tokens:,} 토큰"
             )
             if self.is_mixed_tier:
+                paid_label = "유료 우회" if self.fallback_to_paid else "유료"
                 items.append(
-                    f"• 예상 API 비용: 무료 {self.free_call_count}회($0) + 유료 우회 {self.paid_call_count}회 "
+                    f"• 예상 API 비용: 무료 {self.free_call_count}회($0) + {paid_label} {self.paid_call_count}회 "
                     f"약 ${paid_usd:.4f} (약 {paid_krw:,}원 추정 · 전체 유료 환산 ${total_equiv_usd:.4f})"
                 )
             elif self.is_free_tier:

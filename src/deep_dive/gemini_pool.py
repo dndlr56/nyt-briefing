@@ -57,7 +57,50 @@ def _format_exc_brief(exc: Exception, limit: int = 140) -> str:
 
 
 def _model_group(model: str) -> str:
-    return "tts" if "tts" in (model or "").lower() else "text"
+    lowered = (model or "").lower()
+    if "tts" in lowered:
+        return "tts"
+    if "decision" in lowered:
+        return "decision"
+    return "text"
+
+
+def _read_answer_field(answer: Any, key: str, default: Any) -> Any:
+    if answer is None:
+        return default
+    val = answer.get(key) if isinstance(answer, dict) else getattr(answer, key, None)
+    return default if val is None else val
+
+
+def read_decision_noul(answer: Any, default: float = 0.0) -> float:
+    val = _read_answer_field(answer, "noul", None)
+    try:
+        return float(val) if val is not None else float(default)
+    except (TypeError, ValueError):
+        return float(default)
+
+
+def read_decision_choice(answer: Any, default: str = "") -> str:
+    val = _read_answer_field(answer, "choice", None)
+    return str(val).strip() if val is not None else default
+
+
+def read_decision_score(answer: Any, default: float = 0.0) -> float:
+    val = _read_answer_field(answer, "score", None)
+    if val is None:
+        val = _read_answer_field(answer, "expected_score", None)
+    try:
+        return float(val) if val is not None else float(default)
+    except (TypeError, ValueError):
+        return float(default)
+
+
+def read_decision_confidence(answer: Any, default: float = 0.0) -> float:
+    val = _read_answer_field(answer, "confidence", None)
+    try:
+        return float(val) if val is not None else float(default)
+    except (TypeError, ValueError):
+        return float(default)
 
 
 class GeminiClientPool:
@@ -115,6 +158,14 @@ class GeminiClientPool:
         group = _model_group(model)
         if group in self._group_tier:
             return self._group_tier[group]
+        if group == "decision":
+            decision_tier_env = (os.getenv("GEMINI_DECISION_TIER") or "").strip().lower()
+            if self.mode == "free" or decision_tier_env == "free":
+                tier = "free" if self.free_api_key else "paid"
+            else:
+                tier = "paid" if self.paid_api_key else "free"
+            self._group_tier[group] = tier
+            return tier
         if self.mode == "paid":
             tier = "paid" if self.paid_api_key else "free"
         elif self.free_api_key:
@@ -455,3 +506,85 @@ class GeminiClientPool:
                     break
 
         raise RuntimeError(f"{stage} 호출 실패: {last_exc}")
+
+    def create_decision(
+        self,
+        *,
+        input: Any,
+        questions: dict[str, dict[str, Any]],
+        stage: str,
+        model: str = "gemini-decision-1",
+        usage_tracker: RunUsageTracker | None = None,
+        max_retries: int = 2,
+    ) -> tuple[Any, str]:
+        """
+        client.decisions.create(...)를 호출하며:
+        - `decision` 그룹은 기본적으로 유료 키를 우선 사용합니다(mode='free' 또는 GEMINI_DECISION_TIER=free 제외).
+        - 무료 키로 호출 중 할당량/503/타임아웃이 발생하고 유료 폴백이 가능하면 즉시 유료 키로 전환합니다.
+        반환: (decision_response, actual_tier)
+        """
+        group = _model_group(model)
+        last_exc: Exception | None = None
+        generic_retry_count = 0
+        max_total_attempts = max(max_retries + 4, 6)
+
+        for _ in range(1, max_total_attempts):
+            tier = self.active_tier_for(model)
+            client = self._get_client(tier)
+            decisions_api = getattr(client, "decisions", None)
+            if decisions_api is None:
+                raise RuntimeError("google-genai 클라이언트에 decisions API가 없습니다(google-genai>=3.2.0 필요).")
+
+            started_at = time.monotonic()
+            try:
+                result = decisions_api.create(
+                    model=model,
+                    input=input,
+                    questions=questions,
+                )
+                self._last_call_tier[group] = tier
+                if usage_tracker is not None:
+                    usage_tracker.add_decision(result, stage=stage, model=model, tier=tier)
+                return result, tier
+            except Exception as exc:
+                last_exc = exc
+                elapsed = time.monotonic() - started_at
+                err_lower = str(exc).lower()
+                exc_name_lower = type(exc).__name__.lower()
+                err_brief = _format_exc_brief(exc)
+
+                is_quota = _is_quota_or_rate_error(exc)
+                is_timeout = (
+                    "timeout" in err_lower
+                    or "timed out" in err_lower
+                    or "interrupted" in err_lower
+                    or "timeout" in exc_name_lower
+                    or "interrupted" in exc_name_lower
+                )
+                is_503 = (
+                    "503" in err_lower
+                    or "unavailable" in err_lower
+                    or "overloaded" in err_lower
+                    or "high demand" in err_lower
+                    or "internalservererror" in exc_name_lower
+                )
+
+                if tier == "free" and (is_quota or is_timeout or is_503) and self.has_paid_fallback:
+                    if self.switch_group_to_paid(model, reason=err_brief):
+                        if usage_tracker is not None:
+                            usage_tracker.fallback_to_paid = True
+                        continue
+
+                if generic_retry_count < max_retries:
+                    generic_retry_count += 1
+                    wait_sec = 3 * generic_retry_count
+                    print(
+                        f"      [WARN] {stage} [{tier}] decision failed "
+                        f"(attempt {generic_retry_count}/{max_retries}, {elapsed:.1f}s): "
+                        f"{type(exc).__name__}: {err_brief}. Retrying in {wait_sec}s..."
+                    )
+                    time.sleep(wait_sec)
+                else:
+                    break
+
+        raise RuntimeError(f"{stage} Decisions API 호출 실패: {last_exc}")

@@ -2217,6 +2217,293 @@ class DeepDivePipelineTests(unittest.TestCase):
                     max_quality_retries=1,
                 )
 
+    def test_gemini_decision_pool_and_usage_tracker(self) -> None:
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from deep_dive.gemini_pool import GeminiClientPool
+        from usage_tracker import RunUsageTracker
+
+        # 1) auto 모드에서 유료 키가 있으면 decision 그룹은 기본 유료 티어를 선택하고 text 그룹과 독립
+        pool = GeminiClientPool(free_api_key="free-key", paid_api_key="paid-key", mode="auto")
+        self.assertEqual(pool.active_tier_for("gemini-4-hydrogen"), "free")
+        self.assertEqual(pool.active_tier_for("gemini-decision-1"), "paid")
+
+        # 2) mode="free" 또는 GEMINI_DECISION_TIER=free이면 무료 키 사용
+        pool_free = GeminiClientPool(free_api_key="free-key", paid_api_key="paid-key", mode="free")
+        self.assertEqual(pool_free.active_tier_for("gemini-decision-1"), "free")
+        with mock.patch.dict("os.environ", {"GEMINI_DECISION_TIER": "free"}):
+            pool_env_free = GeminiClientPool(free_api_key="free-key", paid_api_key="paid-key", mode="auto")
+            self.assertEqual(pool_env_free.active_tier_for("gemini-decision-1"), "free")
+
+        # 3) create_decision 호출 + UsageTracker 과금 검증 ($0.10/1M input, $0 output)
+        recorded: list[dict] = []
+
+        class _FakeDecisions:
+            def create(self, **kwargs: object) -> object:
+                recorded.append(dict(kwargs))
+                return SimpleNamespace(
+                    answers={"q1": SimpleNamespace(noul=0.92, confidence=0.92)},
+                    usage=SimpleNamespace(
+                        total_input_tokens=10_000,
+                        total_output_tokens=0,
+                        total_tokens=10_000,
+                    ),
+                )
+
+        pool._paid_client = SimpleNamespace(decisions=_FakeDecisions())  # type: ignore[assignment]
+        tracker = RunUsageTracker(api_tier="free")
+        resp, used_tier = pool.create_decision(
+            input="sample context",
+            questions={"q1": {"type": "noul", "instructions": "Test?"}},
+            stage="기사 선별 (1차 평가)",
+            usage_tracker=tracker,
+        )
+        self.assertEqual(used_tier, "paid")
+        self.assertEqual(recorded[0]["model"], "gemini-decision-1")
+        self.assertAlmostEqual(resp.answers["q1"].noul, 0.92)
+        self.assertEqual(tracker.total_input_tokens, 10_000)
+        self.assertEqual(tracker.total_billable_output_tokens, 0)
+        self.assertAlmostEqual(tracker.actual_paid_usd(), 0.001, places=6)
+        self.assertFalse(tracker.fallback_to_paid)
+
+    def test_morning_briefing_decision_selection_and_fallback(self) -> None:
+        from datetime import datetime, timezone
+        import json
+        import os
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from curator import select_articles
+        from guardian_fetcher import ArticleCandidate
+
+        now = datetime.now(timezone.utc)
+        # 14건: 노이즈 2건, 중복 속보 2건(BBC & CNBC 동일 사건), 나머지 유효 글로벌 기사 10건
+        candidates = [
+            ArticleCandidate("g1", "Business", "UK council row escalates", "Local politics.", "https://ex.com/g1", now, 500, "The Guardian"),
+            ArticleCandidate("g2", "Technology", "NVIDIA unveils next AI chip architecture", "Major semiconductor shift.", "https://ex.com/g2", now, 900, "The Guardian"),
+            ArticleCandidate("b1", "Technology", "NVIDIA announces Rubin GPU roadmap", "AI chip launch.", "https://ex.com/b1", now, 600, "BBC"),
+            ArticleCandidate("c1", "Economy", "Fed signals pause on rate cuts", "Macro monetary policy.", "https://ex.com/c1", now, 700, "CNBC"),
+            ArticleCandidate("n1", "Science", "Brain sleep clearance mechanism discovered", "Neuroscience breakthrough.", "https://ex.com/n1", now, 800, "NPR"),
+            ArticleCandidate("g3", "Environment", "Data centers drive grid power overhaul", "Energy infra bottleneck.", "https://ex.com/g3", now, 850, "The Guardian"),
+            ArticleCandidate("b2", "World", "EU tightens semiconductor export controls", "Geopolitics and supply chain.", "https://ex.com/b2", now, 750, "BBC"),
+            ArticleCandidate("c2", "Finance", "Global M&A rebounds in cloud software", "Corporate consolidation.", "https://ex.com/c2", now, 650, "CNBC"),
+            ArticleCandidate("n2", "Technology", "Open-weight reasoning models narrow frontier gap", "AI competition.", "https://ex.com/n2", now, 700, "NPR"),
+            ArticleCandidate("g4", "Science", "GLP-1 trial shows cardiovascular benefit", "Clinical trial results.", "https://ex.com/g4", now, 900, "The Guardian"),
+            ArticleCandidate("b3", "Business", "Shipping chokepoints reshape Asia-Europe trade", "Supply chain shift.", "https://ex.com/b3", now, 700, "BBC"),
+            ArticleCandidate("c3", "Technology", "Robotics startups scale factory deployment", "Industrial automation.", "https://ex.com/c3", now, 650, "CNBC"),
+            ArticleCandidate("n3", "World", "Celebrity awards show sparks fashion debate", "Entertainment fluff.", "https://ex.com/n3", now, 400, "NPR"),
+            ArticleCandidate("g5", "World", "Copper supply crunch threatens grid buildout", "Energy transition.", "https://ex.com/g5", now, 800, "The Guardian"),
+        ]
+
+        class _FakeDecisionPool:
+            def __init__(self, fail_decision: bool = False) -> None:
+                self.fail_decision = fail_decision
+                self.decision_calls: list[dict] = []
+                self.interaction_calls: list[dict] = []
+
+            def create_decision(self, **kwargs: object) -> tuple[object, str]:
+                if self.fail_decision:
+                    raise RuntimeError("Decisions endpoint unavailable")
+                self.decision_calls.append(dict(kwargs))
+                questions = kwargs["questions"]
+                assert isinstance(questions, dict)
+                answers: dict[str, object] = {}
+                if any(k.startswith("n_") for k in questions):
+                    cat_map = {
+                        1: "global_affairs", 2: "tech_ai", 3: "tech_ai", 4: "econ_invest",
+                        5: "health_science", 6: "infra_energy", 7: "global_affairs", 8: "global_corp",
+                        9: "tech_ai", 10: "health_science", 11: "global_affairs", 12: "infra_energy",
+                        13: "global_affairs", 14: "infra_energy",
+                    }
+                    for i in range(1, len(candidates) + 1):
+                        is_noise = i in (1, 13)
+                        answers[f"n_{i}"] = SimpleNamespace(noul=0.92 if is_noise else 0.05, confidence=0.92)
+                        answers[f"s_{i}"] = SimpleNamespace(
+                            score=0.2 if is_noise else (3.8 - i * 0.05),
+                            confidence=0.88,
+                        )
+                        answers[f"c_{i}"] = SimpleNamespace(choice=cat_map[i], confidence=0.90)
+                else:
+                    # 2패스 중복 판별: NVIDIA 중복 쌍만 True
+                    for qk in questions:
+                        is_nvidia_dup = " NVIDIA " in f" {kwargs['input']} " and qk in ("dup_0_1", "dup_1_0")
+                        answers[qk] = SimpleNamespace(noul=0.91 if is_nvidia_dup else 0.08, confidence=0.90)
+                return SimpleNamespace(answers=answers, usage=None), "paid"
+
+            def create_interaction(self, **kwargs: object) -> tuple[object, str]:
+                self.interaction_calls.append(dict(kwargs))
+                payload = json.dumps(
+                    {"selected": [{"candidate_index": i, "category_kr": "테크·AI"} for i in range(1, 12)]}
+                )
+                return SimpleNamespace(output_text=payload), "free"
+
+        clean_env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in ("GEMINI_SELECTION_MODEL", "GEMINI_MODEL", "GEMINI_USE_DECISION_SELECTION")
+        }
+        with mock.patch.dict(os.environ, clean_env, clear=True):
+            pool = _FakeDecisionPool(fail_decision=False)
+            picked = select_articles(candidates, gemini_pool=pool)  # type: ignore[arg-type]
+            picked_ids = [art.article_id for art, _ in picked]
+            self.assertEqual(len(picked), 11)
+            self.assertNotIn("g1", picked_ids)
+            self.assertNotIn("n3", picked_ids)
+            # NVIDIA 중복 기사(b1)는 탈락하고 g2만 살아남아야 함
+            self.assertIn("g2", picked_ids)
+            self.assertNotIn("b1", picked_ids)
+            # 앞쪽 배치 규칙: 테크·AI / 경제·투자 / 글로벌 기업이 인프라·건강·시사보다 앞에 위치
+            front_cats = {"테크·AI", "경제·투자", "글로벌 기업"}
+            seen_back = False
+            for _, cat_kr in picked:
+                if cat_kr not in front_cats:
+                    seen_back = True
+                elif seen_back:
+                    self.fail(f"Front category {cat_kr} appeared after back category in {picked}")
+            self.assertEqual(len(pool.interaction_calls), 0)
+
+            # Decisions 실패 시 기존 생성형 LLM(create_interaction)으로 안전 폴백
+            fallback_pool = _FakeDecisionPool(fail_decision=True)
+            picked_fb = select_articles(candidates, gemini_pool=fallback_pool)  # type: ignore[arg-type]
+            self.assertEqual(len(picked_fb), 11)
+            self.assertEqual(len(fallback_pool.interaction_calls), 1)
+
+    def test_deep_dive_decision_prescreen_and_doc_gate(self) -> None:
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from deep_dive.curator import (
+            curate_candidates,
+            prescreen_curator_pool,
+            validate_fetched_document_with_decision,
+        )
+        from deep_dive.models import FetchedDocument, SourceCandidate
+        from deep_dive.themes import resolve_theme_slot
+
+        theme = resolve_theme_slot("humanities_society")
+        # 42건 후보: 기존 35건 컷에서 밀려날 수 있는 40번째 에세이 후보에 최고 점수 부여 검증
+        cands = [
+            SourceCandidate(
+                title=f"Journal Paper {i}",
+                url=f"https://example.org/j/{i}",
+                source_name="Journal X",
+                theme_id="humanities_society",
+                abstract="Abstract text",
+                venue_type="journal",
+                wos_editions=["SSCI"],
+            )
+            for i in range(1, 36)
+        ] + [
+            SourceCandidate(
+                title=f"Editorial Essay {i}",
+                url=f"https://example.org/e/{i}",
+                source_name="Aeon",
+                theme_id="humanities_society",
+                abstract="Deep philosophical essay.",
+                venue_type="essay",
+                authority_tier=1,
+            )
+            for i in range(36, 43)
+        ]
+
+        class _FakeDeepPool:
+            def __init__(self, reject_doc: bool = False, fail: bool = False) -> None:
+                self.reject_doc = reject_doc
+                self.fail = fail
+                self.interaction_calls: list[dict] = []
+
+            def create_decision(self, **kwargs: object) -> tuple[object, str]:
+                if self.fail:
+                    raise RuntimeError("boom")
+                questions = kwargs["questions"]
+                assert isinstance(questions, dict)
+                answers: dict[str, object] = {}
+                if "is_substantive_body" in questions:
+                    answers["is_substantive_body"] = SimpleNamespace(
+                        noul=0.12 if self.reject_doc else 0.94, confidence=0.92
+                    )
+                    answers["is_clean_text"] = SimpleNamespace(noul=0.91, confidence=0.91)
+                    answers["is_not_stub_or_notice"] = SimpleNamespace(noul=0.93, confidence=0.93)
+                else:
+                    for i in range(1, len(cands) + 1):
+                        is_top_essay = i == 40
+                        answers[f"fit_{i}"] = SimpleNamespace(score=3.95 if is_top_essay else 2.0, confidence=0.9)
+                        answers[f"dep_{i}"] = SimpleNamespace(score=3.95 if is_top_essay else 2.0, confidence=0.9)
+                        answers[f"exc_{i}"] = SimpleNamespace(noul=0.92 if i == 1 else 0.05, confidence=0.9)
+                return SimpleNamespace(answers=answers, usage=None), "paid"
+
+            def create_interaction(self, **kwargs: object) -> tuple[object, str]:
+                self.interaction_calls.append(dict(kwargs))
+                payload = (
+                    '{"mode":"single_deep_dive","unifying_angle_kr":"테스트 관통 질문",'
+                    '"sub_subject_kr":"철학·제도","picks":[{"candidate_index":1,"why_selected_kr":"최고 점수"}],'
+                    '"backup_picks":[]}'
+                )
+                return SimpleNamespace(output_text=payload), "free"
+
+        pool = _FakeDeepPool()
+        screened = prescreen_curator_pool(
+            candidates=cands,
+            theme=theme,
+            gemini_pool=pool,  # type: ignore[arg-type]
+            max_pool=20,
+        )
+        self.assertEqual(len(screened), 20)
+        self.assertEqual(screened[0].title, "Editorial Essay 40")
+        self.assertNotIn("Journal Paper 1", [c.title for c in screened])
+
+        # preselected_pool 전달 시 인덱스 1이 Editorial Essay 40과 정확히 일치
+        decision = curate_candidates(
+            candidates=cands,
+            theme=theme,
+            gemini_pool=pool,  # type: ignore[arg-type]
+            preselected_pool=screened,
+        )
+        self.assertEqual(decision.picks[0].candidate_index, 1)
+        self.assertIn("Editorial Essay 40", str(pool.interaction_calls[0]["input"]))
+
+        # 스크리닝 예외 시 build_curator_pool(35건)으로 폴백
+        fallback_screened = prescreen_curator_pool(
+            candidates=cands,
+            theme=theme,
+            gemini_pool=_FakeDeepPool(fail=True),  # type: ignore[arg-type]
+            max_pool=20,
+        )
+        self.assertEqual(len(fallback_screened), 35)
+
+        # 문서 품질 게이트 검증
+        doc = FetchedDocument(
+            candidate=cands[-1],
+            full_text="Substantive essay body text. " * 200,
+            text_source="html",
+        )
+        ok_pass, _ = validate_fetched_document_with_decision(doc, gemini_pool=pool)  # type: ignore[arg-type]
+        self.assertTrue(ok_pass)
+
+        ok_reject, reason = validate_fetched_document_with_decision(
+            doc, gemini_pool=_FakeDeepPool(reject_doc=True)  # type: ignore[arg-type]
+        )
+        self.assertFalse(ok_reject)
+        self.assertIn("페이월", reason)
+
+        # 오류 시 fail-open(True)
+        ok_err, _ = validate_fetched_document_with_decision(
+            doc, gemini_pool=_FakeDeepPool(fail=True)  # type: ignore[arg-type]
+        )
+        self.assertTrue(ok_err)
+
+        # manual_pdf는 게이트 생략
+        manual_doc = FetchedDocument(
+            candidate=cands[-1],
+            full_text="User uploaded PDF.",
+            text_source="manual_pdf",
+        )
+        with mock.patch.object(pool, "create_decision") as mock_cd:
+            ok_manual, _ = validate_fetched_document_with_decision(manual_doc, gemini_pool=pool)  # type: ignore[arg-type]
+            self.assertTrue(ok_manual)
+            mock_cd.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

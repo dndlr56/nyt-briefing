@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import os
+import re
 import time
-from typing import List
+from typing import Any, List
 
 from pydantic import BaseModel, Field, ValidationError
 
-from deep_dive.gemini_pool import GeminiClientPool
+from deep_dive.gemini_pool import (
+    GeminiClientPool,
+    read_decision_choice,
+    read_decision_noul,
+    read_decision_score,
+)
 from guardian_fetcher import ArticleCandidate, FullArticle
 from usage_tracker import RunUsageTracker
 
@@ -117,10 +123,235 @@ SUMMARY_SYSTEM_INSTRUCTION = """당신은 한국인 독자를 위한 글로벌 �
 
 
 DEFAULT_SELECTION_MODEL = "gemini-4-hydrogen"
+DEFAULT_DECISION_MODEL = "gemini-decision-1"
 DEFAULT_SELECTION_FREE_FALLBACK_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_SELECTION_THINKING = "low"
 DEFAULT_SELECTION_FREE_FALLBACK_THINKING = "medium"
 DEFAULT_SUMMARY_MODEL = "gemini-4-hydrogen"
+
+DECISION_CATEGORY_CRITERIA: dict[str, str] = {
+    "tech_ai": "Frontier AI, semiconductors, computing, robotics, autonomous mobility, tech platforms, or AI regulation.",
+    "econ_invest": "Global macroeconomics, interest rates, monetary/trade policy, capital markets, and inflation.",
+    "global_corp": "Major corporate earnings, M&A, executive strategy shifts, and global industry competition.",
+    "infra_energy": "Power grids, data center energy, renewables, nuclear, aviation, telecom, or critical supply chains.",
+    "health_science": "Clinical breakthroughs, biotech/pharma, neuroscience, longevity, public health, climate science, or physics.",
+    "global_affairs": "Geopolitics, international security, sanctions, diplomacy, and major institutional or legal shifts.",
+}
+DECISION_CATEGORY_TO_KR: dict[str, str] = {
+    "tech_ai": "테크·AI",
+    "econ_invest": "경제·투자",
+    "global_corp": "글로벌 기업",
+    "infra_energy": "인프라·에너지",
+    "health_science": "건강·과학",
+    "global_affairs": "글로벌 시사",
+}
+FRONT_CATEGORIES = frozenset({"테크·AI", "경제·투자", "글로벌 기업"})
+_TITLE_STOPWORDS = frozenset(
+    {
+        "the", "and", "for", "with", "from", "that", "this", "after", "over", "into",
+        "about", "says", "said", "will", "amid", "more", "than", "what", "when", "why",
+        "how", "news", "global", "world", "report", "could", "would", "have", "been",
+    }
+)
+
+
+def _format_candidate_block(idx: int, art: ArticleCandidate) -> str:
+    pub_str = art.published_at.strftime("%Y-%m-%d %H:%M UTC")
+    wc_str = (
+        f"Words: {art.wordcount} (Full-Text 가능)"
+        if art.source == "The Guardian"
+        else "HTML Full-Text 가능"
+    )
+    summary_snippet = (art.trail_text or "(요약 없음)").strip()
+    if len(summary_snippet) > 280:
+        summary_snippet = summary_snippet[:277].rstrip() + "..."
+    return (
+        f"[{idx}] Source: {art.source} | Section: {art.section} | Published: {pub_str} | {wc_str}\n"
+        f"Title: {art.title}\n"
+        f"Summary: {summary_snippet}\n"
+    )
+
+
+def _title_overlap_tokens(title: str) -> set[str]:
+    return {
+        tok
+        for tok in re.findall(r"[a-z0-9]+", (title or "").lower())
+        if len(tok) >= 4 and tok not in _TITLE_STOPWORDS
+    }
+
+
+def _select_articles_with_decision(
+    candidates: list[ArticleCandidate],
+    client_pool: GeminiClientPool,
+    usage_tracker: RunUsageTracker | None = None,
+    model: str = DEFAULT_DECISION_MODEL,
+    target_count: int = 11,
+    max_per_source: int = 5,
+) -> list[tuple[ArticleCandidate, str]]:
+    """Decisions API(`gemini-decision-1`) 2패스 평가로 노이즈 필터·중요도 점수·카테고리·중복 제거를 수행합니다."""
+    pool = candidates[:120]
+    shared_input = "\n".join(
+        _format_candidate_block(idx, art) for idx, art in enumerate(pool, start=1)
+    )
+
+    questions: dict[str, dict[str, Any]] = {}
+    for idx in range(1, len(pool) + 1):
+        questions[f"n_{idx}"] = {
+            "type": "noul",
+            "instructions": f"Should article [{idx}] be excluded as noise?",
+            "criteria": {
+                "true_description": (
+                    "Exclude: UK/US/European domestic partisan politics, local immigration or council scandals, "
+                    "celebrity/entertainment/TV/broadcasting union news, sports, product reviews, quizzes, "
+                    "trivial human-interest stories, or South Korea domestic-only news."
+                ),
+                "false_description": (
+                    "Keep: substantive global tech/AI, macroeconomics, markets, corporate strategy, "
+                    "infrastructure/energy, medical/scientific breakthroughs, or major geopolitics/supply chains."
+                ),
+            },
+        }
+        questions[f"s_{idx}"] = {
+            "type": "score",
+            "instructions": (
+                f"Rate the structural importance and analytical value of article [{idx}] "
+                "for an intellectually curious global morning briefing reader."
+            ),
+            "criteria": [
+                "Noise, trivial brief, local politics, entertainment, or off-topic.",
+                "Routine incremental update with narrow or short-lived impact.",
+                "Solid global news with clear facts but moderate broader significance.",
+                "Important tech, economic, corporate, scientific, or geopolitical development.",
+                "Major structural shift, frontier breakthrough, or high-impact macro/industry event.",
+            ],
+        }
+        questions[f"c_{idx}"] = {
+            "type": "choice",
+            "instructions": f"Assign the single best category for article [{idx}].",
+            "criteria": DECISION_CATEGORY_CRITERIA,
+        }
+
+    resp1, _ = client_pool.create_decision(
+        model=model,
+        stage="기사 선별 (1차 평가)",
+        input=shared_input,
+        questions=questions,
+        usage_tracker=usage_tracker,
+    )
+    answers1 = getattr(resp1, "answers", None) or {}
+
+    scored_items: list[dict[str, Any]] = []
+    for idx, art in enumerate(pool, start=1):
+        noise_prob = read_decision_noul(answers1.get(f"n_{idx}"), default=0.0)
+        rel_score = read_decision_score(answers1.get(f"s_{idx}"), default=0.0)
+        cat_key = read_decision_choice(answers1.get(f"c_{idx}"), default="global_affairs")
+        cat_kr = DECISION_CATEGORY_TO_KR.get(cat_key, "글로벌 시사")
+        rank_score = rel_score - 1.5 * noise_prob
+        scored_items.append(
+            {
+                "idx": idx,
+                "art": art,
+                "cat_kr": cat_kr,
+                "noise_prob": noise_prob,
+                "rank_score": rank_score,
+            }
+        )
+
+    scored_items.sort(key=lambda item: item["rank_score"], reverse=True)
+    kept = [item for item in scored_items if item["noise_prob"] < 0.72]
+    min_needed = min(max(10, target_count), len(pool))
+    if len(kept) < min_needed:
+        kept = scored_items[: max(min_needed, min(len(scored_items), 16))]
+
+    shortlist = kept[: min(len(kept), 22)]
+
+    # 2패스: 상위 후보 풀 내 다른 매체 간 동일 사건 중복 보도 판별
+    dup_pairs: list[tuple[int, int]] = []
+    title_tokens = [_title_overlap_tokens(item["art"].title) for item in shortlist]
+    for i in range(len(shortlist)):
+        for j in range(i + 1, len(shortlist)):
+            if shortlist[i]["art"].source == shortlist[j]["art"].source:
+                continue
+            same_cat = shortlist[i]["cat_kr"] == shortlist[j]["cat_kr"]
+            shared_kw = bool(title_tokens[i] & title_tokens[j])
+            if same_cat or shared_kw:
+                dup_pairs.append((i, j))
+                if len(dup_pairs) >= 60:
+                    break
+        if len(dup_pairs) >= 60:
+            break
+
+    duplicate_loser_positions: set[int] = set()
+    if dup_pairs:
+        shortlist_input = "\n".join(
+            _format_candidate_block(pos + 1, item["art"])
+            for pos, item in enumerate(shortlist)
+        )
+        dup_questions = {
+            f"dup_{i}_{j}": {
+                "type": "noul",
+                "instructions": (
+                    f"Do articles [{i + 1}] and [{j + 1}] report essentially the same single news event?"
+                ),
+                "criteria": {
+                    "true_description": "Same underlying event/announcement covered by two outlets.",
+                    "false_description": "Different events or clearly distinct angles/topics.",
+                },
+            }
+            for i, j in dup_pairs
+        }
+        try:
+            resp2, _ = client_pool.create_decision(
+                model=model,
+                stage="기사 선별 (중복 판별)",
+                input=shortlist_input,
+                questions=dup_questions,
+                usage_tracker=usage_tracker,
+            )
+            answers2 = getattr(resp2, "answers", None) or {}
+            for i, j in dup_pairs:
+                if i in duplicate_loser_positions or j in duplicate_loser_positions:
+                    continue
+                if read_decision_noul(answers2.get(f"dup_{i}_{j}"), default=0.0) >= 0.75:
+                    duplicate_loser_positions.add(j)
+        except Exception as exc:
+            print(f"      [WARN] Stage 1 duplicate check skipped ({exc}).")
+
+    desired_total = min(target_count, len(pool))
+    chosen_positions: list[int] = []
+    chosen_set: set[int] = set()
+    source_counts: dict[str, int] = {}
+
+    for pos, item in enumerate(shortlist):
+        if len(chosen_positions) >= desired_total:
+            break
+        if pos in duplicate_loser_positions:
+            continue
+        src = item["art"].source
+        if source_counts.get(src, 0) >= max_per_source:
+            continue
+        chosen_positions.append(pos)
+        chosen_set.add(pos)
+        source_counts[src] = source_counts.get(src, 0) + 1
+
+    # 매체 상한으로 인해 최소 10건에 미달할 경우 상한 완화 보충
+    if len(chosen_positions) < min(10, len(pool)):
+        for pos, item in enumerate(shortlist):
+            if len(chosen_positions) >= desired_total:
+                break
+            if pos in chosen_set or pos in duplicate_loser_positions:
+                continue
+            chosen_positions.append(pos)
+            chosen_set.add(pos)
+
+    if not chosen_positions:
+        raise RuntimeError("Decisions API 선별 결과가 비어 있습니다.")
+
+    # 앞쪽(테크·AI / 경제·투자 / 글로벌 기업) -> 뒤쪽(인프라·에너지 / 글로벌 시사 / 건강·과학) 배치
+    chosen_positions.sort(
+        key=lambda pos: (0 if shortlist[pos]["cat_kr"] in FRONT_CATEGORIES else 1, pos)
+    )
+    return [(shortlist[pos]["art"], shortlist[pos]["cat_kr"]) for pos in chosen_positions]
 
 
 def _is_flash_lite_model(model: str) -> bool:
@@ -141,12 +372,47 @@ def select_articles(
     if not candidates:
         raise ValueError("선별할 기사 후보가 없습니다.")
 
+    client_pool = gemini_pool or GeminiClientPool()
+    explicit_model = (model or "").strip()
+    env_selection_model = (os.getenv("GEMINI_SELECTION_MODEL") or os.getenv("GEMINI_MODEL") or "").strip()
+    use_decision_env = os.getenv("GEMINI_USE_DECISION_SELECTION", "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+    )
+
+    if explicit_model:
+        should_use_decision = "decision" in explicit_model.lower()
+        decision_model = explicit_model if should_use_decision else DEFAULT_DECISION_MODEL
+    elif env_selection_model:
+        should_use_decision = "decision" in env_selection_model.lower()
+        decision_model = env_selection_model if should_use_decision else DEFAULT_DECISION_MODEL
+    else:
+        should_use_decision = use_decision_env
+        decision_model = DEFAULT_DECISION_MODEL
+
+    if should_use_decision and hasattr(client_pool, "create_decision"):
+        try:
+            return _select_articles_with_decision(
+                candidates=candidates,
+                client_pool=client_pool,
+                usage_tracker=usage_tracker,
+                model=decision_model,
+            )
+        except Exception as exc:
+            print(
+                f"      [WARN] Stage 1 Decisions API selection failed ({exc}). "
+                f"Falling back to generative model ({DEFAULT_SELECTION_MODEL})..."
+            )
+
     selected_model = (
         model
         or os.getenv("GEMINI_SELECTION_MODEL")
         or os.getenv("GEMINI_MODEL")
         or DEFAULT_SELECTION_MODEL
     )
+    if "decision" in selected_model.lower():
+        selected_model = DEFAULT_SELECTION_MODEL
     free_alt_model = os.getenv(
         "GEMINI_SELECTION_FREE_FALLBACK_MODEL", DEFAULT_SELECTION_FREE_FALLBACK_MODEL
     ).strip()
@@ -170,22 +436,10 @@ def select_articles(
         if free_alt_model
         else None
     )
-    client_pool = gemini_pool or GeminiClientPool()
 
     pool = candidates[:85]
 
-    lines: list[str] = []
-    for idx, art in enumerate(pool, start=1):
-        pub_str = art.published_at.strftime("%Y-%m-%d %H:%M UTC")
-        wc_str = f"Words: {art.wordcount} (Full-Text 가능)" if art.source == "The Guardian" else "HTML Full-Text 가능"
-        summary_snippet = (art.trail_text or "(요약 없음)").strip()
-        if len(summary_snippet) > 280:
-            summary_snippet = summary_snippet[:277].rstrip() + "..."
-        lines.append(
-            f"[{idx}] Source: {art.source} | Section: {art.section} | Published: {pub_str} | {wc_str}\n"
-            f"Title: {art.title}\n"
-            f"Summary: {summary_snippet}\n"
-        )
+    lines = [_format_candidate_block(idx, art) for idx, art in enumerate(pool, start=1)]
 
     prompt = (
         "아래는 최근 수집된 The Guardian · BBC · CNBC · NPR 글로벌 기사 후보 목록입니다.\n"

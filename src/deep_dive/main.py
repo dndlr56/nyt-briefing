@@ -21,13 +21,17 @@ from audio_generator import (
     DEFAULT_EDGE_TTS_VOICE,
     generate_dialogue_audio,
 )
-from deep_dive.curator import DEFAULT_CURATOR_MODEL, curate_candidates
+from deep_dive.curator import (
+    DEFAULT_CURATOR_MODEL,
+    curate_candidates,
+    prescreen_curator_pool,
+    validate_fetched_document_with_decision,
+)
 from deep_dive.drive_archiver import archive_to_google_drive, is_drive_configured
 from deep_dive.gemini_pool import GeminiClientPool
 from deep_dive.models import CurationDecision, CuratedPick, FetchedDocument
 from deep_dive.notifier import build_deep_dive_telegram_message, notify_deep_dive_telegram
 from deep_dive.sources import (
-    build_curator_pool,
     collect_candidates_for_theme,
     fetch_full_document,
     load_manual_source,
@@ -255,6 +259,14 @@ def main() -> int:
             return 0
 
         print("\n[2/6] 문헌 선별 및 전문(Full-text) 추출 중...")
+        pool = prescreen_curator_pool(
+            candidates=candidates,
+            theme=theme,
+            covered_urls=covered_urls,
+            gemini_pool=gemini_pool,
+            usage_tracker=usage_tracker,
+            max_pool=20,
+        )
         decision = curate_candidates(
             candidates=candidates,
             theme=theme,
@@ -262,12 +274,7 @@ def main() -> int:
             model=args.curator_model,
             usage_tracker=usage_tracker,
             gemini_pool=gemini_pool,
-        )
-        pool = build_curator_pool(
-            candidates=candidates,
-            covered_urls=covered_urls,
-            theme=theme,
-            max_pool=35,
+            preselected_pool=pool,
         )
 
         print(
@@ -275,13 +282,27 @@ def main() -> int:
             f"   -> 관통 질문: {decision.unifying_angle_kr}"
         )
 
+        def _fetch_and_validate(cand_item):
+            fetched = fetch_full_document(cand_item)
+            if fetched is None:
+                return None
+            ok, reason = validate_fetched_document_with_decision(
+                fetched,
+                gemini_pool=gemini_pool,
+                usage_tracker=usage_tracker,
+            )
+            if not ok:
+                print(f"     ✗ [Decisions 품질 게이트 제외] {reason}")
+                return None
+            return fetched
+
         # 선별된 후보들의 전문 확보 시도
         tried_indices: set[int] = set()
         for pick in decision.picks:
             tried_indices.add(pick.candidate_index)
             cand = pool[pick.candidate_index - 1]
             print(f"   • 전문 추출 시도: [{cand.source_name}] {cand.title[:70]}")
-            doc = fetch_full_document(cand)
+            doc = _fetch_and_validate(cand)
             if doc is not None:
                 selected_docs.append(doc)
                 print(
@@ -289,7 +310,7 @@ def main() -> int:
                     f"PDF={'있음' if doc.pdf_bytes else '없음'})"
                 )
             else:
-                print("     ✗ 유료 장벽 또는 본문 부족으로 제외")
+                print("     ✗ 유료 장벽·본문 부족 또는 품질 게이트 미통과로 제외")
 
         # 1순위 문헌이 모두 페이월/403으로 실패 시:
         # (1) Curator가 미리 선정한 2~3순위 backup_picks를 우선 시도하며 주제·관통 질문을 동기화
@@ -301,7 +322,7 @@ def main() -> int:
                 tried_indices.add(bp.candidate_index)
                 cand = pool[bp.candidate_index - 1]
                 print(f"   • {rank}순위 백업 시도: [{cand.source_name}] {cand.title[:70]}")
-                doc = fetch_full_document(cand)
+                doc = _fetch_and_validate(cand)
                 if doc is not None:
                     selected_docs.append(doc)
                     decision.mode = "single_deep_dive"
@@ -314,7 +335,7 @@ def main() -> int:
                         f"({doc.text_source}, {doc.char_count:,}자 | 세부주제: {decision.sub_subject_kr})"
                     )
                     break
-                print(f"     ✗ {rank}순위 백업도 유료 장벽/403으로 제외")
+                print(f"     ✗ {rank}순위 백업도 유료 장벽/403/품질 게이트로 제외")
 
         # (2) 추천 백업까지 모두 실패 시, 최후 수단으로 PDF/PMC OA 우선 백업 후보에서 자동 보충 + 메타데이터 초기화
         if not selected_docs:
@@ -332,7 +353,7 @@ def main() -> int:
                 ),
             )
             for _, cand in prioritized[:10]:
-                doc = fetch_full_document(cand)
+                doc = _fetch_and_validate(cand)
                 if doc is not None:
                     selected_docs.append(doc)
                     decision.mode = "single_deep_dive"

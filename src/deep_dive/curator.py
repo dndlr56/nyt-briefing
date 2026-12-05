@@ -4,17 +4,23 @@ from __future__ import annotations
 
 import os
 import time
+from typing import Any
 
 from pydantic import ValidationError
 
-from deep_dive.gemini_pool import GeminiClientPool
-from deep_dive.models import CurationDecision, SourceCandidate
-from deep_dive.sources import build_curator_pool
+from deep_dive.gemini_pool import (
+    GeminiClientPool,
+    read_decision_noul,
+    read_decision_score,
+)
+from deep_dive.models import CurationDecision, FetchedDocument, SourceCandidate
+from deep_dive.sources import _candidate_wos_score, build_curator_pool
 from deep_dive.themes import ThemeSlot
 from usage_tracker import RunUsageTracker
 
 
 DEFAULT_CURATOR_MODEL = "gemini-4-hydrogen"
+DEFAULT_DECISION_MODEL = "gemini-decision-1"
 DEFAULT_CURATOR_THINKING = "low"  # 후보 35건 메타데이터 스캔·적응형 모드 및 백업 순위 판단에 적합한 경량 추론
 
 
@@ -45,6 +51,299 @@ CURATOR_SYSTEM_INSTRUCTION = """당신은 서울대학교 철학·심리학 전�
 """
 
 
+def _format_candidate_summary(idx: int, c: SourceCandidate, *, abstract_limit: int = 380) -> str:
+    badges: list[str] = []
+    if c.wos_editions:
+        badges.append(f"WoS: {c.wos_badge}")
+        if c.wos_categories:
+            badges.append("WoS분야: " + ", ".join(c.wos_categories[:2]))
+    elif (c.venue_type or "").lower() == "journal":
+        badges.append("WoS 미등재 저널")
+    if c.journal_if_approx is not None and c.journal_if_approx > 0:
+        badges.append(f"저널IF≈{c.journal_if_approx:.1f}")
+    if c.top_percentile_label:
+        badges.append(f"분야 {c.top_percentile_label}")
+    if c.fwci is not None and c.fwci > 0:
+        badges.append(f"FWCI {c.fwci:.1f}")
+    if c.influential_citations > 0:
+        badges.append(f"실질인용 {c.influential_citations:,}회")
+    if c.cited_by_count > 0:
+        badges.append(f"총피인용 {c.cited_by_count:,}회")
+    if c.pdf_url:
+        badges.append("PDF확보")
+    if c.pmc_id:
+        badges.append("PMC전문OA")
+    badge_str = f" [{' | '.join(badges)}]" if badges else ""
+    return (
+        f"[{idx}] ({c.source_name} | {c.source_kind}{badge_str} | {c.published})\n"
+        f"    제목: {c.title}\n"
+        f"    힌트: {c.sub_topic_hint}\n"
+        f"    요약: {(c.abstract or '')[:abstract_limit]}"
+    )
+
+
+def _bibliometric_bonus(c: SourceCandidate, theme: ThemeSlot) -> float:
+    wos_bonus = max(-0.5, min(0.8, _candidate_wos_score(c, theme=theme) / 65.0))
+    fwci_bonus = min(0.6, max(0.0, float(c.fwci or 0.0)) / 10.0)
+    infl_bonus = min(0.35, max(0, c.influential_citations) / 100.0)
+    oa_bonus = 0.25 if (c.pmc_id or c.pdf_url) else 0.0
+    return wos_bonus + fwci_bonus + infl_bonus + oa_bonus
+
+
+def prescreen_curator_pool(
+    candidates: list[SourceCandidate],
+    theme: ThemeSlot,
+    covered_urls: set[str] | None = None,
+    gemini_pool: GeminiClientPool | None = None,
+    usage_tracker: RunUsageTracker | None = None,
+    max_pool: int = 20,
+    max_screen: int = 120,
+    model: str = DEFAULT_DECISION_MODEL,
+) -> list[SourceCandidate]:
+    """
+    Decisions API(`gemini-decision-1`)로 전체 후보 풀(최대 120건)을 1차 스코어링·리랭킹해
+    정예 Top-N(`max_pool`) 후보 풀을 구성합니다.
+    """
+    seen = {u.strip().rstrip("/") for u in (covered_urls or set()) if u}
+    fresh = [c for c in candidates if c.url.strip().rstrip("/") not in seen]
+    if not fresh:
+        fresh = list(candidates)
+    if not fresh:
+        return []
+
+    use_prescreen = os.getenv("DEEP_USE_DECISION_PRESCREEN", "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+    )
+    if (
+        not use_prescreen
+        or len(fresh) <= max_pool
+        or gemini_pool is None
+        or not hasattr(gemini_pool, "create_decision")
+    ):
+        return build_curator_pool(
+            candidates=candidates,
+            covered_urls=covered_urls,
+            theme=theme,
+            max_pool=35,
+        )
+
+    screen_list = (
+        build_curator_pool(
+            candidates=fresh,
+            covered_urls=None,
+            theme=theme,
+            max_pool=max_screen,
+        )
+        if len(fresh) > max_screen
+        else fresh
+    )
+
+    try:
+        header = (
+            f"Theme: {theme.label_kr} ({theme.theme_id})\n"
+            f"Theme Focus: {theme.focus_prompt}\n\n"
+        )
+        blocks = [
+            _format_candidate_summary(idx, c, abstract_limit=260)
+            for idx, c in enumerate(screen_list, start=1)
+        ]
+        shared_input = header + "\n\n".join(blocks)
+
+        questions: dict[str, dict[str, Any]] = {}
+        for idx in range(1, len(screen_list) + 1):
+            questions[f"fit_{idx}"] = {
+                "type": "score",
+                "instructions": f"How well does candidate [{idx}] match the theme focus and intellectual reader profile?",
+                "criteria": [
+                    "Off-topic or mismatched domain.",
+                    "Tangential or weak relevance to the theme.",
+                    "Moderately relevant to the theme.",
+                    "Strong match with the theme's core topics.",
+                    "Ideal, flagship match for the theme focus.",
+                ],
+            }
+            questions[f"dep_{idx}"] = {
+                "type": "score",
+                "instructions": f"Rate the intellectual depth and authority of candidate [{idx}] for a 30-minute deep dive.",
+                "criteria": [
+                    "Trivial notice, erratum, correction, or shallow blurb.",
+                    "Overly narrow micro-experiment or routine brief.",
+                    "Solid specialized study or analysis.",
+                    "Strong comprehensive paper, policy report, or longform essay.",
+                    "Landmark review, meta-analysis, flagship institutional report, or classic deep essay.",
+                ],
+            }
+            questions[f"exc_{idx}"] = {
+                "type": "noul",
+                "instructions": f"Should candidate [{idx}] be excluded from deep-dive selection?",
+                "criteria": {
+                    "true_description": "Off-topic, erratum/correction, book review, brief news blurb, or overly narrow lab detail.",
+                    "false_description": "Substantive research paper, review, policy report, landmark case, or longform essay fitting the theme.",
+                },
+            }
+
+        resp, _ = gemini_pool.create_decision(
+            model=model,
+            stage="후보 1차 스크리닝",
+            input=shared_input,
+            questions=questions,
+            usage_tracker=usage_tracker,
+        )
+        answers = getattr(resp, "answers", None) or {}
+
+        scored: list[dict[str, Any]] = []
+        for c_idx, cand in enumerate(screen_list, start=1):
+            fit_s = read_decision_score(answers.get(f"fit_{c_idx}"), default=0.0)
+            dep_s = read_decision_score(answers.get(f"dep_{c_idx}"), default=0.0)
+            exc_p = read_decision_noul(answers.get(f"exc_{c_idx}"), default=0.0)
+            bib_b = _bibliometric_bonus(cand, theme)
+            total_score = fit_s + dep_s - 2.0 * exc_p + bib_b
+            scored.append(
+                {
+                    "cand": cand,
+                    "score": total_score,
+                    "exc_p": exc_p,
+                    "is_editorial": (cand.venue_type or "").strip().lower()
+                    not in ("journal", "preprint", "conference", "repository"),
+                }
+            )
+
+        scored.sort(key=lambda item: item["score"], reverse=True)
+        filtered = [item for item in scored if item["exc_p"] < 0.80]
+        target_n = min(max_pool, len(screen_list))
+        if len(filtered) < target_n:
+            filtered = scored[:target_n]
+
+        # 에세이/보고서 트랙 최소 쿼터 보호 (고점 에디토리얼 후보가 있으면 최대 5편까지 우선 슬롯 보장)
+        good_editorial = [
+            item for item in filtered if item["is_editorial"] and item["score"] >= 4.0
+        ][:5]
+        selected_items: list[dict[str, Any]] = list(good_editorial)
+        selected_ids = {id(item["cand"]) for item in selected_items}
+        for item in filtered:
+            if len(selected_items) >= target_n:
+                break
+            if id(item["cand"]) not in selected_ids:
+                selected_items.append(item)
+                selected_ids.add(id(item["cand"]))
+
+        selected_items.sort(key=lambda item: item["score"], reverse=True)
+        result_pool = [item["cand"] for item in selected_items[:target_n]]
+        print(
+            f"   -> [Decisions] 전체 후보 {len(screen_list)}건 중 정예 {len(result_pool)}건 1차 리랭킹 완료"
+        )
+        return result_pool
+    except Exception as exc:
+        print(
+            f"   [WARN] Decisions 1차 스크리닝 실패 ({exc}) -> 기존 정적 풀(35건)으로 폴백"
+        )
+        return build_curator_pool(
+            candidates=candidates,
+            covered_urls=covered_urls,
+            theme=theme,
+            max_pool=35,
+        )
+
+
+def validate_fetched_document_with_decision(
+    doc: FetchedDocument,
+    gemini_pool: GeminiClientPool | None = None,
+    usage_tracker: RunUsageTracker | None = None,
+    model: str = DEFAULT_DECISION_MODEL,
+) -> tuple[bool, str]:
+    """
+    추출된 전문(앞 2,000자 + 뒤 1,000자)이 실제 연구/보고서/에세이 본문인지
+    Decisions API(`gemini-decision-1`)로 빠르게 검증합니다. 오류 시 fail-open(True 반환).
+    """
+    use_gate = os.getenv("DEEP_USE_DECISION_DOC_GATE", "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+    )
+    if (
+        not use_gate
+        or doc.text_source == "manual_pdf"
+        or gemini_pool is None
+        or not hasattr(gemini_pool, "create_decision")
+    ):
+        return True, "skipped"
+
+    text = doc.full_text or ""
+    if len(text) > 2200:
+        sample_body = text[:2000].rstrip() + "\n\n[...]\n\n" + text[-1000:].lstrip()
+    else:
+        sample_body = text
+
+    excerpt = (
+        f"Title: {doc.candidate.title}\n"
+        f"Source: {doc.candidate.source_name} ({doc.candidate.source_kind})\n"
+        f"Extraction: {doc.text_source}, total_chars={doc.char_count}\n\n"
+        f"{sample_body}"
+    )
+
+    questions = {
+        "is_substantive_body": {
+            "type": "noul",
+            "instructions": (
+                "Does this extracted document contain the actual full body of the work "
+                "(rather than a paywall notice, login/cookie wall, JavaScript error, or abstract+references stub)?"
+            ),
+            "criteria": {
+                "true_description": "Contains real main body sections, arguments, or prose of the article/paper.",
+                "false_description": "Mostly paywall/subscribe prompt, login/cookie wall, JS error, or only abstract and bibliography.",
+            },
+        },
+        "is_clean_text": {
+            "type": "noul",
+            "instructions": (
+                "Is the extracted text readable and coherent prose "
+                "(rather than garbled PDF/OCR encoding or navigation menu boilerplate)?"
+            ),
+            "criteria": {
+                "true_description": "Normal readable sentences and paragraphs.",
+                "false_description": "Severely garbled characters, broken encoding, or mostly website navigation menus.",
+            },
+        },
+        "is_not_stub_or_notice": {
+            "type": "noul",
+            "instructions": (
+                "Is this a genuine research article, review, report, legal opinion, or longform essay "
+                "(rather than an erratum, correction notice, brief book review blurb, or call for papers)?"
+            ),
+            "criteria": {
+                "true_description": "Substantive research, analysis, report, case opinion, or essay.",
+                "false_description": "Erratum, corrigendum, retraction notice, short book review blurb, or conference announcement.",
+            },
+        },
+    }
+
+    try:
+        resp, _ = gemini_pool.create_decision(
+            model=model,
+            stage="전문 품질 검증",
+            input=excerpt,
+            questions=questions,
+            usage_tracker=usage_tracker,
+        )
+        answers = getattr(resp, "answers", None) or {}
+        p_body = read_decision_noul(answers.get("is_substantive_body"), default=1.0)
+        p_clean = read_decision_noul(answers.get("is_clean_text"), default=1.0)
+        p_real = read_decision_noul(answers.get("is_not_stub_or_notice"), default=1.0)
+
+        if p_body < 0.35:
+            return False, f"페이월/본문 누락 의심 (p={p_body:.2f})"
+        if p_clean < 0.30:
+            return False, f"추출 텍스트 훼손/잡음 의심 (p={p_clean:.2f})"
+        if p_real < 0.25:
+            return False, f"정오표/단신/스텁 의심 (p={p_real:.2f})"
+        return True, f"ok(body={p_body:.2f}, clean={p_clean:.2f}, real={p_real:.2f})"
+    except Exception as exc:
+        print(f"      [WARN] Decisions 전문 품질 검증 오류 -> 통과 처리 ({exc})")
+        return True, "decision-gate-error"
+
+
 def curate_candidates(
     candidates: list[SourceCandidate],
     theme: ThemeSlot,
@@ -52,47 +351,23 @@ def curate_candidates(
     model: str | None = None,
     usage_tracker: RunUsageTracker | None = None,
     gemini_pool: GeminiClientPool | None = None,
+    preselected_pool: list[SourceCandidate] | None = None,
 ) -> CurationDecision:
     """수집된 후보 중 이미 다룬 URL을 제외하고 오늘의 문헌 1~3편과 순위별 백업을 선별합니다."""
-    pool = build_curator_pool(
-        candidates=candidates,
-        covered_urls=covered_urls,
-        theme=theme,
-        max_pool=35,
+    pool = (
+        list(preselected_pool)
+        if preselected_pool is not None
+        else build_curator_pool(
+            candidates=candidates,
+            covered_urls=covered_urls,
+            theme=theme,
+            max_pool=35,
+        )
     )
     if not pool:
         raise RuntimeError(f"테마 '{theme.theme_id}'에서 선별할 후보 문헌이 없습니다.")
 
-    lines: list[str] = []
-    for idx, c in enumerate(pool, start=1):
-        badges: list[str] = []
-        if c.wos_editions:
-            badges.append(f"WoS: {c.wos_badge}")
-            if c.wos_categories:
-                badges.append("WoS분야: " + ", ".join(c.wos_categories[:2]))
-        elif (c.venue_type or "").lower() == "journal":
-            badges.append("WoS 미등재 저널")
-        if c.journal_if_approx is not None and c.journal_if_approx > 0:
-            badges.append(f"저널IF≈{c.journal_if_approx:.1f}")
-        if c.top_percentile_label:
-            badges.append(f"분야 {c.top_percentile_label}")
-        if c.fwci is not None and c.fwci > 0:
-            badges.append(f"FWCI {c.fwci:.1f}")
-        if c.influential_citations > 0:
-            badges.append(f"실질인용 {c.influential_citations:,}회")
-        if c.cited_by_count > 0:
-            badges.append(f"총피인용 {c.cited_by_count:,}회")
-        if c.pdf_url:
-            badges.append("PDF확보")
-        if c.pmc_id:
-            badges.append("PMC전문OA")
-        badge_str = f" [{' | '.join(badges)}]" if badges else ""
-        lines.append(
-            f"[{idx}] ({c.source_name} | {c.source_kind}{badge_str} | {c.published})\n"
-            f"    제목: {c.title}\n"
-            f"    힌트: {c.sub_topic_hint}\n"
-            f"    요약: {c.abstract[:380]}"
-        )
+    lines = [_format_candidate_summary(idx, c, abstract_limit=380) for idx, c in enumerate(pool, start=1)]
 
     prompt = (
         f"오늘의 테마: {theme.emoji} {theme.label_kr} ({theme.theme_id})\n"
