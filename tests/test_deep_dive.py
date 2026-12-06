@@ -2278,11 +2278,12 @@ class DeepDivePipelineTests(unittest.TestCase):
         from guardian_fetcher import ArticleCandidate
 
         now = datetime.now(timezone.utc)
-        # 14건: 노이즈 2건, 중복 속보 2건(BBC & CNBC 동일 사건), 나머지 유효 글로벌 기사 10건
+        # 15건: 노이즈 2건, 타매체 중복 속보(g2 & b1) + 동일매체 해설 중복(g2 & g6), 나머지 유효 글로벌 기사 10건
         candidates = [
             ArticleCandidate("g1", "Business", "UK council row escalates", "Local politics.", "https://ex.com/g1", now, 500, "The Guardian"),
             ArticleCandidate("g2", "Technology", "NVIDIA unveils next AI chip architecture", "Major semiconductor shift.", "https://ex.com/g2", now, 900, "The Guardian"),
             ArticleCandidate("b1", "Technology", "NVIDIA announces Rubin GPU roadmap", "AI chip launch.", "https://ex.com/b1", now, 600, "BBC"),
+            ArticleCandidate("g6", "Technology", "What NVIDIA chip roadmap reveals for AI supply chain", "Same-outlet explainer.", "https://ex.com/g6", now, 800, "The Guardian"),
             ArticleCandidate("c1", "Economy", "Fed signals pause on rate cuts", "Macro monetary policy.", "https://ex.com/c1", now, 700, "CNBC"),
             ArticleCandidate("n1", "Science", "Brain sleep clearance mechanism discovered", "Neuroscience breakthrough.", "https://ex.com/n1", now, 800, "NPR"),
             ArticleCandidate("g3", "Environment", "Data centers drive grid power overhaul", "Energy infra bottleneck.", "https://ex.com/g3", now, 850, "The Guardian"),
@@ -2311,13 +2312,13 @@ class DeepDivePipelineTests(unittest.TestCase):
                 answers: dict[str, object] = {}
                 if any(k.startswith("n_") for k in questions):
                     cat_map = {
-                        1: "global_affairs", 2: "tech_ai", 3: "tech_ai", 4: "econ_invest",
-                        5: "health_science", 6: "infra_energy", 7: "global_affairs", 8: "global_corp",
-                        9: "tech_ai", 10: "health_science", 11: "global_affairs", 12: "infra_energy",
-                        13: "global_affairs", 14: "infra_energy",
+                        1: "global_affairs", 2: "tech_ai", 3: "tech_ai", 4: "tech_ai", 5: "econ_invest",
+                        6: "health_science", 7: "infra_energy", 8: "global_affairs", 9: "global_corp",
+                        10: "tech_ai", 11: "health_science", 12: "global_affairs", 13: "infra_energy",
+                        14: "global_affairs", 15: "infra_energy",
                     }
                     for i in range(1, len(candidates) + 1):
-                        is_noise = i in (1, 13)
+                        is_noise = i in (1, 14)
                         answers[f"n_{i}"] = SimpleNamespace(noul=0.92 if is_noise else 0.05, confidence=0.92)
                         answers[f"s_{i}"] = SimpleNamespace(
                             score=0.2 if is_noise else (3.8 - i * 0.05),
@@ -2325,10 +2326,10 @@ class DeepDivePipelineTests(unittest.TestCase):
                         )
                         answers[f"c_{i}"] = SimpleNamespace(choice=cat_map[i], confidence=0.90)
                 else:
-                    # 2패스 중복 판별: NVIDIA 중복 쌍만 True
+                    # 2패스 중복 판별: 타매체(0,1) + 동일매체 해설(0,2) 모두 중복 판정 (0.65 >= 0.62 검증)
                     for qk in questions:
-                        is_nvidia_dup = " NVIDIA " in f" {kwargs['input']} " and qk in ("dup_0_1", "dup_1_0")
-                        answers[qk] = SimpleNamespace(noul=0.91 if is_nvidia_dup else 0.08, confidence=0.90)
+                        is_nvidia_dup = qk in ("dup_0_1", "dup_0_2")
+                        answers[qk] = SimpleNamespace(noul=0.65 if is_nvidia_dup else 0.08, confidence=0.85)
                 return SimpleNamespace(answers=answers, usage=None), "paid"
 
             def create_interaction(self, **kwargs: object) -> tuple[object, str]:
@@ -2350,9 +2351,14 @@ class DeepDivePipelineTests(unittest.TestCase):
             self.assertEqual(len(picked), 11)
             self.assertNotIn("g1", picked_ids)
             self.assertNotIn("n3", picked_ids)
-            # NVIDIA 중복 기사(b1)는 탈락하고 g2만 살아남아야 함
+            # 타매체 중복(b1)과 동일매체 해설 중복(g6) 모두 탈락하고 g2만 살아남아야 함
             self.assertIn("g2", picked_ids)
             self.assertNotIn("b1", picked_ids)
+            self.assertNotIn("g6", picked_ids)
+            # 루브릭은 shared_input에 1회만 포함되고 개별 n_1 질문은 criteria를 반복하지 않음
+            self.assertIn("[Evaluation Rubric for Articles 1..N]", str(pool.decision_calls[0]["input"]))
+            self.assertNotIn("criteria", pool.decision_calls[0]["questions"]["n_1"])
+            self.assertIn("dup_0_2", pool.decision_calls[1]["questions"])
             # 앞쪽 배치 규칙: 테크·AI / 경제·투자 / 글로벌 기업이 인프라·건강·시사보다 앞에 위치
             front_cats = {"테크·AI", "경제·투자", "글로벌 기업"}
             seen_back = False

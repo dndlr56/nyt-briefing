@@ -129,14 +129,44 @@ DEFAULT_SELECTION_THINKING = "low"
 DEFAULT_SELECTION_FREE_FALLBACK_THINKING = "medium"
 DEFAULT_SUMMARY_MODEL = "gemini-4-hydrogen"
 
-DECISION_CATEGORY_CRITERIA: dict[str, str] = {
-    "tech_ai": "Frontier AI, semiconductors, computing, robotics, autonomous mobility, tech platforms, or AI regulation.",
-    "econ_invest": "Global macroeconomics, interest rates, monetary/trade policy, capital markets, and inflation.",
-    "global_corp": "Major corporate earnings, M&A, executive strategy shifts, and global industry competition.",
-    "infra_energy": "Power grids, data center energy, renewables, nuclear, aviation, telecom, or critical supply chains.",
-    "health_science": "Clinical breakthroughs, biotech/pharma, neuroscience, longevity, public health, climate science, or physics.",
-    "global_affairs": "Geopolitics, international security, sanctions, diplomacy, and major institutional or legal shifts.",
+DECISION_CATEGORY_SHORT_CRITERIA: dict[str, str] = {
+    "tech_ai": "Tech/AI",
+    "econ_invest": "Macro/Markets",
+    "global_corp": "Corporate",
+    "infra_energy": "Infra/Energy",
+    "health_science": "Health/Science",
+    "global_affairs": "Geopolitics",
 }
+DECISION_SCORE_SHORT_CRITERIA: list[str] = [
+    "0: Noise",
+    "1: Minor",
+    "2: Solid",
+    "3: Important",
+    "4: Major",
+]
+DECISION_PASS1_RUBRIC = """[Evaluation Rubric for Articles 1..N]
+1. Noise/Exclude (`n_i`, Yes/No):
+   - True (Exclude): UK/US/European domestic partisan politics, local immigration or council scandals, celebrity/entertainment/TV/broadcasting union news, sports, product reviews, quizzes, trivial human-interest stories, or South Korea domestic-only news.
+   - False (Keep): Substantive global tech/AI, macroeconomics, markets, corporate strategy, infrastructure/energy, medical/scientific breakthroughs, or major geopolitics/supply chains.
+2. Importance Score (`s_i`, 0..4):
+   - 0 (Noise): Noise, trivial brief, local politics, entertainment, or off-topic.
+   - 1 (Minor): Routine incremental update with narrow or short-lived impact.
+   - 2 (Solid): Solid global news with clear facts but moderate broader significance.
+   - 3 (Important): Important tech, economic, corporate, scientific, or geopolitical development.
+   - 4 (Major): Major structural shift, frontier breakthrough, or high-impact macro/industry event.
+3. Category (`c_i`):
+   - tech_ai: Frontier AI, semiconductors, computing, robotics, autonomous mobility, tech platforms, or AI regulation.
+   - econ_invest: Global macroeconomics, interest rates, monetary/trade policy, capital markets, and inflation.
+   - global_corp: Major corporate earnings, M&A, executive strategy shifts, and global industry competition.
+   - infra_energy: Power grids, data center energy, renewables, nuclear, aviation, telecom, or critical supply chains.
+   - health_science: Clinical breakthroughs, biotech/pharma, neuroscience, longevity, public health, climate science, or physics.
+   - global_affairs: Geopolitics, international security, sanctions, diplomacy, and major institutional or legal shifts."""
+
+DECISION_DEDUP_RUBRIC = """[Story-Cluster Deduplication Rubric]
+Evaluate whether two articles cover the same core story or event:
+- True: Same core story, event, or ongoing episode — including a main report paired with an explainer, key takeaways, follow-up hearing notice, interview, or reaction on the same story (whether from the same outlet or different outlets).
+- False: Clearly distinct events or unrelated topics."""
+
 DECISION_CATEGORY_TO_KR: dict[str, str] = {
     "tech_ai": "테크·AI",
     "econ_invest": "경제·투자",
@@ -190,45 +220,27 @@ def _select_articles_with_decision(
 ) -> list[tuple[ArticleCandidate, str]]:
     """Decisions API(`gemini-decision-1`) 2패스 평가로 노이즈 필터·중요도 점수·카테고리·중복 제거를 수행합니다."""
     pool = candidates[:120]
-    shared_input = "\n".join(
-        _format_candidate_block(idx, art) for idx, art in enumerate(pool, start=1)
+    shared_input = (
+        DECISION_PASS1_RUBRIC
+        + "\n\n"
+        + "\n".join(_format_candidate_block(idx, art) for idx, art in enumerate(pool, start=1))
     )
 
     questions: dict[str, dict[str, Any]] = {}
     for idx in range(1, len(pool) + 1):
         questions[f"n_{idx}"] = {
             "type": "noul",
-            "instructions": f"Should article [{idx}] be excluded as noise?",
-            "criteria": {
-                "true_description": (
-                    "Exclude: UK/US/European domestic partisan politics, local immigration or council scandals, "
-                    "celebrity/entertainment/TV/broadcasting union news, sports, product reviews, quizzes, "
-                    "trivial human-interest stories, or South Korea domestic-only news."
-                ),
-                "false_description": (
-                    "Keep: substantive global tech/AI, macroeconomics, markets, corporate strategy, "
-                    "infrastructure/energy, medical/scientific breakthroughs, or major geopolitics/supply chains."
-                ),
-            },
+            "instructions": f"Is [{idx}] noise/exclude per rubric?",
         }
         questions[f"s_{idx}"] = {
             "type": "score",
-            "instructions": (
-                f"Rate the structural importance and analytical value of article [{idx}] "
-                "for an intellectually curious global morning briefing reader."
-            ),
-            "criteria": [
-                "Noise, trivial brief, local politics, entertainment, or off-topic.",
-                "Routine incremental update with narrow or short-lived impact.",
-                "Solid global news with clear facts but moderate broader significance.",
-                "Important tech, economic, corporate, scientific, or geopolitical development.",
-                "Major structural shift, frontier breakthrough, or high-impact macro/industry event.",
-            ],
+            "instructions": f"Importance score for [{idx}] per rubric.",
+            "criteria": DECISION_SCORE_SHORT_CRITERIA,
         }
         questions[f"c_{idx}"] = {
             "type": "choice",
-            "instructions": f"Assign the single best category for article [{idx}].",
-            "criteria": DECISION_CATEGORY_CRITERIA,
+            "instructions": f"Best category for [{idx}] per rubric.",
+            "criteria": DECISION_CATEGORY_SHORT_CRITERIA,
         }
 
     resp1, _ = client_pool.create_decision(
@@ -263,40 +275,36 @@ def _select_articles_with_decision(
     if len(kept) < min_needed:
         kept = scored_items[: max(min_needed, min(len(scored_items), 16))]
 
-    shortlist = kept[: min(len(kept), 22)]
+    shortlist = kept[: min(len(kept), 28)]
 
-    # 2패스: 상위 후보 풀 내 다른 매체 간 동일 사건 중복 보도 판별
+    # 2패스: 상위 후보 풀 내 동일/타 매체 불문 동일 핵심 스토리·해설·후속기사 중복 판별
     dup_pairs: list[tuple[int, int]] = []
     title_tokens = [_title_overlap_tokens(item["art"].title) for item in shortlist]
     for i in range(len(shortlist)):
         for j in range(i + 1, len(shortlist)):
-            if shortlist[i]["art"].source == shortlist[j]["art"].source:
-                continue
             same_cat = shortlist[i]["cat_kr"] == shortlist[j]["cat_kr"]
             shared_kw = bool(title_tokens[i] & title_tokens[j])
             if same_cat or shared_kw:
                 dup_pairs.append((i, j))
-                if len(dup_pairs) >= 60:
+                if len(dup_pairs) >= 120:
                     break
-        if len(dup_pairs) >= 60:
+        if len(dup_pairs) >= 120:
             break
 
     duplicate_loser_positions: set[int] = set()
     if dup_pairs:
-        shortlist_input = "\n".join(
-            _format_candidate_block(pos + 1, item["art"])
-            for pos, item in enumerate(shortlist)
+        shortlist_input = (
+            DECISION_DEDUP_RUBRIC
+            + "\n\n"
+            + "\n".join(
+                _format_candidate_block(pos + 1, item["art"])
+                for pos, item in enumerate(shortlist)
+            )
         )
         dup_questions = {
             f"dup_{i}_{j}": {
                 "type": "noul",
-                "instructions": (
-                    f"Do articles [{i + 1}] and [{j + 1}] report essentially the same single news event?"
-                ),
-                "criteria": {
-                    "true_description": "Same underlying event/announcement covered by two outlets.",
-                    "false_description": "Different events or clearly distinct angles/topics.",
-                },
+                "instructions": f"Are [{i + 1}] and [{j + 1}] the same core story per rubric?",
             }
             for i, j in dup_pairs
         }
@@ -312,7 +320,7 @@ def _select_articles_with_decision(
             for i, j in dup_pairs:
                 if i in duplicate_loser_positions or j in duplicate_loser_positions:
                     continue
-                if read_decision_noul(answers2.get(f"dup_{i}_{j}"), default=0.0) >= 0.75:
+                if read_decision_noul(answers2.get(f"dup_{i}_{j}"), default=0.0) >= 0.62:
                     duplicate_loser_positions.add(j)
         except Exception as exc:
             print(f"      [WARN] Stage 1 duplicate check skipped ({exc}).")

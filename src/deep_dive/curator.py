@@ -144,6 +144,15 @@ def prescreen_curator_pool(
         header = (
             f"Theme: {theme.label_kr} ({theme.theme_id})\n"
             f"Theme Focus: {theme.focus_prompt}\n\n"
+            "[Screening Rubric for Candidates 1..N]\n"
+            "1. Theme Fit (`fit_i`, 0..4): 0=Off-topic/mismatched domain, 1=Tangential, "
+            "2=Moderately relevant, 3=Strong match with core theme topics, 4=Ideal flagship match.\n"
+            "2. Deep-Dive Depth (`dep_i`, 0..4): 0=Trivial notice/erratum/shallow blurb, "
+            "1=Overly narrow micro-experiment/routine brief, 2=Solid specialized study, "
+            "3=Strong comprehensive paper/policy report/longform essay, "
+            "4=Landmark review/meta-analysis/flagship report/classic essay.\n"
+            "3. Exclude (`exc_i`, Yes/No): True if off-topic, erratum/correction, book review, "
+            "brief news blurb, or overly narrow lab detail; False if substantive paper/review/report/case/essay.\n\n"
         )
         blocks = [
             _format_candidate_summary(idx, c, abstract_limit=260)
@@ -151,37 +160,24 @@ def prescreen_curator_pool(
         ]
         shared_input = header + "\n\n".join(blocks)
 
+        fit_criteria = ["0: Off-topic", "1: Weak", "2: Moderate", "3: Strong", "4: Flagship"]
+        dep_criteria = ["0: Trivial", "1: Narrow", "2: Solid", "3: Comprehensive", "4: Landmark"]
+
         questions: dict[str, dict[str, Any]] = {}
         for idx in range(1, len(screen_list) + 1):
             questions[f"fit_{idx}"] = {
                 "type": "score",
-                "instructions": f"How well does candidate [{idx}] match the theme focus and intellectual reader profile?",
-                "criteria": [
-                    "Off-topic or mismatched domain.",
-                    "Tangential or weak relevance to the theme.",
-                    "Moderately relevant to the theme.",
-                    "Strong match with the theme's core topics.",
-                    "Ideal, flagship match for the theme focus.",
-                ],
+                "instructions": f"Theme fit for [{idx}] per rubric.",
+                "criteria": fit_criteria,
             }
             questions[f"dep_{idx}"] = {
                 "type": "score",
-                "instructions": f"Rate the intellectual depth and authority of candidate [{idx}] for a 30-minute deep dive.",
-                "criteria": [
-                    "Trivial notice, erratum, correction, or shallow blurb.",
-                    "Overly narrow micro-experiment or routine brief.",
-                    "Solid specialized study or analysis.",
-                    "Strong comprehensive paper, policy report, or longform essay.",
-                    "Landmark review, meta-analysis, flagship institutional report, or classic deep essay.",
-                ],
+                "instructions": f"Deep-dive depth for [{idx}] per rubric.",
+                "criteria": dep_criteria,
             }
             questions[f"exc_{idx}"] = {
                 "type": "noul",
-                "instructions": f"Should candidate [{idx}] be excluded from deep-dive selection?",
-                "criteria": {
-                    "true_description": "Off-topic, erratum/correction, book review, brief news blurb, or overly narrow lab detail.",
-                    "false_description": "Substantive research paper, review, policy report, landmark case, or longform essay fitting the theme.",
-                },
+                "instructions": f"Exclude [{idx}] per rubric?",
             }
 
         resp, _ = gemini_pool.create_decision(
