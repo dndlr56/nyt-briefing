@@ -250,7 +250,7 @@ def validate_fetched_document_with_decision(
     model: str = DEFAULT_DECISION_MODEL,
 ) -> tuple[bool, str]:
     """
-    추출된 전문(앞 2,000자 + 뒤 1,000자)이 실제 연구/보고서/에세이 본문인지
+    추출된 전문(앞 1,200자 + 중앙 본문 1,500자 + 뒤 800자)이 실제 연구/보고서/에세이 본문인지
     Decisions API(`gemini-decision-1`)로 빠르게 검증합니다. 오류 시 fail-open(True 반환).
     """
     use_gate = os.getenv("DEEP_USE_DECISION_DOC_GATE", "1").strip().lower() not in (
@@ -267,8 +267,17 @@ def validate_fetched_document_with_decision(
         return True, "skipped"
 
     text = doc.full_text or ""
-    if len(text) > 2200:
-        sample_body = text[:2000].rstrip() + "\n\n[...]\n\n" + text[-1000:].lstrip()
+    if len(text) > 3600:
+        mid_start = max(1200, (len(text) // 2) - 750)
+        mid_end = mid_start + 1500
+        sample_body = (
+            "[Head]\n"
+            + text[:1200].rstrip()
+            + "\n\n[Middle Body Excerpt]\n"
+            + text[mid_start:mid_end].strip()
+            + "\n\n[Tail]\n"
+            + text[-800:].lstrip()
+        )
     else:
         sample_body = text
 

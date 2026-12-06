@@ -2417,11 +2417,13 @@ class DeepDivePipelineTests(unittest.TestCase):
             def __init__(self, reject_doc: bool = False, fail: bool = False) -> None:
                 self.reject_doc = reject_doc
                 self.fail = fail
+                self.decision_calls: list[dict] = []
                 self.interaction_calls: list[dict] = []
 
             def create_decision(self, **kwargs: object) -> tuple[object, str]:
                 if self.fail:
                     raise RuntimeError("boom")
+                self.decision_calls.append(dict(kwargs))
                 questions = kwargs["questions"]
                 assert isinstance(questions, dict)
                 answers: dict[str, object] = {}
@@ -2478,14 +2480,24 @@ class DeepDivePipelineTests(unittest.TestCase):
         )
         self.assertEqual(len(fallback_screened), 35)
 
-        # 문서 품질 게이트 검증
+        # 문서 품질 게이트 검증 (장문 논문은 앞+중앙+뒤 3분할 발췌 전달)
+        long_academic_text = (
+            ("Abstract: Introductory summary. " * 90)
+            + ("Methods and Results: MIDDLE_EMPIRICAL_RESULTS_MARKER " * 80)
+            + ("References: Citation list. " * 90)
+        )
         doc = FetchedDocument(
             candidate=cands[-1],
-            full_text="Substantive essay body text. " * 200,
-            text_source="html",
+            full_text=long_academic_text,
+            text_source="pdf",
         )
         ok_pass, _ = validate_fetched_document_with_decision(doc, gemini_pool=pool)  # type: ignore[arg-type]
         self.assertTrue(ok_pass)
+        gate_input = str(pool.decision_calls[-1]["input"])
+        self.assertIn("[Head]", gate_input)
+        self.assertIn("[Middle Body Excerpt]", gate_input)
+        self.assertIn("MIDDLE_EMPIRICAL_RESULTS_MARKER", gate_input)
+        self.assertIn("[Tail]", gate_input)
 
         ok_reject, reason = validate_fetched_document_with_decision(
             doc, gemini_pool=_FakeDeepPool(reject_doc=True)  # type: ignore[arg-type]
