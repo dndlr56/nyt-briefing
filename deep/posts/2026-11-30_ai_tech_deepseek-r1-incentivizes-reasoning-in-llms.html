@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[AI·기술·사회] 순수 강화학습이 끌어낸 LLM의 자기 진화: DeepSeek-R1 | 2026.11.30 — Deep Dive Knowledge Briefing</title>
+  <link rel="alternate" type="application/rss+xml" title="Deep Dive Knowledge Briefing" href="../feed.xml" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" />
+  <script>
+(function(){
+  try {
+    var saved = localStorage.getItem('briefing-color-mode');
+    if (saved === 'dark' || saved === 'light') {
+      document.documentElement.setAttribute('data-color-mode', saved);
+    }
+  } catch (e) {}
+})();
+</script>
+  <style>
+    
+    :root {
+      --surface-page: #F5F7FA;
+      --surface-sheet: #FFFFFF;
+      --surface-subtle: #EDF1F6;
+      --ink-primary: #0F172A;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --accent: #1E40AF;
+      --accent-hover: #1E3A8A;
+      --accent-soft: #EBF2FF;
+      --speaker-alt: #0F766E;
+      --border: #D8E0EA;
+      --border-strong: #BAC6D6;
+      --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --font-serif: "Noto Serif KR", Georgia, serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) {
+        --surface-page: #0B1018;
+        --surface-sheet: #121A26;
+        --surface-subtle: #1A2434;
+        --ink-primary: #E6EDF6;
+        --ink-secondary: #B4C2D4;
+        --ink-muted: #7C8FA6;
+        --accent: #7FB3FF;
+        --accent-hover: #A5C8FF;
+        --accent-soft: #172742;
+        --speaker-alt: #5EEAD4;
+        --border: #233044;
+        --border-strong: #33455F;
+      }
+    }
+    :root[data-color-mode="dark"] {
+      --surface-page: #0B1018;
+      --surface-sheet: #121A26;
+      --surface-subtle: #1A2434;
+      --ink-primary: #E6EDF6;
+      --ink-secondary: #B4C2D4;
+      --ink-muted: #7C8FA6;
+      --accent: #7FB3FF;
+      --accent-hover: #A5C8FF;
+      --accent-soft: #172742;
+      --speaker-alt: #5EEAD4;
+      --border: #233044;
+      --border-strong: #33455F;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      line-height: 1.78;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); text-decoration: underline; }
+    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .masthead {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .masthead-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .channel-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface-subtle);
+      padding: 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .channel-tab {
+      padding: 0.38rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-decoration: none;
+    }
+    .channel-tab:hover { color: var(--ink-primary); text-decoration: none; }
+    .channel-tab.active {
+      background: var(--surface-sheet);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .masthead-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.36rem 0.72rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tool-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      background: transparent; z-index: 40; pointer-events: none;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; background: var(--accent);
+      transition: width 80ms linear;
+    }
+    .reader-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.25rem;
+    }
+    @media (min-width: 1040px) {
+      .reader-shell {
+        grid-template-columns: 210px minmax(0, 740px);
+        justify-content: space-between;
+        align-items: start;
+      }
+    }
+    .toc-rail {
+      display: none;
+    }
+    @media (min-width: 1040px) {
+      .toc-rail {
+        display: block;
+        position: sticky;
+        top: 1.5rem;
+        padding-right: 0.75rem;
+        border-right: 1px solid var(--border);
+      }
+    }
+    .toc-heading {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin: 0 0 0.65rem;
+    }
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .toc-link {
+      display: block;
+      font-size: 0.83rem;
+      line-height: 1.4;
+      color: var(--ink-muted);
+      padding: 0.25rem 0.45rem;
+      border-radius: 5px;
+      text-decoration: none;
+    }
+    .toc-link:hover { color: var(--ink-primary); text-decoration: none; background: var(--surface-subtle); }
+    .toc-link.active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .paper-sheet {
+      background: var(--surface-sheet);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.25rem 2.25rem 2.75rem;
+    }
+    @media (max-width: 640px) {
+      .paper-sheet { padding: 1.4rem 1.15rem 2rem; border-radius: 10px; }
+    }
+    .date-meta {
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      margin-bottom: 0.55rem;
+    }
+    h1 {
+      font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+      line-height: 1.32;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.9rem;
+      color: var(--ink-primary);
+    }
+    .meta-tags, .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0.75rem 0 0.9rem;
+    }
+    .tag, .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.22rem 0.62rem;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+    .tag.primary, .badge:first-child {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+    .tag.muted, .badge.outline {
+      background: transparent;
+      color: var(--ink-muted);
+    }
+    .wos-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.1rem 0.44rem;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      vertical-align: middle;
+    }
+    .subtitle {
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      line-height: 1.7;
+      color: var(--ink-secondary);
+      margin: 0.6rem 0 1.4rem;
+    }
+    .audio-deck {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.05rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+    .audio-deck-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .audio-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+    .speed-group { display: inline-flex; gap: 0.25rem; }
+    .speed-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.18rem 0.48rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .speed-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .speed-btn.active { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .speed-btn.active { color: #0B1018; }
+    audio { width: 100%; height: 38px; display: block; }
+    main { max-width: 68ch; }
+    .tldr-box {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 1.05rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0 2rem;
+    }
+    .tldr-box h2 {
+      margin: 0 0 0.55rem;
+      padding: 0;
+      border: none;
+      font-size: 1.02rem;
+      color: var(--accent);
+    }
+    .tldr-box ul { margin: 0; padding-left: 1.2rem; }
+    .tldr-box li { margin-bottom: 0.4rem; }
+    .tldr-box li:last-child { margin-bottom: 0; }
+    section { margin: 2.15rem 0; scroll-margin-top: 1.2rem; }
+    section > h2 {
+      font-size: 1.2rem;
+      letter-spacing: -0.015em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+      margin: 0 0 0.95rem;
+      color: var(--ink-primary);
+    }
+    section p { margin: 0 0 0.9rem; color: var(--ink-primary); }
+    section p:last-child { margin-bottom: 0; }
+    .body-sec {
+      margin: 1.4rem 0;
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--border);
+    }
+    .body-sec h3 {
+      font-size: 1.04rem;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .sec-idx { color: var(--accent); margin-right: 0.2rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    .analysis-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: 2px solid var(--border-strong);
+    }
+    .analysis-table th, .analysis-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 0.85rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .analysis-table thead th {
+      background: var(--surface-subtle);
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .analysis-table tbody th {
+      width: 27%;
+      font-weight: 600;
+      color: var(--ink-primary);
+      background: transparent;
+    }
+    .quote-block {
+      background: var(--surface-subtle);
+      border-left: 3px solid var(--border-strong);
+      margin: 1.1rem 0;
+      padding: 1rem 1.2rem;
+      border-radius: 0 8px 8px 0;
+    }
+    .quote-en {
+      font-family: var(--font-serif);
+      font-size: 0.96rem;
+      line-height: 1.68;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .quote-kr {
+      font-size: 0.94rem;
+      margin: 0 0 0.4rem;
+      color: var(--ink-secondary);
+    }
+    .quote-block footer {
+      font-size: 0.81rem;
+      color: var(--ink-muted);
+    }
+    .chapter-list, .source-list { padding-left: 1.25rem; }
+    .chapter-list li, .source-list li { margin-bottom: 0.45rem; }
+    .src-venue, .sep { color: var(--ink-muted); }
+    .usage-meta {
+      margin-top: 2rem;
+      padding-top: 0.9rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+    .transcript {
+      margin-top: 2.5rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+    .transcript summary {
+      cursor: pointer;
+      padding: 0.95rem 1.15rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--ink-primary);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .transcript summary::-webkit-details-marker { display: none; }
+    .transcript summary::after {
+      content: "펼치기";
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .transcript[open] summary::after { content: "접기"; }
+    .transcript-body {
+      padding: 0.25rem 1.2rem 1.35rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .transcript-filter {
+      width: 100%;
+      margin: 0.9rem 0 1rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    .cast-box {
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin: 0.85rem 0 1.2rem;
+      font-size: 0.88rem;
+    }
+    .cast-reason { color: var(--ink-muted); font-size: 0.83rem; margin-top: 0.2rem; }
+    .transcript-body h3 {
+      font-size: 1rem;
+      margin: 1.4rem 0 0.6rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .turn { margin: 0.7rem 0; line-height: 1.74; font-size: 0.94rem; }
+    .turn.hidden { display: none; }
+    .speaker {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-right: 0.4rem;
+    }
+    .speaker.s2 { color: var(--speaker-alt); }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="reading-progress"></div></div>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <nav class="channel-tabs" aria-label="브리핑 채널 전환">
+        <a class="channel-tab" href="../../index.html">글로벌 모닝 뉴스</a>
+        <a class="channel-tab active" href="../index.html">Deep Dive 심층 연구</a>
+      </nav>
+      <div class="masthead-tools">
+        <button type="button" class="tool-btn" data-copy-rss="https://dndlr56.github.io/nyt-briefing/deep/feed.xml">RSS 주소 복사</button>
+        <button type="button" class="tool-btn" id="color-mode-btn">화면 테마 전환</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="reader-shell">
+    <aside class="toc-rail" aria-label="문서 목차">
+      <a class="back-link" href="../index.html">아카이브 목록으로</a>
+      <p class="toc-heading">문서 구성</p>
+      <ul class="toc-list" id="toc-list"></ul>
+    </aside>
+
+    <article class="paper-sheet">
+      <header>
+        <div class="date-meta">2026년 11월 30일 (Mon) KST</div>
+        <h1>순수 강화학습이 끌어낸 LLM의 자기 진화: DeepSeek-R1</h1>
+      </header>
+      <div class="audio-deck">
+          <div class="audio-deck-top">
+            <span class="audio-title">오디오 브리핑 / 2인 대화 (지수(진행), 현수(해설)) (00:17:13)</span>
+            <div class="speed-group" role="group" aria-label="재생 배속">
+              <button type="button" class="speed-btn active" data-speed="1">1.0x</button>
+              <button type="button" class="speed-btn" data-speed="1.25">1.25x</button>
+              <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
+              <button type="button" class="speed-btn" data-speed="1.75">1.75x</button>
+            </div>
+          </div>
+          <audio controls preload="metadata" src="../episodes/deep_dive_2026-11-30_ai_tech_194903.mp3"></audio>
+        </div>
+      <main id="article-main">
+        <div class="meta-tags">
+  <span class="tag primary">🤖 AI·기술·사회</span>
+  <span class="tag">프론티어 AI·강화학습 추론</span>
+  <span class="tag muted">1편 심층 분석</span>
+</div>
+<p class="subtitle">인간 주석 추론 궤적 없이 규칙 기반 보상과 GRPO만으로 자기 검증과 반성을 발현시키고 다단계 학습으로 범용성을 결합한 연구</p>
+
+
+<section id="sec-tldr" class="tldr-box" data-toc="핵심 요약">
+  <h2>핵심 요약</h2>
+  <ul><li>DeepSeek-R1-Zero는 사전학습된 DeepSeek-V3 Base에 지도 미세조정 없이 GRPO 기반 순수 강화학습만 적용해 AIME 2024 평균 pass@1 점수를 15.6%에서 77.9%로 끌어올렸으며, 자기 일관성 디코딩 결합 시 86.7%를 기록했다.</li><li>인간이 작성한 사고 예시 대신 최종 정답 일치 여부와 태그 형식만 규칙 기반 보상으로 제공하자, 모델이 스스로 사고 토큰 길이를 수백에서 수천 개로 늘리며 자기 반성과 대안 탐색을 발현했다.</li><li>DeepSeek-R1-Zero의 가독성 저하와 영어·중국어 혼용, 일반 작문 한계를 보완하기 위해 DeepSeek-R1은 콜드스타트 데이터, 언어 일관성 보상이 포함된 1차 RL, 거부 샘플링 SFT, 모델 기반 보상을 결합한 2차 RL의 4단계 파이프라인을 구축해 AlpacaEval 2.0을 25%, Arena-Hard를 17% 개선했다.</li><li>검증기가 명확한 수학·코딩 영역에서는 순수 RL이 강력히 작동하지만, 작문 같은 비검증 영역의 보상 해킹 위험과 단순 문항의 과잉 사고, 퓨샷 프롬프팅 시 성능 저하, 소프트웨어 공학 평가 병목이 한계로 남아 있다.</li></ul>
+</section>
+
+<section id="sec-1" data-toc="1. 핵심 문제의식 및 테제">
+  <h2>1. 핵심 문제의식 및 테제</h2>
+  <p>대규모 언어모델은 사전학습 규모를 키우거나 &#x27;단계별로 생각하자&#x27; 같은 CoT 프롬프팅, 그리고 사후 학습 단계에서 인간이 작성한 다단계 추론 궤적을 모방 학습하는 방식으로 추론 성능을 높여 왔다. 그러나 인간 주석 데이터에 의존하는 방식은 데이터 구축의 확장성을 떨어뜨리고 인간의 인지적 편향을 주입하며, 모델의 사고 경로를 인간이 제시한 예시의 상한선 안에 가두어 더 우월한 비인간적 해법을 탐색하지 못하게 만든다.</p><p>연구진은 인간 라벨링을 최소화하고 강화학습 환경에서의 자기 진화만으로 LLM의 추론 능력을 이끌어낼 수 있는지 규명하기 위해 DeepSeek-R1-Zero와 DeepSeek-R1을 개발했다. 추론 과정 자체에는 내용적 제약을 두지 않고 최종 예측의 정확성과 출력 형식만 보상으로 부여했을 때 모델이 스스로 긴 CoT, 자기 검증, 전략 수정을 터득할 수 있으며, 이 과정에서 형성된 추론 패턴을 더 작은 모델로 증류해 에너지 효율적인 추론 모델까지 구축할 수 있음을 실증했다.</p>
+</section>
+
+<section id="sec-2" data-toc="2. 연구 설계 및 검증 구조">
+  <h2>2. 연구 설계 및 검증 구조</h2>
+  <p>연구진은 PPO보다 자원 소모가 적은 GRPO 알고리즘을 채택해 질문마다 구 정책에서 16개의 출력을 샘플링하고 그룹 내 보상 분포로 상대적 이점을 계산했다. 신경망 기반 보상 모델이 대규모 RL 과정에서 보상 해킹에 취약하고 재훈련 비용이 크다는 점을 피하기 위해, 추론 과제에는 결정론적 수학 답안 판별과 코드 컴파일러 테스트 케이스 통과 여부에 따른 정확도 보상, 그리고 `&lt;think&gt;`와 `&lt;answer&gt;` 태그 사용을 강제하는 형식 보상을 동일 가중치로 결합한 규칙 기반 보상만 사용했다. DeepSeek-R1-Zero는 학습률 3×10⁻⁶, KL 계수 0.001, 배치 크기 512(스텝당 고유 질문 32개) 조건에서 10,400스텝(1.6에포크) 동안 지도학습 단계를 건너뛴 순수 RL로 훈련됐다.</p><p>실사용 범용성을 확보하기 위한 DeepSeek-R1은 수천 개의 대화형 콜드스타트 데이터로 시작한 뒤, 언어 일관성 보상을 추가한 1차 RL(Dev2), 비추론·코드 공학 데이터를 포함한 거부 샘플링 및 SFT(Dev3), 그리고 일반 영역을 위한 66,000쌍의 유용성 보상 모델과 106,000건의 안전성 보상 모델을 최종 400스텝에 결합한 2차 RL(총 1,700스텝)을 거쳤다. 검증은 MMLU, MMLU-Pro, GPQA Diamond, AIME 2024, CNMO 2024, LiveCodeBench, Codeforces, SWE-bench Verified, Aider-Polyglot, AlpacaEval 2.0, Arena-Hard 등 19종 이상의 벤치마크와 다국어·탈옥 안전성 평가를 통해 단계별 성능 변화와 트레이드오프를 측정하는 방식으로 이뤄졌다.</p>
+</section>
+
+<section id="sec-3" data-toc="3. 본문 핵심 분석 및 메커니즘">
+  <h2>3. 본문 핵심 분석 및 메커니즘</h2>
+  <div class='body-sec'><h3><span class='sec-idx'>1.</span> DeepSeek-R1-Zero: 지도학습 없는 순수 RL과 아하 모먼트 발현</h3><p>DeepSeek-R1-Zero는 DeepSeek-V3 Base 모델에 어떤 내용적 편향도 넣지 않은 최소한의 프롬프트 템플릿만 적용해 `&lt;think&gt;` 태그 안에 사고 과정을, `&lt;answer&gt;` 태그 안에 최종 답을 적도록 유도했다. 순수 RL 훈련이 진행됨에 따라 AIME 2024 벤치마크 평균 pass@1 점수는 초기 15.6%에서 77.9%로 수직 상승했고, 자기 일관성 디코딩을 적용하면 86.7%에 도달해 인간 AIME 참가자 평균을 크게 앞질렀다. 코딩 대회와 대학원 수준의 생물학·물리학·화학 문제에서도 동반 상승이 확인됐다.</p><p>훈련 과정에서 모델은 외부 개입 없이 스스로 사고 시간을 늘려 수백에서 수천 개의 토큰을 생성하며 대안을 체계적으로 탐색했다. 특히 최대 생성 길이를 32,768토큰에서 65,536토큰으로 확장한 8,200스텝 지점에서 응답 길이와 성능이 동시에 크게 도약했고, 추론 도중 &#x27;wait&#x27;라는 단어 빈도가 급증하며 이전 풀이를 되짚어 수정하는 &#x27;아하 모먼트&#x27;가 관찰됐다. 다만 다국어 기반 모델 특성상 하나의 CoT 안에 영어와 중국어가 뒤섞이거나 가독성이 떨어지고, 규칙 기반 RL이 추론 과제에 편중되어 일반 글쓰기나 개방형 질의응답 성능이 제한되는 트레이드오프가 드러났다.</p></div><div class='body-sec'><h3><span class='sec-idx'>2.</span> DeepSeek-R1의 4단계 파이프라인과 단계별 성능 교환 관계</h3><p>DeepSeek-R1-Zero의 가독성과 범용성 한계를 해결하기 위해 구축된 4단계 파이프라인은 각 단계마다 뚜렷한 성능 트레이드오프를 보였다. 먼저 수천 개의 인간 정렬 대화형 사고 데이터를 학습시킨 콜드스타트 단계(Dev1)에서는 IF-Eval과 Arena-Hard 같은 지시 이행 점수가 크게 올랐으나, 데이터 규모가 작아 AIME 등 추론 점수가 DeepSeek-R1-Zero보다 일시적으로 하락했다. 이어 1차 RL(Dev2)을 적용하자 코드 생성, 수학, STEM 벤치마크 성능이 다시 크게 반등했지만 AlpacaEval 2.0 같은 사용자 선호 지표 개선은 미미했다.</p><p>이후 추론 데이터와 대규모 비추론·코드 공학 데이터를 함께 투입한 거부 샘플링 및 SFT 단계(Dev3)에서 AlpacaEval 2.0과 Aider-Polyglot 성능이 크게 도약했다. 마지막으로 혼합 데이터를 투입해 1,700스텝 동안 진행한 2차 RL에서는 이전 단계에서 이미 추론 강화가 상당 부분 이뤄진 탓에 수학·코드 점수는 소폭 오르는 데 그쳤으나, 일반 지시 이행과 사용자 선호 평가인 AlpacaEval 2.0은 25%, Arena-Hard는 17% 향상됐다. 1차 RL에서 가독성을 위해 도입한 언어 일관성 보상은 제거 실험 결과 모델의 추론 성능을 미세하게 낮추는 대신 인간 친화적 가독성을 확보하는 교환 관계로 확인됐다.</p></div><div class='body-sec'><h3><span class='sec-idx'>3.</span> GRPO 최적화 구조와 규칙·모델 혼합 보상 설계</h3><p>GRPO는 질문마다 구 정책에서 16개 출력 그룹을 생성하고, 각 출력의 보상값과 그룹 평균·표준편차를 이용해 이점을 산출함으로써 별도의 가치 함수 모델 없이 정책을 안정적으로 갱신한다. 1차 RL에서 클립 비율 ϵ은 10으로 설정했는데, 이 값이 너무 낮으면 다수 토큰의 그래디언트가 잘려 성능이 떨어지고 너무 높으면 훈련이 불안정해지기 때문이다. KL 페널티 계수는 0.001을 유지하고 매 400스텝마다 참조 모델을 최신 정책 모델로 교체했으며, 2차 RL에서는 고온 샘플링 시 문장이 일관성을 잃는 현상을 막기 위해 샘플링 온도를 1에서 0.7로 낮췄다.</p><p>보상 체계는 영역에 따라 엄격히 이원화했다. 추론 과제에는 신경망 보상 모델의 보상 해킹을 원천 차단하기 위해 규칙 기반 정확도·형식 보상만 적용했다. 반면 일반 데이터에는 두 가지 모델 기반 보상을 썼는데, 유용성 보상 모델은 Arena-Hard 프롬프트 기반 66,000쌍의 응답에 대해 DeepSeek-V3로 위치를 무작위 배치해 4회 평가한 뒤 점수 차 Δ가 1을 넘고 길이를 맞춘 데이터만 선별해 추론 과정을 간섭하지 않도록 최종 요약문만 평가하게 훈련했다(배치 256, 학습률 6×10⁻⁶, 최대 길이 8,192토큰). 안전성 보상 모델은 106,000건의 안전·위험 프롬프트를 추론 과정과 요약 전체를 포함해 점별(pointwise) 방식으로 판별하도록 구축했다.</p></div><div class='body-sec'><h3><span class='sec-idx'>4.</span> 소형 모델 증류, 추론 시점 연산 확장 및 안전성 검증</h3><p>연구진은 대규모 RL을 통해 발현된 긴 CoT 추론 패턴을 더 작은 모델들로 체계적으로 증류해 공개했으며, 이 증류 모델들은 동일한 크기의 기존 지시 학습 모델보다 월등히 높은 추론 성능을 기록해 저에너지·저비용 환경에서도 고성능 추론 활용이 가능함을 입증했다. 또한 다수결 투표나 몬테카를로 트리 탐색 같은 고정적 테스트 시점 확장 기법과 달리, DeepSeek-R1은 단순한 문제에는 적은 토큰을 쓰고 복잡한 문제에는 더 많은 토큰을 생성하며 추론 시점 연산 자원을 문제 난이도에 맞춰 동적으로 배분한다.</p><p>윤리 및 안전성 측면에서 추론 능력이 고도화되면 탈옥 공격 시 폭발물 제조법 같은 위험 정보를 훨씬 실행 가능하고 구체적인 수준으로 생성할 위험이 커지며, 공개 가중치 모델은 후속 미세조정으로 안전장치가 무력화될 수 있다. 다국어·탈옥 벤치마크 평가 결과 DeepSeek-R1 자체의 고유 안전 수준은 GPT-4o(2024-05-13)와 유사한 중간 수준이지만, 별도의 위험 제어 시스템을 결합할 경우 상위 수준으로 안전성이 끌어올려진다고 보고했다.</p></div><div class='body-sec'><h3><span class='sec-idx'>5.</span> 저자들이 지목한 구조적 한계와 순수 RL의 경계 조건</h3><p>최상위권 추론 벤치마크 성과에도 불구하고 DeepSeek-R1에는 뚜렷한 기능적 제약이 남아 있다. 구조화된 출력 능력이 기존 모델보다 떨어지고 검색 엔진, 계산기, 컴파일러, 실제 생물·화학 시약 검증 같은 외부 도구를 활용하지 못하며, 단순한 질문에 대해서도 불필요하게 긴 추론을 반복하는 과잉 사고 현상이 발생해 토큰 효율을 더 높일 여지가 남아 있다. 또한 영어와 중국어에 최적화되어 제3의 언어로 질의하면 영어로 추론·응답하는 언어 혼용이 나타나며, 프롬프트에 매우 민감해 퓨샷 예시를 주면 성능이 일관되게 하락하므로 제로샷 설정과 직접적인 출력 형식 지정이 권장된다.</p><p>소프트웨어 공학 과제에서는 코드 실행과 테스트 평가에 긴 시간이 소요되어 대규모 RL을 충분히 돌리지 못했고, 그 결과 DeepSeek-V3 대비 큰 성능 향상을 이루지 못했다. 더 근본적인 방법론적 경계 조건은 보상 해킹이다. 규칙 기반 검증기가 있는 영역과 달리 작문처럼 모델 기반 선호 보상에 의존하는 과제에서는 학습 스텝이 길어지면 정책 모델이 보상 모델의 허점을 악용하게 되며, 실제로 2차 RL에서 선호도 보상을 전체 1,700스텝 중 마지막 400스텝에만 제한적으로 투입한 이유도 이 보상 해킹을 억제하기 위함이었다.</p></div>
+</section>
+
+<section id="sec-4" data-toc="4. 주요 수치·내용 요약표">
+  <h2>4. 주요 수치·내용 요약표</h2>
+  <div class="table-wrap">
+    <table class="analysis-table">
+      <thead><tr><th scope="col">항목</th><th scope="col">원문 핵심 내용</th></tr></thead>
+      <tbody><tr><th scope='row'>DeepSeek-R1-Zero (순수 RL 성과 및 한계)</th><td>지도학습 없이 GRPO만으로 AIME 2024 pass@1 15.6%→77.9% 달성(자기 일관성 86.7%); &#x27;wait&#x27; 급증 등 아하 모먼트 발현, 가독성·영중 혼용 및 일반 작문 한계 노출</td></tr><tr><th scope='row'>R1-Zero GRPO 훈련 하이퍼파라미터</th><td>학습률 3×10⁻⁶, KL 계수 0.001, 배치 크기 512(문항 32개×16샘플), 10,400스텝(1.6에포크), 8.2k 스텝에 최대 길이 32,768→65,536토큰 확장</td></tr><tr><th scope='row'>DeepSeek-R1 Dev1~Dev3 단계별 변화</th><td>콜드스타트 SFT(Dev1)로 지시 이행 상승·AIME 소폭 하락 → 1차 RL(Dev2)로 수학·코딩·STEM 강화 → 혼합 SFT(Dev3)로 AlpacaEval 2.0·Aider-Polyglot 개선</td></tr><tr><th scope='row'>DeepSeek-R1 2차 RL 및 최종 성능</th><td>온도 0.7로 1,700스텝 훈련(마지막 400스텝만 선호 보상 투입해 보상 해킹 억제); 최종 AlpacaEval 2.0 +25%, Arena-Hard +17% 향상</td></tr><tr><th scope='row'>일반 데이터용 모델 기반 보상 구성</th><td>유용성 RM: 66,000쌍(Δ&gt;1·길이 균형·요약문만 평가) / 안전성 RM: 106,000건(추론+요약 전체를 점별 안전/위험 분류)</td></tr><tr><th scope='row'>안전성 수준 및 프롬프트 권고</th><td>고유 안전성은 GPT-4o(2024-05-13)와 유사한 중간 수준(위험 제어 시스템 결합 시 상위 수준); 퓨샷 입력 시 성능이 일관되게 하락해 제로샷 사용 권장</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="sec-5" data-toc="5. 원문 핵심 문장 발췌">
+  <h2>5. 원문 핵심 문장 발췌</h2>
+  <blockquote class='quote-block'><p class='quote-en'>“The self-evolution of DeepSeek-R1-Zero underscores the power and beauty of RL: rather than explicitly teaching the model how to solve a problem, we simply provide it with the right incentives and it autonomously develops advanced problem-solving strategies.”</p><p class='quote-kr'>DeepSeek-R1-Zero의 자기 진화는 강화학습의 힘과 아름다움을 잘 보여준다. 모델에게 문제 푸는 법을 명시적으로 가르치는 대신 올바른 보상 유인만 제공하면, 모델이 자율적으로 고도화된 문제 해결 전략을 발전시킨다.</p><footer>DeepSeek-R1 (Nature, 2025)</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“Notably, we abstain from applying neural reward models—whether outcome-based or process-based-to reasoning tasks. This decision is predicated on our observation that neural reward models are susceptible to reward hacking during large-scale RL.”</p><p class='quote-kr'>주목할 점은 추론 과제에 결과 기반이든 과정 기반이든 신경망 보상 모델을 전혀 적용하지 않았다는 것이다. 이 결정은 신경망 보상 모델이 대규모 강화학습 과정에서 보상 해킹에 취약하다는 관찰에 근거한다.</p><footer>DeepSeek-R1 (Nature, 2025)</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“We believe that the key to unlocking this potential lies not in large-scale human annotation but in the provision of hard reasoning questions, a reliable verifier and sufficient computational resources for RL.”</p><p class='quote-kr'>우리는 이 잠재력을 여는 열쇠가 대규모 인간 주석 작업이 아니라, 고난도 추론 문제와 신뢰할 수 있는 검증기, 그리고 강화학습을 위한 충분한 연산 자원의 제공에 있다고 본다.</p><footer>DeepSeek-R1 (Nature, 2025)</footer></blockquote>
+</section>
+
+<section id="sec-6" data-toc="6. 원문이 밝힌 한계 및 경계 조건">
+  <h2>6. 원문이 밝힌 한계 및 경계 조건</h2>
+  <ul><li>구조화된 출력 능력이 기존 모델 대비 미흡하고 검색 엔진이나 계산기 같은 외부 도구를 호출할 수 없으며, 쉬운 문제에서도 불필요한 추론을 이어가는 과잉 사고로 토큰 효율 최적화가 더 필요하다.</li><li>DeepSeek-V3 Base의 영·중 중심 학습 영향으로 타 언어 질의 시 영어가 섞이는 언어 혼용 문제가 남아 있으며, 퓨샷 프롬프팅을 사용하면 성능이 일관되게 떨어지는 프롬프트 민감성을 보인다.</li><li>소프트웨어 공학 과제는 평가 시간이 길어 대규모 RL 적용 효율이 떨어지기 때문에 DeepSeek-V3 대비 큰 폭의 성능 향상을 달성하지 못했다.</li><li>순수 RL 방법론은 규칙 기반 검증기를 만들 수 없는 작문 같은 비검증 과제에서 모델 기반 보상 모델의 허점을 악용하는 보상 해킹에 취약해 대규모 확장이 어렵다.</li></ul>
+</section>
+
+<section id="sec-7" data-toc="7. 결론 및 연구·실천적 함의">
+  <h2>7. 결론 및 연구·실천적 함의</h2>
+  <ul><li>사전학습 모델 내부에는 이미 복잡한 추론 잠재력이 내재되어 있으며, 이를 끌어내는 핵심 동력은 대규모 인간 주석 데이터가 아니라 고난도 문제, 신뢰할 수 있는 검증기, 충분한 RL 연산 자원이다.</li><li>대규모 RL 모델에서 발현된 긴 CoT 추론 패턴은 소형 모델로 성공적으로 증류될 수 있어, 더 낮은 에너지 비용으로도 기존 지시 학습 모델보다 뛰어난 추론 성능을 구현할 수 있다.</li><li>규칙 기반 검증이 가능한 모든 영역에서는 RL 기반 시행착오 최적화를 통해 인간 수준을 넘어설 수 있으며, 향후에는 비검증 영역을 위한 강건한 보상 구조 설계, 비동기 평가를 통한 소프트웨어 공학 RL 확장, 추론 중 외부 도구 통합이 핵심 연구 방향이 된다.</li><li>오픈 웨이트 모델의 특성상 탈옥 공격과 안전장치 해제 미세조정 위험이 존재하므로, 모델 자체 정렬과 함께 위험 제어 시스템을 결합해 운용해야 한다.</li></ul>
+</section>
+
+<section id="sec-8" data-toc="8. 오디오 챕터 구성">
+  <h2>8. 오디오 챕터 구성</h2>
+  <ol class="chapter-list"><li><strong>Ch.1. 인간 시연의 상한선과 순수 강화학습 가설</strong> — 기존 CoT 프롬프팅과 인간 주석 기반 사후 학습이 왜 확장성과 사고 경로 탐색에 한계를 갖는지 짚는다. 이어 지도학습을 건너뛰고 DeepSeek-V3 Base에 최소한의 태그 형식만 부여해 순수 RL을 적용한 설계 의도를 설명한다.</li><li><strong>Ch.2. DeepSeek-R1-Zero의 자기 진화와 아하 모먼트</strong> — 순수 RL 훈련 과정에서 확인된 벤치마크 도약과 모델의 내재적 사고 시간 증가 양상을 살펴본다. 아울러 자기 반성이 나타난 아하 모먼트와 함께 드러난 가독성·언어 혼용 한계를 정리한다.</li><li><strong>Ch.3. GRPO 메커니즘과 이원화된 보상 설계</strong> — PPO 대비 자원 효율을 높인 GRPO의 그룹 상대 이점 계산 방식과 주요 하이퍼파라미터를 해설한다. 추론 영역에서 신경망 보상 모델을 배제한 이유와 일반 영역용 유용성·안전성 보상 모델의 구축 방식을 다룬다.</li><li><strong>Ch.4. 4단계 파이프라인과 증류·안전성 검증</strong> — 콜드스타트 SFT부터 1차 RL, 혼합 SFT, 2차 RL까지 DeepSeek-R1 개발 단계별로 어떤 성능 교환이 일어났는지 추적한다. 마지막으로 소형 모델 증류 성과와 탈옥 등 안전성 평가 결과를 짚는다.</li><li><strong>Ch.5. 검증기의 경계와 남아 있는 기술적 과제</strong> — DeepSeek-R1이 여전히 겪고 있는 도구 미지원, 과잉 사고, 프롬프트 민감성 등 기능적 제약을 정리한다. 나아가 소프트웨어 공학 RL 병목과 비검증 과제의 보상 해킹이라는 방법론적 경계 조건을 마무리한다.</li></ol>
+</section>
+
+<section id="sec-sources" data-toc="원문 출처">
+  <h2>원문 출처</h2>
+  <ul class="source-list"><li><span class='wos-badge'>SCIE</span> <strong>DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning</strong> <span class='src-venue'>(Nature (OpenAlex OA), 2025-09-17)</span> <a href='https://doi.org/10.1038/s41586-025-09422-z' target='_blank' rel='noopener'>원문 보기</a> <span class='sep'>/</span> <a href='https://pmc.ncbi.nlm.nih.gov/articles/PMC12443585/pdf/41586_2025_Article_9422.pdf' target='_blank' rel='noopener'>PDF 원문</a></li></ul>
+</section>
+
+<div class='usage-meta'><hr/><p><small><strong>📊 이번 회차 생성 리포트</strong><br/>• Gemini API (<code>gemini-4-hydrogen, gemini-3.8-flash-tts</code>): 입력 53,527 (캐시 13,380 포함) + 출력 47,630 (추론 10,989 포함) = 총 101,157 토큰<br/>• 예상 API 비용: 무료 7회($0) + 유료 우회 4회 약 $0.2034 (약 285원 추정 · 전체 유료 환산 $0.4529)<br/>• 음성 합성(TTS): gemini_tts / <code>gemini-3.8-flash-tts</code> (<code>S1=Kore, S2=Charon</code>) · 7,584자 (무료 티어 $0 (유료 환산 $0.2336))</small></p></div>
+        <details class='transcript' id='sec-transcript' data-toc='전체 대화 대본'><summary>전체 대화 대본 (7,584자 / 46턴)</summary><div class='transcript-body'><div class='cast-box'><div><strong>진행 구성:</strong> 2인 대화 (지수(진행), 현수(해설))</div><div class='cast-reason'>단일 원문의 실험 설계, 단계별 파이프라인, 보상 메커니즘 및 한계를 순차적으로 명료하게 전달하기 위해 진행자 1인과 해설자 1인의 2인 구성을 선택했다.</div></div><input type='search' id='transcript-search' class='transcript-filter' placeholder='대본 내 키워드 검색' aria-label='대본 내 키워드 검색' /><h3>오프닝</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 살펴볼 논문은 2025년 9월 17일 네이처에 게재된 딥시크 에이아이 연구진의 연구입니다. 인간이 직접 작성한 추론 과정 데이터 없이, 순수 강화학습만으로 대규모 언어모델의 추론 능력을 끌어낼 수 있는지를 탐구한 딥시크 알원 논문을 다뤄보겠습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 이번 에피소드에서는 기존 모방 학습의 한계를 짚어보고, 지도학습을 건너뛴 딥시크 알원 제로의 자기 진화 과정과 아하 모먼트를 살펴봅니다. 이어서 지알피오 알고리즘과 보상 설계, 다단계 파이프라인을 통한 범용성 확보, 그리고 모델이 가진 기술적 한계까지 차례로 짚어보겠습니다.</p><h3>Chapter 1. 인간 시연의 상한선과 순수 강화학습 가설</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 기존에도 단계별로 생각하자는 식의 씨오티 프롬프팅이나, 사후 학습 단계에서 인간이 만든 추론 궤적을 학습시키는 방식으로 모델의 추론 성능을 높여 왔습니다. 연구진은 왜 이런 기존 방식에서 벗어나려 했나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 인간이 주석한 추론 데이터에 의존하는 방식에는 분명한 구조적 한계가 있기 때문입니다. 우선 대규모로 데이터를 구축하기 어려워 확장성이 떨어지고, 학습 과정에서 인간의 인지적 편향이 모델에 그대로 주입됩니다. 더 중요한 점은 모델의 사고 경로가 인간이 제시한 예시의 상한선 안에 갇힌다는 것입니다. 인간보다 더 우월하거나 비인간적인 새로운 해법을 탐색할 기회 자체를 막아버리는 셈이죠.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그래서 연구진이 지도학습을 아예 생략하는 과감한 실험을 설계했군요. 구체적으로 어떤 방식으로 접근했나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 연구진은 딥시크 브이쓰리 베이스 모델을 기반으로, 통상적인 지도 미세조정 단계를 건너뛰고 곧바로 순수 강화학습을 적용한 딥시크 알원 제로를 구축했습니다. 인간이 정의한 추론 패턴이 모델의 탐색을 제한할 것이라는 가설을 검증하기 위해서였죠. 보상 신호 역시 추론 과정의 내용에는 어떤 제약도 두지 않고, 오직 최종 예측이 정답과 일치하는지와 출력 형식만 평가하도록 설계했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 추론 과정에 내용적 제약을 두지 않았다면, 모델에게 최소한 어떤 형식의 출력만 요구했는지 궁금합니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 아주 단순한 프롬프트 템플릿을 사용했습니다. 모델이 질문을 받으면 먼저 마음속으로 추론 과정을 생각한 뒤 사용자에게 답을 제시하도록 했는데, 이때 추론 과정은 씽크 태그 안에, 최종 답안은 앤서 태그 안에 넣도록 구조적 형식만 강제했습니다. 내용적 편향을 철저히 배제해야만 강화학습 과정에서 모델이 자연스럽게 어떻게 진화하는지 정확히 관찰할 수 있기 때문입니다.</p><h3>Chapter 2. DeepSeek-R1-Zero의 자기 진화와 아하 모먼트</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 지도학습 없이 순수 강화학습만 진행한 딥시크 알원 제로가 실제 벤치마크에서 어느 정도의 성능 도약을 이뤄냈나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 미국 수학 경시대회인 에이아이엠이 2024 벤치마크에서 극적인 상승세를 보였습니다. 훈련 초기 패스 앳 원 평균 점수가 15.6퍼센트에 불과했는데, 강화학습이 진행되면서 77.9퍼센트까지 뛰어올랐습니다. 여기에 자기 일관성 디코딩 기법을 적용하면 정확도가 86.7퍼센트까지 올라가는데, 이는 전체 인간 참가자 평균을 크게 웃도는 수치입니다. 수학뿐만 아니라 코딩 대회와 대학원 수준의 생물, 물리, 화학 문제에서도 뛰어난 성능을 기록했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 수치 상승도 놀랍지만, 모델이 문제를 풀기 위해 스스로 생각하는 시간도 훈련 중에 길어졌다고 들었습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 외부에서 길이를 늘리라고 지시하지 않았는데도, 모델이 내재적 적응을 통해 스스로 사고 시간을 늘려갔습니다. 수백에서 수천 개의 토큰을 생성하며 긴 씨오티를 통해 문제 해결 전략을 정교화한 것이죠. 특히 훈련 과정 중 8,200스텝 지점에서 최대 응답 길이를 32,768토큰에서 65,536토큰으로 확장하자, 모델의 성능과 응답 길이가 동시에 크게 점프하는 현상이 나타났습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 단순히 글만 길어진 것이 아니라 사고의 질이 달라졌다는 점에서 논문은 아하 모먼트를 언급했습니다. 구체적으로 어떤 현상인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 모델이 문제를 풀다가 스스로의 논리를 되돌아보는 반성적 추론과 대안 탐색 전략을 자율적으로 터득한 순간을 말합니다. 실제로 훈련 도중 모델이 성찰하는 과정에서 잠깐을 뜻하는 웨이트라는 단어를 사용하는 빈도가 갑자기 급증하는 현상이 포착되었습니다. 연구진은 이를 모델의 추론 패턴이 질적으로 변화하고 자기 진화가 일어났음을 보여주는 명확한 지표로 해석했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 하지만 순수 강화학습만으로는 해결되지 않는 부작용이나 한계도 분명히 드러났을 것 같습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 두 가지 뚜렷한 한계가 나타났습니다. 첫째는 가독성이 떨어지고 하나의 추론 응답 안에 영어와 중국어가 뒤섞이는 언어 혼용 문제입니다. 기반 모델인 딥시크 브이쓰리 베이스가 여러 언어, 특히 영어와 중국어로 주로 훈련되었기 때문이죠. 둘째는 규칙 기반 강화학습이 추론 과제에만 좁게 집중되다 보니, 일반 글쓰기나 개방형 질의응답 같은 범용 영역에서는 성능이 제한되는 트레이드오프가 발생했습니다. 이 한계를 극복하기 위해 후속 모델인 딥시크 알원이 개발되었습니다.</p><h3>Chapter 3. GRPO 메커니즘과 이원화된 보상 설계</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 본론으로 들어가서, 이 거대한 강화학습을 가능하게 만든 핵심 엔진부터 짚어보죠. 기존에 널리 쓰이던 피피오 알고리즘 대신 지알피오를 선택한 이유와 구체적인 작동 방식이 궁금합니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 지알피오는 기존 피피오의 훈련 과정을 단순화하고 자원 소모를 크게 줄이기 위해 도입된 강화학습 알고리즘입니다. 작동 방식을 보면, 하나의 질문이 주어졌을 때 이전 정책 모델로부터 여러 개의 응답을 그룹으로 샘플링합니다. 구체적으로 훈련 과정에서는 질문당 열여섯 개의 출력을 생성했죠. 그리고 이 그룹 안에서 각 출력이 받은 보상들의 평균과 분포를 기준으로 상대적인 이점, 즉 어드밴티지를 계산해 정책 모델을 최적화합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 질문당 열여섯 개의 출력을 뽑아 서로 비교하며 학습한다는 점이 흥미롭네요. 이 지알피오를 안정적으로 돌리기 위해 설정한 주요 하이퍼파라미터에는 어떤 특징이 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 연구진은 학습률 삼 곱하기 십의 마이너스 육승, 케이엘 계수 영 점 영 영 일, 그리고 클립 비율을 십으로 설정했습니다. 특히 이 클립 비율이 훈련에서 매우 중요한 역할을 하는데요. 값이 너무 낮으면 수많은 토큰의 기울기가 잘려 나가면서 모델 성능이 저하되고, 반대로 너무 높으면 훈련 자체가 불안정해집니다. 또한 사백 스텝마다 참조 모델을 최신 정책 모델로 교체해 주면서 안정적인 최적화를 유도했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 알고리즘만큼이나 중요한 것이 바로 보상을 어떻게 주느냐일 텐데요. 추론 영역에서는 흔히 쓰이는 신경망 보상 모델을 아예 배제하고 규칙 기반 보상만 사용했다고 들었습니다. 왜 이런 선택을 했나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 대규모 강화학습을 진행할 때 신경망 보상 모델을 사용하면 모델이 보상의 허점을 파고드는 이른바 보상 해킹에 취약해지기 때문입니다. 게다가 신경망 보상 모델을 재훈련하는 데 막대한 연산 자원이 들고 훈련 파이프라인도 복잡해지죠. 그래서 추론 과제에서는 정확도 보상과 형식 보상이라는 두 가지 규칙 기반 보상을 동일한 가중치로 결합해 사용했습니다. 수학 문제라면 지정된 상자 안에 최종 답을 넣었는지로 정답을 판별하고, 코딩 문제라면 컴파일러로 사전 정의된 테스트 케이스를 통과하는지 확인하는 식입니다. 형식 보상은 씽크 태그 안에 추론 과정을 담았는지를 평가해 사고 과정의 해석 가능성을 높였습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 반면 글쓰기나 일반 대화처럼 정답이 하나로 떨어지지 않는 영역에서는 규칙을 정하기가 어렵잖아요. 이 부분의 보상은 어떻게 해결했나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 일반 데이터에서는 인간의 선호도를 포착하기 위해 모델 기반 보상을 도입해 유용성과 안전성을 각각 평가했습니다. 먼저 유용성 보상 모델은 딥시크 브이쓰리로 생성한 육만 육천 개의 선호도 쌍으로 훈련했습니다. 위치 편향을 막기 위해 응답 순서를 무작위로 바꿔 네 번씩 평가한 뒤 점수 차이가 일점을 초과하는 쌍만 남겼고, 길이 편향을 줄이려 응답 길이도 비슷하게 맞췄죠. 특히 추론 과정에 간섭하지 않기 위해 최종 요약본만 평가하도록 설계했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 유용성은 최종 요약만 보고 판단했다면, 안전성 보상 모델은 평가 방식이 달랐을 것 같은데요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 안전성 보상 모델은 십만 육천 건의 프롬프트와 응답을 안전함 또는 안전하지 않음으로 분류한 데이터를 바탕으로, 쌍대 비교가 아닌 개별 점별 평가 방식으로 훈련했습니다. 무엇보다 유용성 모델과 달리 최종 요약뿐만 아니라 추론 과정 전체를 포함해 평가함으로써, 사고 전개 과정에서 발생할 수 있는 위험이나 편향, 유해 콘텐츠까지 걸러내도록 했습니다.</p><h3>Chapter 4. 4단계 파이프라인과 증류·안전성 검증</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이렇게 정교하게 설계된 보상 체계를 바탕으로, 앞서 언급된 딥시크 알원 제로의 가독성과 범용성 한계를 넘기 위해 딥시크 알원이 개발되었습니다. 총 네 단계의 파이프라인을 거쳤다고 하는데, 각 단계마다 성능이 어떻게 변했나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 첫 번째 단계인 데브 원에서는 대화형이고 인간 친화적인 사고 과정을 담은 수천 개의 콜드스타트 데이터로 지도 미세조정을 진행했습니다. 그 결과 아이에프이발이나 아레나 하드 같은 지시 이행 벤치마크 점수가 크게 올랐습니다. 다만 콜드스타트 데이터셋의 규모가 제한적이다 보니, 에이아이엠이 같은 추론 벤치마크에서는 알원 제로 대비 성능이 소폭 하락하는 트레이드오프가 나타났습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 지시 이행 능력을 얻는 대신 추론 성능이 살짝 꺾인 셈이군요. 그다음 단계에서는 이 추론 성능을 어떻게 다시 끌어올렸나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 두 번째 단계인 데브 투에서는 추론 중심의 일차 강화학습을 적용했습니다. 이때 언어 혼용 문제를 해결하기 위해 사고 과정에 목표 언어 단어가 얼마나 포함되는지 계산하는 언어 일관성 보상도 추가했죠. 그 결과 코딩, 수학, 과학 기술 공학 분야에서 추론 성능이 다시 뚜렷하게 복원되고 도약했습니다. 반면 알파카이발 이점영 같은 일반 범용 과제에서는 개선 폭이 미미해, 추론 특화 강화학습만으로는 사용자 선호도까지 잡기 어렵다는 점이 확인되었습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그래서 세 번째와 네 번째 단계에서 범용성과 선호도를 결합하는 과정이 이어졌겠네요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 데브 쓰리 단계에서는 거절 샘플링을 통해 얻은 추론 데이터와 대규모 비추론 데이터, 코드 엔지니어링 데이터를 함께 묶어 지도 미세조정을 다시 수행했습니다. 덕분에 알파카이발 이점영과 에이더 폴리글롯에서 눈에 띄는 성능 도약이 일어났습니다. 마지막으로 최종 딥시크 알원을 만든 이차 강화학습 단계는 총 천칠백 스텝 동안 진행되었는데, 앞선 단계보다 낮은 영 점 칠의 온도를 사용해 생성의 일관성을 유지했습니다. 특히 일반 지시 데이터와 선호도 기반 보상은 마지막 사백 스텝에만 제한적으로 투입했는데, 모델 기반 선호 보상을 너무 오래 쓰면 보상 해킹이 발생할 수 있기 때문입니다. 이 과정을 거쳐 최종 모델은 알파카이발 이점영에서 이십오 퍼센트, 아레나 하드에서 십칠 퍼센트라는 큰 폭의 개선을 이루었습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이렇게 완성된 대형 모델의 추론 능력을 더 작은 모델로 옮기는 증류 작업도 함께 진행했다고 들었습니다. 성과는 어땠나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 연구진은 딥시크 알원에서 발현된 긴 사고의 사슬 추론 패턴을 여러 소형 모델로 증류해 공개했습니다. 이 증류된 소형 모델들은 훨씬 적은 에너지 비용으로 구동되면서도, 기존의 지시 학습 기반 소형 모델들을 능가하는 강력한 추론 성능을 보여주었습니다. 이는 대형 모델이 강화학습으로 터득한 추론 전략을 작은 모델에 효과적으로 이식할 수 있음을 입증한 결과입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 끝으로 추론 능력이 고도화될수록 탈옥 공격 시 더 정교하고 위험한 실행 계획을 세워줄 수 있다는 윤리적 우려도 제기되는데요. 안전성 평가는 어떻게 나왔나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 연구진이 다국어 안전성 벤치마크와 탈옥 공격 테스트를 종합적으로 수행한 결과, 딥시크 알원의 고유한 안전성 수준은 지피티 포오 이공이사년 오월 십삼일 버전과 비슷한 중간 수준으로 평가되었습니다. 여기에 별도의 위험 제어 시스템을 결합해 운용할 경우 안전성이 한층 더 높은 수준으로 올라갑니다. 다만 공개 모델의 특성상 추가 미세조정을 통해 내재된 안전장치가 무력화될 위험은 여전히 남아 있습니다.</p><h3>Chapter 5. 검증기의 경계와 남아 있는 기술적 과제</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 안전성 문제 외에도 모델 자체의 기능적 한계는 남아 있을 텐데요. 딥시크 알원이 최상위권 추론 성능을 보여주긴 했지만, 실제 활용 측면에서 여전히 겪고 있는 기술적 제약으로는 어떤 것들이 꼽히나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 연구진은 크게 네 가지 기능적 제약을 지적합니다. 먼저 구조화된 출력 능력이 기존 모델들에 비해 아직 미흡하고, 검색 엔진이나 계산기 같은 외부 도구를 추론 과정에 활용하지 못합니다. 또한 문제 난이도에 따라 토큰을 동적으로 할당하긴 하지만, 단순한 질문에도 과도하게 생각을 이어가는 과잉 사고 현상이 관찰되어 토큰 효율성을 더 높일 여지가 남아 있습니다. 아울러 기반 모델인 딥시크 브이쓰리 베이스가 주로 중국어와 영어에 최적화되어 있다 보니, 다른 언어로 질문했을 때도 추론 과정이나 답변에 영어가 섞여 나오는 언어 혼용 문제가 발생합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 프롬프트 작성 방식에 따라서도 성능 차이가 크다고 들었습니다. 그리고 코딩 경쟁에서는 강점을 보였는데, 실제 소프트웨어 공학 과제에서는 왜 기대만큼의 성능 향상이 나타나지 않았는지도 궁금합니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 딥시크 알원은 프롬프트에 상당히 민감하게 반응합니다. 특히 예시를 몇 개 함께 주는 퓨샷 프롬프팅을 사용하면 일관되게 성능이 하락하는 경향이 있어서, 연구진은 예시 없이 문제를 직접 설명하고 출력 형식만 지정하는 제로샷 설정을 권장합니다. 소프트웨어 공학 과제의 경우, 에스더블유이 벤치 같은 벤치마크는 평가하는 데 걸리는 시간이 너무 길어서 강화학습의 효율을 떨어뜨립니다. 이 때문에 대규모 강화학습을 광범위하게 적용하지 못했고, 결과적으로 기존 딥시크 브이쓰리 대비 큰 폭의 성능 개선을 이끌어내지 못했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 순수 강화학습이라는 방법론 자체가 갖는 근본적인 경계 조건도 있을 것 같은데요. 수학이나 코딩처럼 정답이 명확한 영역이 아니라 글쓰기 같은 비검증 과제에서는 어떤 문제가 생기나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 보상 해킹 문제입니다. 순수 강화학습이 성공하려면 신뢰할 수 있는 보상 신호가 필수적인데, 글쓰기처럼 사전에 정의된 규칙으로 채점하기 어려운 영역에서는 모델 기반의 보상 모델을 써야 합니다. 하지만 학습이 진행될수록 정책 모델이 이 보상 모델의 허점을 찾아내어, 실제로 좋은 글을 쓰는 대신 높은 점수만 편법으로 챙기는 보상 해킹에 빠지기 쉽습니다. 이 때문에 딥시크 알원도 신뢰할 수 있는 신호를 얻기 어려운 과제에 대해서는 인간이 주석을 단 지도학습 데이터를 활용하고, 강화학습은 수백 단계만 제한적으로 수행했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 결국 검증기가 있는 영역과 없는 영역 사이의 간극을 메우는 것이 핵심이겠군요. 연구진은 이러한 한계들을 극복하기 위해 향후 어떤 연구 방향을 제시하고 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 우선 구조화된 출력과 도구 사용은 강화학습 환경을 구축하는 것이 어렵지 않기 때문에 다음 버전에서 충분히 해결할 수 있다고 봅니다. 소프트웨어 공학 분야는 기각 샘플링을 적용하거나 강화학습 중 비동기 평가를 도입해 평가 병목을 줄일 계획입니다. 더 나아가 컴파일러나 검색 엔진은 물론, 현실 세계의 생물학적·화학적 시약 같은 외부 도구를 추론 과정에 결합해 결과를 검증하는 방향을 유망하게 보고 있습니다. 궁극적으로는 검증이 어려운 복잡한 문제에 대해서도 강건한 보상 구조를 설계하는 것이 향후 과제로 남아 있습니다.</p><h3>클로징</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 살펴본 딥시크 알원 연구는 사전학습 모델 안에 이미 복잡한 추론 잠재력이 내재되어 있음을 보여주었습니다. 이를 끌어내는 핵심 동력이 대규모 인간 주석 데이터가 아니라 고난도 문제와 신뢰할 수 있는 검증기, 그리고 충분한 강화학습 연산 자원이라는 점이 인상적이네요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 특히 대규모 모델에서 발현된 긴 사고 사슬 패턴을 소형 모델로 증류해, 더 낮은 에너지 비용으로도 뛰어난 추론 성능을 구현할 수 있다는 점은 실용적 의미가 큽니다. 앞으로 규칙 기반 검증이 가능한 영역을 넘어 비검증 영역의 보상 설계를 고도화하고, 공개 모델의 안전성을 지키는 위험 제어 시스템을 함께 발전시켜 나가는 것이 중요한 과제가 될 것입니다.</p></div></details>
+      </main>
+    </article>
+  </div>
+
+  <script>
+(function(){
+  var modeBtn = document.getElementById('color-mode-btn');
+  if (modeBtn) {
+    modeBtn.addEventListener('click', function(){
+      var root = document.documentElement;
+      var current = root.getAttribute('data-color-mode');
+      var isDark = current ? current === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var next = isDark ? 'light' : 'dark';
+      root.setAttribute('data-color-mode', next);
+      try { localStorage.setItem('briefing-color-mode', next); } catch (e) {}
+    });
+  }
+  document.querySelectorAll('[data-copy-rss]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var url = btn.getAttribute('data-copy-rss');
+      if (!url || !navigator.clipboard) return;
+      var orig = btn.textContent;
+      navigator.clipboard.writeText(url).then(function(){
+        btn.textContent = 'RSS 주소 복사됨';
+        setTimeout(function(){ btn.textContent = orig; }, 1800);
+      });
+    });
+  });
+  document.querySelectorAll('[data-speed]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var rate = parseFloat(btn.getAttribute('data-speed') || '1');
+      var container = btn.closest('.audio-deck') || document;
+      var audio = container.querySelector('audio');
+      if (audio) audio.playbackRate = rate;
+      container.querySelectorAll('[data-speed]').forEach(function(b){
+        b.classList.toggle('active', b === btn);
+      });
+    });
+  });
+})();
+</script>
+  <script>
+  (function(){
+    var bar = document.getElementById('reading-progress');
+    window.addEventListener('scroll', function(){
+      if (!bar) return;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - doc.clientHeight;
+      bar.style.width = max > 0 ? Math.min(100, (doc.scrollTop / max) * 100) + '%' : '0%';
+    }, { passive: true });
+
+    var tocList = document.getElementById('toc-list');
+    var mainEl = document.getElementById('article-main');
+    if (tocList && mainEl) {
+      var secs = Array.prototype.slice.call(mainEl.querySelectorAll('section, details.transcript'));
+      var links = [];
+      secs.forEach(function(sec, idx){
+        if (!sec.id) sec.id = 'auto-sec-' + (idx + 1);
+        var label = sec.getAttribute('data-toc');
+        if (!label) {
+          var h = sec.querySelector('h2, summary');
+          label = h ? h.textContent.replace(/^[^가-힣a-zA-Z0-9]+/, '').trim() : ('섹션 ' + (idx + 1));
+        }
+        if (label.length > 22) label = label.slice(0, 22) + '…';
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.className = 'toc-link';
+        a.href = '#' + sec.id;
+        a.textContent = label;
+        li.appendChild(a);
+        tocList.appendChild(li);
+        links.push({ sec: sec, link: a });
+      });
+
+      if ('IntersectionObserver' in window && links.length) {
+        var obs = new IntersectionObserver(function(entries){
+          entries.forEach(function(entry){
+            if (entry.isIntersecting) {
+              links.forEach(function(item){
+                item.link.classList.toggle('active', item.sec === entry.target);
+              });
+            }
+          });
+        }, { rootMargin: '-15% 0px -72% 0px' });
+        links.forEach(function(item){ obs.observe(item.sec); });
+      }
+    }
+
+    var tf = document.getElementById('transcript-search');
+    if (tf) {
+      tf.addEventListener('input', function(){
+        var q = tf.value.trim().toLowerCase();
+        document.querySelectorAll('.transcript-body .turn').forEach(function(p){
+          p.classList.toggle('hidden', Boolean(q) && p.textContent.toLowerCase().indexOf(q) === -1);
+        });
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

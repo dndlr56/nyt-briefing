@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[종합과학·뇌인지] 거대언어모델에서 언어 능력과 사고 능력의 분리 | 2026.12.08 — Deep Dive Knowledge Briefing</title>
+  <link rel="alternate" type="application/rss+xml" title="Deep Dive Knowledge Briefing" href="../feed.xml" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" />
+  <script>
+(function(){
+  try {
+    var saved = localStorage.getItem('briefing-color-mode');
+    if (saved === 'dark' || saved === 'light') {
+      document.documentElement.setAttribute('data-color-mode', saved);
+    }
+  } catch (e) {}
+})();
+</script>
+  <style>
+    
+    :root {
+      --surface-page: #F5F7FA;
+      --surface-sheet: #FFFFFF;
+      --surface-subtle: #EDF1F6;
+      --ink-primary: #0F172A;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --accent: #1E40AF;
+      --accent-hover: #1E3A8A;
+      --accent-soft: #EBF2FF;
+      --speaker-alt: #0F766E;
+      --border: #D8E0EA;
+      --border-strong: #BAC6D6;
+      --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --font-serif: "Noto Serif KR", Georgia, serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) {
+        --surface-page: #0B1018;
+        --surface-sheet: #121A26;
+        --surface-subtle: #1A2434;
+        --ink-primary: #E6EDF6;
+        --ink-secondary: #B4C2D4;
+        --ink-muted: #7C8FA6;
+        --accent: #7FB3FF;
+        --accent-hover: #A5C8FF;
+        --accent-soft: #172742;
+        --speaker-alt: #5EEAD4;
+        --border: #233044;
+        --border-strong: #33455F;
+      }
+    }
+    :root[data-color-mode="dark"] {
+      --surface-page: #0B1018;
+      --surface-sheet: #121A26;
+      --surface-subtle: #1A2434;
+      --ink-primary: #E6EDF6;
+      --ink-secondary: #B4C2D4;
+      --ink-muted: #7C8FA6;
+      --accent: #7FB3FF;
+      --accent-hover: #A5C8FF;
+      --accent-soft: #172742;
+      --speaker-alt: #5EEAD4;
+      --border: #233044;
+      --border-strong: #33455F;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      line-height: 1.78;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); text-decoration: underline; }
+    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .masthead {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .masthead-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .channel-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface-subtle);
+      padding: 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .channel-tab {
+      padding: 0.38rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-decoration: none;
+    }
+    .channel-tab:hover { color: var(--ink-primary); text-decoration: none; }
+    .channel-tab.active {
+      background: var(--surface-sheet);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .masthead-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.36rem 0.72rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tool-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      background: transparent; z-index: 40; pointer-events: none;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; background: var(--accent);
+      transition: width 80ms linear;
+    }
+    .reader-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.25rem;
+    }
+    @media (min-width: 1040px) {
+      .reader-shell {
+        grid-template-columns: 210px minmax(0, 740px);
+        justify-content: space-between;
+        align-items: start;
+      }
+    }
+    .toc-rail {
+      display: none;
+    }
+    @media (min-width: 1040px) {
+      .toc-rail {
+        display: block;
+        position: sticky;
+        top: 1.5rem;
+        padding-right: 0.75rem;
+        border-right: 1px solid var(--border);
+      }
+    }
+    .toc-heading {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin: 0 0 0.65rem;
+    }
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .toc-link {
+      display: block;
+      font-size: 0.83rem;
+      line-height: 1.4;
+      color: var(--ink-muted);
+      padding: 0.25rem 0.45rem;
+      border-radius: 5px;
+      text-decoration: none;
+    }
+    .toc-link:hover { color: var(--ink-primary); text-decoration: none; background: var(--surface-subtle); }
+    .toc-link.active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .paper-sheet {
+      background: var(--surface-sheet);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.25rem 2.25rem 2.75rem;
+    }
+    @media (max-width: 640px) {
+      .paper-sheet { padding: 1.4rem 1.15rem 2rem; border-radius: 10px; }
+    }
+    .date-meta {
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      margin-bottom: 0.55rem;
+    }
+    h1 {
+      font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+      line-height: 1.32;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.9rem;
+      color: var(--ink-primary);
+    }
+    .meta-tags, .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0.75rem 0 0.9rem;
+    }
+    .tag, .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.22rem 0.62rem;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+    .tag.primary, .badge:first-child {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+    .tag.muted, .badge.outline {
+      background: transparent;
+      color: var(--ink-muted);
+    }
+    .wos-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.1rem 0.44rem;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      vertical-align: middle;
+    }
+    .subtitle {
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      line-height: 1.7;
+      color: var(--ink-secondary);
+      margin: 0.6rem 0 1.4rem;
+    }
+    .audio-deck {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.05rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+    .audio-deck-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .audio-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+    .speed-group { display: inline-flex; gap: 0.25rem; }
+    .speed-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.18rem 0.48rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .speed-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .speed-btn.active { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .speed-btn.active { color: #0B1018; }
+    audio { width: 100%; height: 38px; display: block; }
+    main { max-width: 68ch; }
+    .tldr-box {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 1.05rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0 2rem;
+    }
+    .tldr-box h2 {
+      margin: 0 0 0.55rem;
+      padding: 0;
+      border: none;
+      font-size: 1.02rem;
+      color: var(--accent);
+    }
+    .tldr-box ul { margin: 0; padding-left: 1.2rem; }
+    .tldr-box li { margin-bottom: 0.4rem; }
+    .tldr-box li:last-child { margin-bottom: 0; }
+    section { margin: 2.15rem 0; scroll-margin-top: 1.2rem; }
+    section > h2 {
+      font-size: 1.2rem;
+      letter-spacing: -0.015em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+      margin: 0 0 0.95rem;
+      color: var(--ink-primary);
+    }
+    section p { margin: 0 0 0.9rem; color: var(--ink-primary); }
+    section p:last-child { margin-bottom: 0; }
+    .body-sec {
+      margin: 1.4rem 0;
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--border);
+    }
+    .body-sec h3 {
+      font-size: 1.04rem;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .sec-idx { color: var(--accent); margin-right: 0.2rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    .analysis-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: 2px solid var(--border-strong);
+    }
+    .analysis-table th, .analysis-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 0.85rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .analysis-table thead th {
+      background: var(--surface-subtle);
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .analysis-table tbody th {
+      width: 27%;
+      font-weight: 600;
+      color: var(--ink-primary);
+      background: transparent;
+    }
+    .quote-block {
+      background: var(--surface-subtle);
+      border-left: 3px solid var(--border-strong);
+      margin: 1.1rem 0;
+      padding: 1rem 1.2rem;
+      border-radius: 0 8px 8px 0;
+    }
+    .quote-en {
+      font-family: var(--font-serif);
+      font-size: 0.96rem;
+      line-height: 1.68;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .quote-kr {
+      font-size: 0.94rem;
+      margin: 0 0 0.4rem;
+      color: var(--ink-secondary);
+    }
+    .quote-block footer {
+      font-size: 0.81rem;
+      color: var(--ink-muted);
+    }
+    .chapter-list, .source-list { padding-left: 1.25rem; }
+    .chapter-list li, .source-list li { margin-bottom: 0.45rem; }
+    .src-venue, .sep { color: var(--ink-muted); }
+    .usage-meta {
+      margin-top: 2rem;
+      padding-top: 0.9rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+    .transcript {
+      margin-top: 2.5rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+    .transcript summary {
+      cursor: pointer;
+      padding: 0.95rem 1.15rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--ink-primary);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .transcript summary::-webkit-details-marker { display: none; }
+    .transcript summary::after {
+      content: "펼치기";
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .transcript[open] summary::after { content: "접기"; }
+    .transcript-body {
+      padding: 0.25rem 1.2rem 1.35rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .transcript-filter {
+      width: 100%;
+      margin: 0.9rem 0 1rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    .cast-box {
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin: 0.85rem 0 1.2rem;
+      font-size: 0.88rem;
+    }
+    .cast-reason { color: var(--ink-muted); font-size: 0.83rem; margin-top: 0.2rem; }
+    .transcript-body h3 {
+      font-size: 1rem;
+      margin: 1.4rem 0 0.6rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .turn { margin: 0.7rem 0; line-height: 1.74; font-size: 0.94rem; }
+    .turn.hidden { display: none; }
+    .speaker {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-right: 0.4rem;
+    }
+    .speaker.s2 { color: var(--speaker-alt); }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="reading-progress"></div></div>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <nav class="channel-tabs" aria-label="브리핑 채널 전환">
+        <a class="channel-tab" href="../../index.html">글로벌 모닝 뉴스</a>
+        <a class="channel-tab active" href="../index.html">Deep Dive 심층 연구</a>
+      </nav>
+      <div class="masthead-tools">
+        <button type="button" class="tool-btn" data-copy-rss="https://dndlr56.github.io/nyt-briefing/deep/feed.xml">RSS 주소 복사</button>
+        <button type="button" class="tool-btn" id="color-mode-btn">화면 테마 전환</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="reader-shell">
+    <aside class="toc-rail" aria-label="문서 목차">
+      <a class="back-link" href="../index.html">아카이브 목록으로</a>
+      <p class="toc-heading">문서 구성</p>
+      <ul class="toc-list" id="toc-list"></ul>
+    </aside>
+
+    <article class="paper-sheet">
+      <header>
+        <div class="date-meta">2026년 12월 08일 (Tue) KST</div>
+        <h1>거대언어모델에서 언어 능력과 사고 능력의 분리</h1>
+      </header>
+      <div class="audio-deck">
+          <div class="audio-deck-top">
+            <span class="audio-title">오디오 브리핑 / 2인 대화 (지수(진행), 현수(해설)) (00:20:36)</span>
+            <div class="speed-group" role="group" aria-label="재생 배속">
+              <button type="button" class="speed-btn active" data-speed="1">1.0x</button>
+              <button type="button" class="speed-btn" data-speed="1.25">1.25x</button>
+              <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
+              <button type="button" class="speed-btn" data-speed="1.75">1.75x</button>
+            </div>
+          </div>
+          <audio controls preload="metadata" src="../episodes/deep_dive_2026-12-08_science_mind_193238.mp3"></audio>
+        </div>
+      <main id="article-main">
+        <div class="meta-tags">
+  <span class="tag primary">🧠 종합과학·뇌인지</span>
+  <span class="tag">인지과학·AI·언어철학</span>
+  <span class="tag muted">1편 심층 분석</span>
+</div>
+<p class="subtitle">인간 뇌의 언어 네트워크와 비언어적 인지 네트워크의 분리를 근거로, LLM의 형식적 언어 숙달과 기능적 추론 한계를 구분해 평가한다.</p>
+
+
+<section id="sec-tldr" class="tldr-box" data-toc="핵심 요약">
+  <h2>핵심 요약</h2>
+  <ul><li>유창한 문장을 생성하면 사고력도 뛰어나다는 통념과 추론에 실패하면 언어 모델로도 실패했다는 비판은 모두 언어와 사고를 혼동한 오류에서 비롯된다.</li><li>인간 뇌의 fMRI 연구와 전반적 실어증 환자 사례는 문법·어휘를 처리하는 좌반구 언어 네트워크가 수학, 논리, 세계 지식, 사회적 추론을 담당하는 비언어적 인지 시스템과 철저히 분리되어 있음을 보여준다.</li><li>현대 LLM은 다음 토큰 예측 학습만으로 BabyLM 챌린지 BLiMP 벤치마크 86%(인간 기준선 89%)를 기록할 만큼 형식적 언어 능력을 갖췄으나, 다단계 수리 연산·사실 일관성·마음 이론 등 기능적 언어 능력은 외부 모듈 보강 없이 불안정하다.</li><li>인간처럼 언어를 사용하려면 단순 모델 크기 확장을 넘어, 형식적 처리와 기능적 추론을 분리·통합하는 구조적 모듈성이나 창발적 모듈성 아키텍처로 전환해야 한다.</li></ul>
+</section>
+
+<section id="sec-1" data-toc="1. 핵심 문제의식 및 테제">
+  <h2>1. 핵심 문제의식 및 테제</h2>
+  <p>일상에서 사람들은 유창한 문장을 구사하는 대상을 보면 합리적 사고와 의도를 지녔을 것이라 가정한다. 1950년 앨런 튜링이 언어를 인지 평가의 창구로 삼은 튜링 테스트를 제안한 이래, &#x27;언어에 능숙하면 사고에도 능숙하다&#x27;는 오류와 그 대우 명제인 &#x27;사고에 서툴면 언어 모델로도 무가치하다&#x27;는 오류가 AI 평가 담론을 지배해 왔다. 이로 인해 GPT나 Claude 같은 현대 LLM을 두고 범용 인공지능의 불꽃이 보인다는 과장과, 기초적 상식 추론조차 못 하므로 인간 언어의 모델이 될 수 없다는 폄하가 동시에 쏟아진다.</p><p>저자들은 이러한 혼동을 해소하기 위해 언어 능력을 두 가지로 엄격히 분리해 정의한다. 첫째는 언어의 규칙과 통계적 규칙성을 다루는 형식적 언어 능력이며, 둘째는 실제 세계의 맥락 속에서 언어를 도구로 사용하는 기능적 언어 능력이다. 다음 단어 예측이라는 단일 목적 함수로 학습된 LLM은 영어 기준 인간에 근접한 형식적 언어 능력을 달성했지만, 비언어적 인지에 의존하는 기능적 언어 능력은 영역별로 편차가 크고 취약하다는 것이 저자들의 핵심 테제다.</p>
+</section>
+
+<section id="sec-2" data-toc="2. 연구 설계 및 검증 구조">
+  <h2>2. 연구 설계 및 검증 구조</h2>
+  <p>이 리뷰는 인간 신경과학의 이중 해리 근거와 계산언어학의 LLM 평가 실험을 교차 분석하는 프레임워크를 취한다. 먼저 신경과학 측면에서는 정상 성인의 fMRI 뇌영상 연구와 뇌손상 환자 연구를 결합해, 좌반구 전두엽·측두엽의 언어 네트워크가 음운·형태·통사·어휘 의미를 처리할 때 활성화되는 반면 산술, 논리 추론, 코드 이해, 음악 감상, 마음 상태 추론 과제에서는 반응하지 않음을 제시한다. 특히 언어를 거의 상실한 전반적 실어증 환자가 체스, 산술, 인과 추론, 사회적 상호작용을 온전하게 수행하는 사례와, 말하기는 유지되나 비언어적 사물 지식을 잃는 의미 치매 환자의 사례를 대조해 언어와 비언어적 인지의 독립성을 입증한다.</p><p>LLM 측면에서는 단순 유창성을 넘어 문법적 최소 대립쌍 벤치마크(BLiMP, SyntaxGym), 원거리 수 일치 및 빈 자리 의존성 과제, 무의미한 문장을 활용한 일반화 테스트, 내부 표상에서 품사나 의존 역할을 추출하는 프로빙 기법, 그리고 인간 뇌 활동 예측 매핑 연구를 종합한다. 기능적 능력은 다자리 수리 연산, 사실 일관성과 환각 평가, 서사 내 존재 추적, RLHF 적용 후 비유·풍자 해석 및 통제 조건이 포함된 마음 이론 과제를 통해 검증하며, 각 영역에서 LLM의 성공과 실패 경계를 구체적 수치와 사례로 대조한다.</p>
+</section>
+
+<section id="sec-3" data-toc="3. 본문 핵심 분석 및 메커니즘">
+  <h2>3. 본문 핵심 분석 및 메커니즘</h2>
+  <div class='body-sec'><h3><span class='sec-idx'>1.</span> 인간 뇌가 증명하는 형식적 능력과 기능적 능력의 분리</h3><p>형식적 언어 능력은 특정 언어에서 허용되는 단어 형태를 구별하고 형태소를 결합하며 문법적 문장을 구성하는 능력을 뜻한다. 예를 들어 &#x27;The dogs in my bedroom are asleep&#x27;에서 주어(dogs)와 동사(are) 사이에 단수 명사(bedroom)가 끼어들어도 동사를 복수형으로 일치시키거나, 복수 명사 앞에 부정관사 &#x27;a&#x27;를 쓰지 않으면서도 형용사와 수사가 개입한 &#x27;a beautiful five days in New York&#x27; 같은 특수 구문을 허용하는 민감성이 여기에 해당한다. 반면 기능적 언어 능력은 지각·기억·사회적 기술과 연동해 세상 사물을 논하고 요청하거나 설득하는 등 실제 목표를 달성하는 비언어적 인지 기능을 가리킨다.</p><p>인간 뇌에서 이 두 능력은 서로 다른 신경 회로에 의존한다. 좌반구의 언어 네트워크는 구어·문어·수어 이해와 산출 전반을 담당하지만 수학 문제 풀이, 논리 추론, 컴퓨터 프로그램 이해, 표정·몸짓 해석 등 비언어적 인지 과제에는 관여하지 않는다. 심각한 전반적 실어증 환자가 언어 능력을 거의 잃고도 체스나 산술, 인과 추론을 정상적으로 수행한다는 사실은, 문법적 언어 처리 기제와 추상적 사고 기제가 본질적으로 분리되어 있음을 뒷받침한다.</p></div><div class='body-sec'><h3><span class='sec-idx'>2.</span> 다음 단어 예측으로 습득한 LLM의 형식적 언어 능력</h3><p>2018년 이전의 n-그램 모델이나 단순 단어 임베딩은 선형적 문자열 빈도에 의존해 계층적 통사 구조를 포착하지 못한다는 비판을 받았다. 그러나 대규모 웹 텍스트로 다음 토큰 예측을 학습한 트랜스포머 기반 LLM은 GPT-2와 BERT 규모에서부터 본격적인 형식적 언어 능력을 발현했다. 실제로 인간 아동이 노출되는 수준과 비슷한 데이터 양으로 학습해 BabyLM 챌린지에 제출된 모델은 문법성 판별 벤치마크인 BLiMP에서 인간 기준선(89%)에 근접한 86%의 정확도를 기록했다.</p><p>LLM은 단순 표면 빈도를 넘어 계층적 구조와 추상적 문법 범주를 학습한다. 주어와 동사 사이에 여러 방해 단어가 끼어든 원거리 수 일치 과제나 의미가 모순된 무의미 문장에서도 높은 문법적 일치도를 보이며, 70억 문장 중 단 58건만 등장하는 희귀한 전치사구 전치 구문까지 문법성을 구별한다. 나아가 LLM의 내부 벡터 표상은 인간 뇌의 언어 네트워크가 새로운 문장을 처리할 때 보이는 fMRI 신경 활동 패턴을 직접 예측할 수 있을 만큼 유사한 계산 구조를 공유한다.</p></div><div class='body-sec'><h3><span class='sec-idx'>3.</span> 비보강 LLM의 한계: 형식 추론과 세계 지식의 취약성</h3><p>언어 규칙을 숙달했더라도 비언어적 인지가 필요한 기능적 과제에서는 뚜렷한 한계가 드러난다. 인간 뇌에서 논리·수학·코드 이해 같은 형식 추론은 언어 네트워크가 아닌 다중 요구 네트워크가 담당한다. 이와 마찬가지로 GPT-3는 두 자릿수 덧셈·뺄셈은 잘 처리하지만 세 자릿수 덧셈이나 두 자릿수 곱셈에서 실패하며, GPT-4 역시 큰 자릿수 연산이나 학습 분포를 벗어난 다단계 추론에서는 오류가 급증한다. 중간 계산 단계를 생성하는 생각의 사슬 기법도 오류를 완전히 막지 못해, 최근에는 Mathematica 플러그인이나 확률적 추론 엔진 같은 외부 연산 모듈을 결합하는 방향으로 이동하고 있다.</p><p>사실적·상식적 세계 지식 역시 언어 처리와 분리되어 작동한다. 의미 치매 환자가 말하기 능력은 유지한 채 비언어적 사물 지식을 잃는 것과 대조적으로, LLM은 웹 텍스트의 동시 출현 패턴에서 방대한 지식을 흡수하지만 사실 검증 없이 그럴듯한 문장을 이어 붙이는 학습 목표 때문에 환각과 부정확한 인용을 생성한다. 또한 동일 질문을 다르게 표현하면 답이 바뀌는 일관성 부족, 흔한 상식이 텍스트에 잘 기록되지 않아 생기는 상식 공백, 그리고 현실의 변화에 맞춰 내부 파라미터의 특정 사실만 정확히 수정하기 어렵다는 구조적 트레이드오프를 안고 있다.</p></div><div class='body-sec'><h3><span class='sec-idx'>4.</span> 서사 상황 추적과 사회적 추론의 불균형</h3><p>긴 이야기나 대화의 맥락을 따라가며 등장인물과 사건의 상태 변화를 갱신하는 상황 모델링은 인간 뇌에서 절 단위 이상을 처리하지 않는 언어 네트워크 대신 디폴트 네트워크가 맡는다. LLM은 이를 해결하기 위해 한 번에 처리하는 컨텍스트 창을 계속 늘리고 있으나, 책 한 권의 모든 단어에 동시에 주의를 기울이는 방식은 계산 효율이 극도로 떨어진다. 짧은 문맥 내에서도 &#x27;아서에게는 개가 없다. 그 개는 갈색이다&#x27;처럼 존재하지 않는 담화 대상을 참조하는 비인간적 오류를 범해 안정적인 상태 추적에 한계를 보인다.</p><p>발화의 문자적 의미를 넘어 화자의 의도를 읽는 화용론과 사회적 추론은 인간 뇌의 마음 이론 네트워크에 의존한다. RLHF로 미세조정된 LLM은 은유나 공손한 거짓말 해석에서는 인간 수준에 근접한 성과를 보였으나, 풍자나 농담 완성 능력은 여전히 뒤처진다. 특히 물체의 이동을 보지 못한 인물 Y의 믿음을 추론하는 마음 이론 과제에서, 인물 Y에게 실제 위치를 알려주는 기본 통제 조건을 추가하자 LLM의 성능이 무작위 추측 수준 이하로 급락해 견고한 사회적 추론 대신 통계적 단서에 의존함이 드러났다.</p></div><div class='body-sec'><h3><span class='sec-idx'>5.</span> 인간 수준의 언어 사용을 위한 모듈형 아키텍처 제안</h3><p>언어 입력 자체가 아동의 범주 학습과 수 개념 발달을 촉진하고 세계 지식을 전달하는 통로 역할을 하므로, 언어 모델이 기능적 능력을 전혀 배울 수 없는 것은 아니다. 그러나 현재의 단일 예측 모델은 형식적 능력과 기능적 능력 사이에 큰 격차를 보이며, 단순 규모 확장만으로는 기능적 능력의 일관된 향상을 보장하기 어렵다. 저자들은 인간 뇌의 분업 구조를 본떠 형식적 언어 처리 회로와 비언어적 기능 회로를 분리·연결하는 모듈형 아키텍처가 필수적이라고 주장한다.</p><p>모듈 구현에는 두 가지 경로가 제시된다. 첫째는 외부 메모리, API 호출, 계산기, 플래너를 결합하거나 자연어 질의를 구조화된 확률 프로그램 코드로 번역해 기호 추론 모듈에 넘기는 Codex 방식의 구조적 모듈성이다. 둘째는 트랜스포머의 어텐션 헤드 분화나 전문가 혼합 아키텍처처럼 종단간 학습 과정에서 목적 함수와 구조적 유인을 통해 내부 하위 모듈이 스스로 분화하도록 유도하는 창발적 모듈성이다. 이론적으로 비모듈형 시스템도 유사한 행동을 흉내 낼 수 있으나, 구조적으로 두 능력을 분리하는 것이 인간다운 언어 사용을 구현하는 가장 안전한 경로다.</p></div>
+</section>
+
+<section id="sec-4" data-toc="4. 주요 수치·내용 요약표">
+  <h2>4. 주요 수치·내용 요약표</h2>
+  <div class="table-wrap">
+    <table class="analysis-table">
+      <thead><tr><th scope="col">항목</th><th scope="col">원문 핵심 내용</th></tr></thead>
+      <tbody><tr><th scope='row'>형식적 언어 능력</th><td>인간 뇌: 좌반구 언어 네트워크 담당. LLM: BabyLM 모델 BLiMP 86%(인간 89%), 희귀 구문(70억 문장 중 58건) 판별 및 뇌 활동 예측 등 인간 수준에 근접.</td></tr><tr><th scope='row'>형식 추론 (수학·논리)</th><td>인간 뇌: 다중 요구 네트워크 담당. LLM: GPT-3 세 자릿수 덧셈·두 자릿수 곱셈 실패, GPT-4 큰 자릿수 연산 한계로 외부 연산 모듈 결합 필요.</td></tr><tr><th scope='row'>사실·상식 세계 지식</th><td>인간 뇌: 언어와 의미 지식 분리(의미 치매 대조). LLM: 환각 발생, 질문 표현에 따른 비일관성, 희소한 상식 정보, 단일 사실 파라미터 수정의 어려움.</td></tr><tr><th scope='row'>상황 모델링 (상태 추적)</th><td>인간 뇌: 디폴트 네트워크가 장기 서사 통합. LLM: 컨텍스트 창 확장의 계산 비효율성 및 부재하는 담화 대상 참조 오류 발생.</td></tr><tr><th scope='row'>사회적 추론 (화용론)</th><td>인간 뇌: 마음 이론 네트워크 관여. LLM: RLHF로 은유 해석은 우수하나 풍자·농담 취약, 통제 조건 추가 시 마음 이론 과제 정답률 무작위 이하로 하락.</td></tr><tr><th scope='row'>차세대 아키텍처 방향</th><td>구조적 모듈성(계산기·API·기호 추론기 결합) 및 창발적 모듈성(전문가 혼합 모델 등 학습 중 하위 회로 분화 유도)으로 분업 구조 모방.</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="sec-5" data-toc="5. 원문 핵심 문장 발췌">
+  <h2>5. 원문 핵심 문장 발췌</h2>
+  <blockquote class='quote-block'><p class='quote-en'>“To mitigate the language-thought conflation fallacies, we propose to systematically distinguish between two kinds of linguistic competence: formal linguistic competence -the knowledge of rules and statistical regularities of language—and functional linguistic competence —the ability to use language in real-world situations.”</p><p class='quote-kr'>언어와 사고를 혼동하는 오류를 줄이기 위해, 우리는 언어 능력을 언어의 규칙과 통계적 규칙성에 대한 지식인 형식적 언어 능력과 실제 상황에서 언어를 사용하는 능력인 기능적 언어 능력으로 체계적으로 구분할 것을 제안한다.</p><footer>Mahowald et al. (2024), Trends in Cognitive Sciences</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“After all, the brain areas that support language processing in humans also cannot do math, solve logical problems, or even track the meaning of a story across sentences or paragraphs.”</p><p class='quote-kr'>결국 인간에게서 언어 처리를 담당하는 뇌 영역 역시 수학을 풀거나 논리 문제를 해결하지 못하며, 심지어 여러 문장이나 문단에 걸쳐 이야기의 의미를 추적하는 일조차 수행하지 못한다.</p><footer>Mahowald et al. (2024), Trends in Cognitive Sciences</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“However, explicitly disentangling formal and functional competence skills at the architectural level is perhaps the most fail-safe path toward ensuring that an AI model uses language in a humanlike way.”</p><p class='quote-kr'>하지만 아키텍처 수준에서 형식적 언어 능력과 기능적 언어 능력 기술을 명시적으로 분리하는 것이야말로 AI 모델이 인간과 유사한 방식으로 언어를 사용하도록 보장하는 가장 확실한 경로일 것이다.</p><footer>Mahowald et al. (2024), Trends in Cognitive Sciences</footer></blockquote>
+</section>
+
+<section id="sec-6" data-toc="6. 원문이 밝힌 한계 및 경계 조건">
+  <h2>6. 원문이 밝힌 한계 및 경계 조건</h2>
+  <ul><li>현재 LLM의 형식적 언어 능력 입증은 주로 대규모 말뭉치가 확보된 영어 중심의 평가에 집중되어 있어, 자원이 부족한 저자원 언어에서의 성취는 제한적이다.</li><li>LLM이 아동 수준의 데이터(BabyLM)로도 상당한 문법 규칙을 학습할 수 있음이 보였으나, 현대 상용 LLM이 인간 수준의 형식적 능력에 도달하기 위해 요구하는 학습 데이터 규모는 여전히 인간 아동보다 훨씬 방대하다.</li><li>단일 모형에서 기능적 능력이 정체되는 이유 중 하나는 평가 벤치마크 자체의 결함(저수준 통계 단서 혼입이나 부적절한 통제 조건) 때문이며, 형식적 능력과 기능적 능력을 엄밀히 분리해 측정하는 벤치마크 설계가 아직 미비하다.</li><li>인간 뇌의 모듈 구조를 모방하지 않은 비모듈형 시스템이라도 이론적으로는 형식적·기능적 능력을 모두 갖춘 행동을 구현할 가능성을 완전히 배제할 수는 없다.</li></ul>
+</section>
+
+<section id="sec-7" data-toc="7. 결론 및 연구·실천적 함의">
+  <h2>7. 결론 및 연구·실천적 함의</h2>
+  <ul><li>LLM이 복잡한 통사 구조와 추상적 범주를 데이터만으로 학습한다는 사실은 언어학의 기존 자극의 빈곤 논증을 반증하므로, LLM은 인간 언어 처리의 과학적 모델로 적극 활용되어야 한다.</li><li>비언어적 추론이나 사실 확인에서의 실패를 이유로 LLM의 언어 처리 모델로서의 가치까지 부정해서는 안 되며, 인간 뇌의 분리에 맞춰 두 능력을 별도 기준으로 평가해야 한다.</li><li>단순히 다음 토큰 예측 모델의 크기와 데이터만 키우는 전략에서 벗어나, 언어 처리 모듈과 지각·추론·행동을 담당하는 외부 또는 내부 특화 모듈을 통합하는 모듈형 아키텍처로 나아가야 한다.</li></ul>
+</section>
+
+<section id="sec-8" data-toc="8. 오디오 챕터 구성">
+  <h2>8. 오디오 챕터 구성</h2>
+  <ol class="chapter-list"><li><strong>Ch.1. 언어와 사고의 혼동에서 비롯된 두 가지 오류</strong> — 튜링 테스트 이후 굳어진 언어와 사고의 동일시가 LLM 평가에 어떤 양극단의 오류를 낳았는지 짚는다. 이를 해결하기 위해 저자들이 제안하는 형식적 언어 능력과 기능적 언어 능력의 개념적 구분을 소개한다.</li><li><strong>Ch.2. 인간 뇌의 증거: 언어 네트워크와 비언어 인지의 분리</strong> — 형식적·기능적 구분이 자의적 분류가 아니라 인간 뇌의 실제 구조에 기반함을 설명한다. fMRI 연구와 전반적 실어증, 의미 치매 환자 사례를 통해 언어 처리와 일반 사고가 별개의 신경 회로에서 작동함을 확인한다.</li><li><strong>Ch.3. 다음 단어 예측이 이뤄낸 형식적 언어 능력의 성취</strong> — 순수 통계적 학습으로는 계층적 문법을 배울 수 없다는 기존 언어학의 비관론을 LLM이 어떻게 뒤집었는지 살펴본다. 구체적인 벤치마크 성과와 인간 뇌 활동 예측 결과를 통해 LLM의 언어 모델로서의 가치를 짚는다.</li><li><strong>Ch.4. 형식 추론·세계 지식·사회적 추론에서 드러난 기능적 한계</strong> — 유창한 LLM이 실제 인지 과제에서 왜 반복적으로 실패하는지 네 가지 기능적 영역을 통해 분석한다. 인간 뇌의 다중 요구 네트워크, 디폴트 네트워크, 마음 이론 네트워크와 대비해 LLM의 구체적 실패 양상을 정리한다.</li><li><strong>Ch.5. 단순 확장을 넘어 모듈형 아키텍처로</strong> — 단순히 모델 크기와 학습 데이터를 늘리는 전략의 한계를 짚고, 인간 뇌처럼 형식적 능력과 기능적 능력을 분리·결합하는 두 가지 모듈형 대안을 제시하며 논문의 결론을 맺는다.</li></ol>
+</section>
+
+<section id="sec-sources" data-toc="원문 출처">
+  <h2>원문 출처</h2>
+  <ul class="source-list"><li><span class='wos-badge'>SCIE · SSCI</span> <strong>Dissociating language and thought in large language models</strong> <span class='src-venue'>(Trends in Cognitive Sciences (OpenAlex OA), 2024-03-19)</span> <a href='https://doi.org/10.1016/j.tics.2024.01.011' target='_blank' rel='noopener'>원문 보기</a> <span class='sep'>/</span> <a href='https://pmc.ncbi.nlm.nih.gov/articles/PMC11416727/pdf/nihms-2021156.pdf' target='_blank' rel='noopener'>PDF 원문</a></li></ul>
+</section>
+
+<div class='usage-meta'><hr/><p><small><strong>📊 이번 회차 생성 리포트</strong><br/>• Gemini API (<code>gemini-decision-1, gemini-4-hydrogen, gemini-3.8-flash-tts</code>): 입력 86,763 + 출력 52,182 (추론 9,666 포함) = 총 138,945 토큰<br/>• 예상 API 비용: 무료 6회($0) + 유료 우회 7회 약 $0.2588 (약 362원 추정 · 전체 유료 환산 $0.5386)<br/>• 음성 합성(TTS): gemini_tts / <code>gemini-3.8-flash-tts</code> (<code>S1=Kore, S2=Charon</code>) · 9,010자 (무료 티어 $0 (유료 환산 $0.2798))</small></p></div>
+        <details class='transcript' id='sec-transcript' data-toc='전체 대화 대본'><summary>전체 대화 대본 (9,010자 / 54턴)</summary><div class='transcript-body'><div class='cast-box'><div><strong>진행 구성:</strong> 2인 대화 (지수(진행), 현수(해설))</div><div class='cast-reason'>인지신경과학과 AI 평가를 결합해 하나의 일관된 분석 프레임워크를 제시하는 리뷰 논문이므로, 진행자와 해설자 2인이 논리 흐름을 따라 차분하게 짚어주는 구성이 가장 적합하다.</div></div><input type='search' id='transcript-search' class='transcript-filter' placeholder='대본 내 키워드 검색' aria-label='대본 내 키워드 검색' /><h3>오프닝</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 살펴볼 논문은 2024년 3월 학술지 인지과학 트렌드에 실린 카일 마호월드와 동료 연구진의 리뷰 논문입니다. 거대언어모델에서 언어 능력과 사고 능력이 어떻게 분리되는지를 다룬 연구인데요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 저자들은 인간 뇌에서 언어 네트워크와 비언어적 인지 네트워크가 뚜렷하게 분리되어 있다는 신경과학적 근거를 출발점으로 삼습니다. 이를 통해 현대 거대언어모델이 보여주는 유창한 문장 구사력과 실제 추론 능력 사이의 간극을 분석하고, 언어 능력을 규칙 중심의 형식적 능력과 실제 활용 중심의 기능적 능력으로 나누어 평가할 것을 제안합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 언어와 사고의 혼동이 낳은 평가의 오류부터 인간 뇌의 증거, 모델의 성취와 한계, 그리고 앞으로의 대안까지 차례로 짚어보겠습니다.</p><h3>Chapter 1. 언어와 사고의 혼동에서 비롯된 두 가지 오류</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 우리가 일상에서 누군가의 말을 들을 때는 자연스럽게 그 사람이 합리적인 사고를 하고 있다고 가정하게 됩니다. 그런데 이런 일상적 직관이 인공지능을 평가할 때는 오히려 큰 혼동을 일으킨다고요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 사람은 세상 지식이나 추론 능력, 특정한 목적을 바탕으로 말을 하기 때문에 우리는 타인의 발화를 마음을 들여다보는 창으로 여깁니다. 1950년 앨런 튜링이 제안한 튜링 테스트 역시 언어를 인지 능력을 측정하는 인터페이스로 활용했죠. 기계와 대화해 보면서 지식과 추론 수준을 가늠해 인간인지 기계인지 판별하겠다는 발상이었는데, 이 테스트가 대중화되면서 언어와 사고를 동일시하는 경향이 사회 전반에 깊이 자리 잡았습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 언어와 사고를 하나로 묶어서 보다 보니 거대언어모델을 평가할 때도 양극단의 오류가 나타난다는 게 저자들의 지적입니다. 구체적으로 어떤 오류들인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 첫 번째는 언어에 능숙하면 사고에도 능숙할 것이라는 오류입니다. 모델이 길고 조리 있는 글을 써내면 풍부한 지식과 추론 능력도 갖추었을 것이라 지레짐작하는 것이죠. 실제로 1960년대에 나온 아주 단순한 챗봇 엘리자에게도 사람들이 지능과 의도가 있다고 착각하곤 했습니다. 최근에는 GPT나 클로드 같은 모델이 인간과 구별하기 어려운 텍스트를 만들고 다음 단어 예측에서 인간을 능가하자, 범용 인공지능의 불꽃이 보인다는 주장까지 나오고 있습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 반대편에 있는 두 번째 오류는 무엇인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 첫 번째 오류의 대우 명제인, 사고에 서툴면 언어 모델로서도 형편없을 것이라는 오류입니다. 비평가들은 거대언어모델이 일관된 세계 지식이나 상식 추론이 부족하고 발화의 진짜 의미를 이해하지 못한다는 점을 지적합니다. 그러면서 이 모델들이 인간 사고의 깊이를 담아내지 못하므로 인간 언어의 모델로서도 가치가 없다고 폄하하죠. 저자들은 이 두 가지 오류가 모두 언어와 사고를 혼동한 데서 비롯된 잘못된 직관이라고 진단합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 인간이 아닌 존재가 유창한 언어를 구사하는 상황이 낯설다 보니 기존의 판단 기준이 흔들리는 셈이네요. 이 혼동을 풀기 위해 저자들이 제시한 핵심 개념이 바로 형식적 언어 능력과 기능적 언어 능력의 구분입니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 먼저 형식적 언어 능력은 언어의 규칙과 통계적 규칙성에 관한 지식을 뜻합니다. 어떤 문자열이 유효한 단어가 될 수 있는지, 형태소를 어떻게 결합해 새 단어를 만드는지, 그리고 단어들을 어떻게 조합해 문법적으로 올바른 문장을 구성하는지를 아는 능력입니다. 예를 들어 주어가 복수일 때 중간에 단수 명사가 끼어들어도 동사를 복수형에 맞추거나, 복수 명사 앞에 부정관사를 쓰지 않는 원칙을 알면서도 형용사와 숫자가 함께 올 때는 예외적으로 허용하는 세밀한 구문 규칙을 다루는 영역이죠.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 기능적 언어 능력은 어떤 능력을 말하는 건가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 기능적 언어 능력은 실제 세계의 다양한 맥락 속에서 언어를 도구로 사용해 목표를 달성하는 능력입니다. 보고 듣고 느낀 것에 대해 이야기하고, 논리적으로 추론하며, 상대에게 요청하거나 설득하는 과정에는 언어 자체의 규칙뿐만 아니라 감각, 기억, 사회적 기술 같은 비언어적 인지 기능이 반드시 함께 작동해야 합니다. 저자들은 다음 단어 예측이라는 단일 목표로 학습된 현대 거대언어모델이 영어 기준 형식적 언어 능력은 거의 인간 수준에 도달했지만, 기능적 언어 능력은 영역에 따라 편차가 크고 여전히 불완전하다고 평가합니다.</p><h3>Chapter 2. 인간 뇌의 증거: 언어 네트워크와 비언어 인지의 분리</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 언어 능력을 형식적 능력과 기능적 능력으로 나누는 것이 분석을 위한 편의적 분류가 아니라, 실제 인간 뇌의 구조에 근거한 것이라고 들었습니다. 뇌과학에서는 이를 어떻게 뒷받침하나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 인간의 뇌에서 언어 처리는 주로 좌반구의 전두엽과 측두엽에 걸쳐 서로 연결된 특정 뇌 영역들, 즉 언어 네트워크가 담당합니다. 이 네트워크는 말로 듣거나 글로 읽고 수어로 이해하는 과정은 물론 말을 생성하는 과정까지 모두 지원합니다. 음운 단위부터 구와 문장 단위의 규칙성, 단어의 의미와 통사적 결합까지 처리하며, 이 부위가 손상되면 언어 장애가 발생합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 흥미로운 점은 이 언어 네트워크가 다른 인지 활동에는 전혀 관여하지 않는다는 사실이죠. 기능적 자기공명영상, 즉 fMRI 연구에서 구체적으로 어떤 결과가 나왔나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> fMRI로 건강한 성인의 뇌 활동을 실시간으로 관찰해 보면 언어 네트워크는 놀라울 정도로 언어에만 선택적으로 반응합니다. 사람들이 문장을 듣거나 읽고 말할 때는 활발하게 작동하지만, 산수 문제를 풀거나 논리적 추론을 할 때는 반응하지 않습니다. 컴퓨터 프로그램을 이해하거나 음악을 들을 때, 사물과 사건을 분류할 때, 타인의 마음 상태를 추론하거나 표정과 몸짓 같은 비언어적 정보를 처리할 때도 이 언어 네트워크는 침묵합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 뇌 영상 연구뿐만 아니라 실제 뇌 손상 환자들의 사례에서도 이런 분리가 뚜렷하게 확인된다고요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 뇌졸중이나 퇴행성 질환으로 언어 이해와 생성 능력이 모두 심각하게 손상된 전반적 실어증 환자들의 사례가 결정적입니다. 이 환자들은 극소수의 단어 외에는 언어를 거의 완전히 상실한 상태입니다. 만약 비언어적 사고가 언어와 같은 뇌 자원을 공유한다면 이들도 추론이나 문제 해결에 어려움을 겪어야 합니다. 하지만 실제로는 언어 능력을 거의 잃고도 체스를 두고, 산수 문제를 풀며, 세상 지식을 활용해 인과관계를 추론하고 복잡한 사회적 상황을 능숙하게 헤쳐 나갑니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 반대로 말은 유창하게 하면서도 세상 지식을 잃어버리는 정반대의 사례도 있다고 들었습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 의미 치매 환자들이 바로 그런 대조적인 사례입니다. 이 질환을 앓는 사람들은 문법적으로 온전하게 말을 하는 능력은 유지하지만, 세계 지식에 의존하는 과제에서는 어려움을 겪습니다. 예를 들어 호박이 보통 주황색이라는 사실조차 그림으로 보여주었을 때 제대로 판단하지 못하는 식이죠. 이처럼 뇌 영상 연구와 실어증 및 의미 치매 환자 사례는 인간 뇌에서 언어 처리 메커니즘과 비언어적 인지 메커니즘이 엄격하게 분리되어 있음을 일관되게 보여줍니다. 따라서 거대언어모델을 평가할 때도 언어적 능력과 추상적 지식 및 추론 능력을 분리해서 보아야 한다는 것이 저자들의 핵심 논리입니다.</p><h3>Chapter 3. 다음 단어 예측이 이뤄낸 형식적 언어 능력의 성취</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 언어 능력과 사고 능력을 분리해서 평가했을 때, 현대 거대언어모델의 형식적 언어 능력은 실제로 어느 수준까지 도달했나요? 과거 언어학계에서는 순수하게 통계적 패턴만 학습해서는 인간의 복잡한 계층적 문법을 배울 수 없다는 비관론이 지배적이었던 것으로 압니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 말씀하신 대로 촘스키를 비롯한 전통적인 언어학에서는 문장의 계층 구조를 명시적으로 다루지 않는 통계적 모델이 자연어의 풍부함을 포착할 수 없다고 보았습니다. 하지만 웹상의 방대한 텍스트에서 앞선 단어들을 바탕으로 다음 토큰을 예측하는 단순한 사전 학습만으로도, 거대언어모델은 이 비관론을 정면으로 뒤집는 성과를 보여주었습니다. 이미 지피티투나 버트 규모에서부터 상당한 형식적 언어 능력이 나타나기 시작해 현대 모델에서는 매우 높은 수준에 도달했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 단순히 문장을 그럴듯하게 이어 붙이는 수준을 넘어, 실제로 문법 규칙을 정확히 판별한다는 구체적인 벤치마크 근거가 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 문법적으로 옳은 문장과 틀린 문장을 짝지어 판별하는 블림프 벤치마크가 대표적인 예입니다. 특히 주목할 만한 결과는 인간 어린이가 노출되는 것과 비슷한 양의 데이터만으로 학습한 베이비엘엠 챌린지 모델입니다. 이 모델은 제한된 데이터로도 블림프 벤치마크에서 팔십육 퍼센트의 정확도를 기록해, 인간 기준선인 팔십구 퍼센트에 바짝 다가섰습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 단어들이 선형적으로 나열되어 있더라도 문장 속에는 나무 구조 같은 계층적 관계가 숨어 있잖아요. 주어가 문장 앞부분에 있고 동사가 한참 뒤에 나오는 경우에도 정확히 수 일치를 시킬 수 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 그 원거리 주어 동사 수 일치가 계층 구조 학습의 핵심 지표입니다. 예를 들어 주어와 동사 사이에 다른 단수 명사가 여섯 개나 끼어들어 방해하더라도, 모델은 방해 요소에 흔들리지 않고 앞선 복수 주어에 맞춰 동사를 선택합니다. 심지어 의미가 전혀 통하지 않는 무의미한 문장을 주었을 때도 문법적 수 일치를 정확히 수행하는데, 이는 모델이 단순한 단어 암기가 아니라 주어와 동사 같은 추상적인 문법 범주를 학습했음을 보여줍니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 학습 데이터에 아주 드물게 등장하는 예외적인 구문이나 특수한 문법 규칙도 잡아낼 수 있을까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 놀랍게도 그렇습니다. 칠십억 개의 문장이 담긴 말뭉치에서 단 쉰여덟 건만 등장할 정도로 극도로 희귀한 전치사구 전치 구문에서도, 모델은 문법적인 문장과 비문법적인 문장을 구분해 냈습니다. 다만 구문의 형식은 완벽히 익히더라도 그 구문이 갖는 의미적 함의를 추론하는 데는 여전히 서툰 모습을 보이는데, 이것이 바로 형식적 능력과 기능적 능력의 차이를 단적으로 드러냅니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 거대언어모델이 언어를 처리하는 내부 방식이 실제 인간 뇌의 언어 네트워크와 닮아 있다고 볼 수 있을까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 일대일로 완전히 같지는 않지만 매우 의미 있는 유사성이 발견됩니다. 두 시스템 모두 단어나 토큰 같은 추상적 단위를 다루며, 통사 처리와 의미 처리가 공간적으로 뚜렷이 분리되지 않고 긴밀히 결합되어 있습니다. 무엇보다 거대언어모델의 내부 벡터 표상을 인간 뇌의 언어 네트워크에서 측정한 에프엠알아이 반응 패턴에 직접 매핑했을 때, 모델이 처음 보는 새로운 문장에 대한 뇌의 반응을 성공적으로 예측해 냈습니다. 이는 거대언어모델이 인간 언어 처리의 과학적 모델로 충분히 활용될 가치가 있음을 시사합니다.</p><h3>Chapter 4. 형식 추론·세계 지식·사회적 추론에서 드러난 기능적 한계</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 형식적 언어 능력에서는 인간에 근접한 성취를 이뤘지만, 정작 실제 세계에서 언어를 도구로 쓰는 기능적 언어 능력에서는 한계가 뚜렷하다는 것이 저자들의 진단입니다. 구체적으로 어떤 영역에서 문제가 드러나나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 저자들은 언어에 특화되지 않은 네 가지 핵심 인지 영역, 즉 형식 추론, 세계 지식, 상황 추적, 그리고 사회적 추론에서 거대언어모델의 한계를 짚어냅니다. 먼저 형식 추론의 경우 인간 뇌에서는 언어 네트워크가 아닌 다중 요구 네트워크가 논리나 수학, 코딩 같은 과제를 담당합니다. 반면 언어 모델은 지피티쓰리가 두 자릿수 덧셈과 뺄셈은 잘하지만 세 자릿수 덧셈이나 두 자릿수 곱셈에서는 실패하고, 지피티포 역시 큰 자릿수 연산에서는 한계를 보입니다. 중간 계산 과정을 생성하게 하는 기법으로 일부 보완할 수는 있지만 완벽하지 않아, 결국 외부의 계산 모듈을 결합하는 방향으로 나아가고 있습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 두 번째 영역인 세계 지식은 어떤가요? 모델이 웹상의 방대한 텍스트를 학습했으니 사실 지식이나 상식은 충분히 갖추고 있을 법한데요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 지식이 풍부해 보이지만 네 가지 심각한 결함을 안고 있습니다. 첫째는 사실 여부와 무관하게 그럴듯한 문장을 이어 붙이다 보니 거짓말을 지어내는 환각 현상입니다. 둘째는 비일관성으로, 같은 질문을 표현만 조금 바꿔서 묻거나 중간에 무관한 문장을 끼워 넣으면 전혀 다른 답을 내놓습니다. 셋째는 사람들은 당연한 상식을 굳이 글로 쓰지 않기 때문에 상식 지식이 말뭉치에 과소 대표되어 있다는 점입니다. 마지막으로 대통령 임기처럼 시시각각 변하는 사실 지식을 모델 내부 파라미터에서 찾아내 다른 지식에 영향을 주지 않고 수정하기가 매우 어렵다는 점도 큰 난제입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 긴 이야기나 대화의 맥락을 머릿속에 계속 업데이트하며 따라가는 상황 추적 능력에서도 인간과 차이가 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 인간 뇌의 언어 네트워크는 절 수준을 넘어서는 긴 구조를 추적하지 않으며, 이야기 전체의 상황 모델을 구축하는 일은 언어에 특화되지 않은 디폴트 네트워크가 맡습니다. 현재 거대언어모델은 한 번에 처리할 수 있는 문맥 창을 계속 늘리는 방식으로 이 문제에 접근하고 있지만, 책 한 권의 모든 단어를 동시에 처리하는 것은 계산적으로 매우 비효율적입니다. 게다가 짧은 글에서도 아서가 개를 키우지 않는다고 말해 놓고 바로 다음 문장에서 그 개는 갈색이라고 부르는 식의, 인간이라면 하지 않을 부재 대상 참조 오류를 범하곤 합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 마지막으로 대화 상대의 의도나 속마음을 헤아리는 사회적 추론, 즉 화용론적 능력은 어느 정도 수준인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 인간은 비유나 농담, 빈정거림 같은 비문자적 언어를 이해할 때 타인의 마음 상태를 추론하는 마음 이론 네트워크를 강하게 가동합니다. 인간 피드백 기반 강화학습을 거친 최신 모델들은 은유나 완곡한 표현을 꽤 잘 이해하지만, 빈정거림을 해석하거나 농담을 완성하는 데는 여전히 서툽니다. 특히 등장인물이 물건의 위치를 몰래 옮겼을 때 다른 인물이 물건이 어디 있다고 믿을지 맞히는 마음 이론 과제에서는, 인물이 이동 사실을 전해 들었다는 기본적인 통제 조건만 추가해도 모델의 성적이 무작위 추측 이하로 떨어지는 취약점을 드러냈습니다.</p><h3>Chapter 5. 단순 확장을 넘어 모듈형 아키텍처로</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 지금까지 살펴본 네 가지 기능적 영역에서 거대언어모델이 반복적으로 한계를 보인다면, 단순히 모델의 크기와 학습 데이터를 계속 늘리는 방식만으로는 인간 수준의 언어 사용에 도달하기 어렵다는 뜻인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 물론 언어 입력만으로도 기능적 능력의 상당 부분을 끌어올릴 수 있는 여지는 있습니다. 인간 역시 아기가 언어적 꼬리표를 통해 새로운 개념 범주를 더 쉽게 배우고, 언어 습득이 늦은 아이들이 사회적 추론 발달도 늦어지며, 성인조차 정확한 수 개념을 표현할 때 수사에 의존하는 등 언어가 비언어적 인지를 돕는 측면이 분명히 존재합니다. 하지만 다음 단어 예측이라는 단일 목적 함수만으로는 형식적 언어 능력을 넘어 기능적 언어 능력까지 온전히 확보하기 어렵다는 것이 현재까지의 결과입니다. 그래서 저자들은 인간 뇌가 언어 네트워크와 비언어적 인지 네트워크를 분리해 협업하는 것처럼, 인공지능 역시 모듈형 구조를 갖춰야 한다고 제안합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 인간 뇌의 분업 구조를 인공지능 모델에 적용한다는 건 구체적으로 어떤 방식인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 저자들은 크게 두 가지 경로를 제시합니다. 첫 번째는 오랜 역사를 가진 접근법으로, 설계 단계에서부터 서로 다른 역할을 맡는 부품을 명시적으로 결합하는 구조적 모듈성입니다. 예를 들어 트랜스포머 언어 모델에 별도의 기억 장치를 붙이거나, 시각 질의응답을 위해 언어 모듈과 시각 모듈, 추론 모듈을 각각 결합하는 방식입니다. 최근에는 언어 모델이 외부의 API나 수학 계산기, 계획 수립 도구처럼 특정 구조화된 연산을 수행하는 프로그램을 직접 호출하도록 연결하는 시도가 활발하게 이루어지고 있습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 언어 모델이 모든 계산을 직접 떠안는 대신, 각 분야에 특화된 외부 프로그램에 일을 넘겨 처리하는 셈이군요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 특히 주목할 만한 사례로 자연어 질문을 코드로 번역해 기호적 추론 모듈에 넘기는 방식이 있습니다. 지피티 쓰리를 미세 조정해 자연어와 코드를 모두 생성하는 코덱스 모델의 경우, 입력된 텍스트를 구조화된 확률 프로그램으로 변환합니다. 그러면 외부의 확률 추론 엔진이 그 프로그램을 실행해 친족 관계 같은 관계형 영역이나 시각적 장면, 타인의 계획을 이해하고 세우는 문제를 정확하게 풀어냅니다. 이렇게 모듈을 나누어 설계하면 단일 모델보다 훨씬 적은 데이터와 추론 연산량으로도 높은 과업 성능을 내고, 처음 보는 데이터에 대한 일반화 능력도 크게 높아집니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 두 번째 경로인 창발적 모듈성은 구조적 모듈성과 어떻게 다른가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 창발적 모듈성은 외부 부품을 따로 붙이지 않고 현재의 거대언어모델처럼 모델 전체를 처음부터 끝까지 한 번에 학습시키되, 학습 데이터와 목적 함수를 통해 내부에 특화된 하위 회로들이 자연스럽게 생겨나도록 유도하는 방식입니다. 언어가 아닌 다른 영역의 신경망에서도 이런 모듈 구조가 자발적으로 나타난 사례가 있습니다. 현재 널리 쓰이는 트랜스포머 구조도 여러 개의 어텐션 헤드가 각기 다른 입력 특징에 집중하며 어느 정도 분화하는 경향을 보입니다. 여기서 한 걸음 더 나아가 전문가 혼합, 즉 엠오이 구조를 도입하면 모델 내부의 서로 다른 전문가 회로들이 각기 다른 연산을 전담하도록 더욱 명시적으로 유도할 수 있습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이론적으로는 인간 뇌처럼 모듈을 나누지 않은 단일 구조로도 두 능력을 모두 갖춘 시스템을 만들 수 있지 않을까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 이론적으로는 서로 다른 내부 구조를 가진 시스템이라도 겉으로 비슷한 행동을 보일 수 있으므로 불가능하지는 않습니다. 하지만 인간이 새로운 복합 과제를 배울 때 여러 인지 기술을 유연하게 조합하듯, 모듈형 모델 역시 각 모듈을 따로 또는 함께 학습시키며 효율을 극대화할 수 있습니다. 따라서 저자들은 아키텍처 수준에서 형식적 능력과 기능적 능력을 명시적으로 분리해 두는 것이, 인공지능이 인간처럼 언어를 사용하도록 보장하는 가장 안전하고 확실한 경로라고 강조합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 앞으로 이런 모듈형 모델들이 제대로 발전하고 있는지 확인하려면 평가 방식도 달라져야 할 것 같습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 정확합니다. 저자들은 형식적 언어 능력과 기능적 언어 능력을 깔끔하게 분리해서 측정하는 정밀한 벤치마크가 시급하다고 강조합니다. 현재의 평가 담론은 모델이 곧 범용 지능을 갖췄다는 과장과, 기초적 추론도 못 하니 무가치하다는 폄하가 뒤섞여 있습니다. 두 능력을 별도의 기준으로 엄격하게 평가해야만 모델의 기능적 한계를 정확히 진단할 수 있고, 이는 인지과학 연구와 인공지능 공학 양쪽 모두에 중요한 이정표가 될 것입니다.</p><h3>클로징</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 논의를 정리해 보면, 거대언어모델을 바라보는 과도한 기대와 폄하를 모두 거둬내고 두 가지 능력을 분리해 보는 시선이 필요해 보입니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 거대언어모델이 데이터만으로 복잡한 통사 구조와 추상적 범주를 학습했다는 사실은 기존 언어학의 비관론을 뒤집는 성과이므로, 인간 언어 처리의 과학적 모델로 적극 활용해야 합니다. 동시에 비언어적 추론이나 사실 확인에서 실패한다고 해서 언어 모델로서의 가치까지 부정해서는 안 됩니다. 앞으로는 단순한 크기 확장을 넘어, 인간 뇌처럼 언어 처리와 지각, 추론, 행동을 통합하는 모듈형 아키텍처로 나아가야 할 것입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 언어와 사고의 분리를 통해 인공지능의 현재와 미래를 짚어본 시간이었습니다. 오늘 브리핑은 여기서 마칩니다.</p></div></details>
+      </main>
+    </article>
+  </div>
+
+  <script>
+(function(){
+  var modeBtn = document.getElementById('color-mode-btn');
+  if (modeBtn) {
+    modeBtn.addEventListener('click', function(){
+      var root = document.documentElement;
+      var current = root.getAttribute('data-color-mode');
+      var isDark = current ? current === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var next = isDark ? 'light' : 'dark';
+      root.setAttribute('data-color-mode', next);
+      try { localStorage.setItem('briefing-color-mode', next); } catch (e) {}
+    });
+  }
+  document.querySelectorAll('[data-copy-rss]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var url = btn.getAttribute('data-copy-rss');
+      if (!url || !navigator.clipboard) return;
+      var orig = btn.textContent;
+      navigator.clipboard.writeText(url).then(function(){
+        btn.textContent = 'RSS 주소 복사됨';
+        setTimeout(function(){ btn.textContent = orig; }, 1800);
+      });
+    });
+  });
+  document.querySelectorAll('[data-speed]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var rate = parseFloat(btn.getAttribute('data-speed') || '1');
+      var container = btn.closest('.audio-deck') || document;
+      var audio = container.querySelector('audio');
+      if (audio) audio.playbackRate = rate;
+      container.querySelectorAll('[data-speed]').forEach(function(b){
+        b.classList.toggle('active', b === btn);
+      });
+    });
+  });
+})();
+</script>
+  <script>
+  (function(){
+    var bar = document.getElementById('reading-progress');
+    window.addEventListener('scroll', function(){
+      if (!bar) return;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - doc.clientHeight;
+      bar.style.width = max > 0 ? Math.min(100, (doc.scrollTop / max) * 100) + '%' : '0%';
+    }, { passive: true });
+
+    var tocList = document.getElementById('toc-list');
+    var mainEl = document.getElementById('article-main');
+    if (tocList && mainEl) {
+      var secs = Array.prototype.slice.call(mainEl.querySelectorAll('section, details.transcript'));
+      var links = [];
+      secs.forEach(function(sec, idx){
+        if (!sec.id) sec.id = 'auto-sec-' + (idx + 1);
+        var label = sec.getAttribute('data-toc');
+        if (!label) {
+          var h = sec.querySelector('h2, summary');
+          label = h ? h.textContent.replace(/^[^가-힣a-zA-Z0-9]+/, '').trim() : ('섹션 ' + (idx + 1));
+        }
+        if (label.length > 22) label = label.slice(0, 22) + '…';
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.className = 'toc-link';
+        a.href = '#' + sec.id;
+        a.textContent = label;
+        li.appendChild(a);
+        tocList.appendChild(li);
+        links.push({ sec: sec, link: a });
+      });
+
+      if ('IntersectionObserver' in window && links.length) {
+        var obs = new IntersectionObserver(function(entries){
+          entries.forEach(function(entry){
+            if (entry.isIntersecting) {
+              links.forEach(function(item){
+                item.link.classList.toggle('active', item.sec === entry.target);
+              });
+            }
+          });
+        }, { rootMargin: '-15% 0px -72% 0px' });
+        links.forEach(function(item){ obs.observe(item.sec); });
+      }
+    }
+
+    var tf = document.getElementById('transcript-search');
+    if (tf) {
+      tf.addEventListener('input', function(){
+        var q = tf.value.trim().toLowerCase();
+        document.querySelectorAll('.transcript-body .turn').forEach(function(p){
+          p.classList.toggle('hidden', Boolean(q) && p.textContent.toLowerCase().indexOf(q) === -1);
+        });
+      });
+    }
+  })();
+  </script>
+</body>
+</html>
