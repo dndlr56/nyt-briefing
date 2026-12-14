@@ -13,6 +13,7 @@ from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
 from curator import DailyBriefing
+from transcript_sync import build_morning_transcript_items, build_timed_transcript_payload
 
 
 KST = timezone(timedelta(hours=9))
@@ -405,6 +406,8 @@ def publish_podcast_episode(
     briefing: DailyBriefing | None = None,
     usage_footer_html: str | None = None,
     max_episodes: int = MAX_EPISODES,
+    script: Any | None = None,
+    part_measurements: list[tuple[int, float, float]] | None = None,
 ) -> Path:
     """새 에피소드 MP3를 pages_dir에 복사하고 feed.xml 및 index.html을 갱신합니다."""
     if not mp3_path.exists():
@@ -448,6 +451,24 @@ def publish_podcast_episode(
         if briefing is not None
         else []
     )
+    transcript_filename = ""
+    if script is not None:
+        transcript_items = build_morning_transcript_items(script)
+        if transcript_items:
+            transcripts_dir = episodes_dir / "transcripts"
+            transcripts_dir.mkdir(parents=True, exist_ok=True)
+            transcript_filename = f"{target_mp3.stem}.json"
+            transcript_payload = build_timed_transcript_payload(
+                channel="morning",
+                items=transcript_items,
+                part_measurements=part_measurements,
+                total_duration_seconds=float(duration_seconds),
+            )
+            (transcripts_dir / transcript_filename).write_text(
+                json.dumps(transcript_payload, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+
     new_entry: dict[str, Any] = {
         "guid": guid,
         "date_slug": date_slug,
@@ -466,10 +487,11 @@ def publish_podcast_episode(
             briefing,
             usage_footer_html=usage_footer_html,
         ),
+        **({"transcript_filename": transcript_filename} if transcript_filename else {}),
         **({"stories": structured_stories} if structured_stories else {}),
     }
 
-    # 같은 날짜 에피소드가 이미 있으면 교체하고 이전 MP3 파일도 정리 (CDN/안테나팟 캐시 충돌 방지)
+    # 같은 날짜 에피소드가 이미 있으면 교체하고 이전 MP3/대본 파일도 정리 (CDN/안테나팟 캐시 충돌 방지)
     replaced = [
         ep
         for ep in episodes
@@ -479,6 +501,9 @@ def publish_podcast_episode(
         old_name = old_ep.get("mp3_filename")
         if old_name and old_name != target_mp3.name:
             (episodes_dir / old_name).unlink(missing_ok=True)
+        old_tx = old_ep.get("transcript_filename")
+        if old_tx and old_tx != transcript_filename:
+            (episodes_dir / "transcripts" / old_tx).unlink(missing_ok=True)
 
     episodes = [
         ep
@@ -496,6 +521,9 @@ def publish_podcast_episode(
             old_name = old_ep.get("mp3_filename")
             if old_name:
                 (episodes_dir / old_name).unlink(missing_ok=True)
+            old_tx = old_ep.get("transcript_filename")
+            if old_tx:
+                (episodes_dir / "transcripts" / old_tx).unlink(missing_ok=True)
 
     metadata_path.write_text(
         json.dumps(episodes, ensure_ascii=False, indent=2),

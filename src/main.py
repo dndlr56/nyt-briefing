@@ -437,6 +437,8 @@ def main() -> int:
                 date_slug=date_slug,
                 briefing=briefing,
                 usage_footer_html=usage_tracker.format_show_notes_html(),
+                script=script,
+                part_measurements=generated_audio.part_measurements,
             )
             print(f"      Updated AntennaPod RSS feed: {feed_path}")
 

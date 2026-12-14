@@ -1518,6 +1518,7 @@ def publish_deep_dive(
     drive_doc_url: str | None = None,
     usage_footer_html: str | None = None,
     max_episodes: int = MAX_DEEP_EPISODES,
+    part_measurements: list[tuple[int, float, float]] | None = None,
 ) -> PublishedDeepDive:
     """웹 리더 페이지(posts/*.html), 독립 RSS(feed.xml), 아카이브(index.html)를 갱신합니다."""
     del drive_doc_url
@@ -1616,6 +1617,27 @@ def publish_deep_dive(
             if ed and ed not in merged_wos_editions:
                 merged_wos_editions.append(ed)
 
+    transcript_filename = ""
+    if script is not None and mp3_filename:
+        from transcript_sync import build_deep_dive_transcript_items, build_timed_transcript_payload
+
+        transcript_items = build_deep_dive_transcript_items(script)
+        if transcript_items:
+            transcripts_dir = episodes_dir / "transcripts"
+            transcripts_dir.mkdir(parents=True, exist_ok=True)
+            mp3_stem = Path(mp3_filename).stem
+            transcript_filename = f"{mp3_stem}.json"
+            transcript_payload = build_timed_transcript_payload(
+                channel="deep_dive",
+                items=transcript_items,
+                part_measurements=part_measurements,
+                total_duration_seconds=float(duration_seconds),
+            )
+            (transcripts_dir / transcript_filename).write_text(
+                json.dumps(transcript_payload, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+
     new_entry: dict[str, Any] = {
         "guid": guid,
         "date_slug": date_slug,
@@ -1638,6 +1660,7 @@ def publish_deep_dive(
         "summary_plain": f"{note.subtitle_kr} — " + " / ".join(note.tldr_bullets[:2]),
         "rss_description_html": rss_description_html,
         "description_html": rss_body_html,
+        **({"transcript_filename": transcript_filename} if transcript_filename else {}),
     }
 
     def _is_replaced_entry(ep: dict[str, Any]) -> bool:
@@ -1661,6 +1684,9 @@ def publish_deep_dive(
         old_art = old_ep.get("article_filename")
         if old_art and old_art != article_filename:
             (posts_dir / old_art).unlink(missing_ok=True)
+        old_tx = old_ep.get("transcript_filename")
+        if old_tx and old_tx != transcript_filename:
+            (episodes_dir / "transcripts" / old_tx).unlink(missing_ok=True)
 
     episodes = [ep for ep in episodes if not _is_replaced_entry(ep)]
     episodes.insert(0, new_entry)
@@ -1672,6 +1698,8 @@ def publish_deep_dive(
         for old_ep in removed:
             if old_ep.get("mp3_filename"):
                 (episodes_dir / old_ep["mp3_filename"]).unlink(missing_ok=True)
+            if old_ep.get("transcript_filename"):
+                (episodes_dir / "transcripts" / old_ep["transcript_filename"]).unlink(missing_ok=True)
 
     metadata_path.write_text(
         json.dumps(episodes, ensure_ascii=False, indent=2),

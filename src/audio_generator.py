@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 import io
 import os
@@ -61,6 +61,7 @@ class GeneratedAudio:
     voice: str
     model: str
     provider: str
+    part_measurements: list[tuple[int, float, float]] = field(default_factory=list)
 
 
 def _get_wav_duration_seconds(wav_bytes: bytes) -> float:
@@ -570,6 +571,7 @@ def generate_audio_from_segments(
 
     selected_voice = _normalize_voice_for_provider(voice, provider)
     audio_parts: list[bytes] = []
+    part_measurements: list[tuple[int, float, float]] = []
     input_suffix = ".wav"
     total_duration = 0.0
     selected_model = ""
@@ -681,6 +683,7 @@ def generate_audio_from_segments(
 
                 if not is_truncated:
                     audio_parts.append(wav_bytes)
+                    part_measurements.append((len(seg_texts), wav_dur, pause_seconds))
                     total_duration += wav_dur
                     continue
 
@@ -703,6 +706,7 @@ def generate_audio_from_segments(
                             if retry_dur > sub_dur:
                                 sub_wav, sub_dur = retry_wav, retry_dur
                         audio_parts.append(sub_wav)
+                        part_measurements.append((1, sub_dur, pause_seconds))
                         total_duration += sub_dur
                 else:
                     retry_wav = _call_gemini_single_tts(
@@ -712,6 +716,7 @@ def generate_audio_from_segments(
                     if retry_dur > wav_dur:
                         wav_bytes, wav_dur = retry_wav, retry_dur
                     audio_parts.append(wav_bytes)
+                    part_measurements.append((len(seg_texts), wav_dur, pause_seconds))
                     total_duration += wav_dur
         except Exception as gemini_exc:
             if os.getenv("GOOGLE_CLOUD_TTS_CREDENTIALS_JSON") or os.getenv("GOOGLE_APPLICATION_CREDENTIALS"):
@@ -723,6 +728,7 @@ def generate_audio_from_segments(
                 provider = "google_cloud_tts"
                 selected_voice = fallback_voice
                 audio_parts = []
+                part_measurements = []
                 total_duration = 0.0
                 input_suffix = ".wav"
             else:
@@ -734,6 +740,7 @@ def generate_audio_from_segments(
                 selected_voice = DEFAULT_EDGE_TTS_VOICE
                 selected_model = "microsoft-edge-tts"
                 input_suffix = ".mp3"
+                part_measurements = []
                 total_duration = 0.0
                 audio_parts = _synthesize_edge_tts_all_segments(
                     segments=cleaned_segments,
@@ -746,6 +753,7 @@ def generate_audio_from_segments(
 
         for idx, (label, text) in enumerate(cleaned_segments, start=1):
             chunks = _split_text_by_utf8_bytes(text)
+            seg_dur = 0.0
             for chunk_idx, chunk in enumerate(chunks, start=1):
                 suffix = f" (part {chunk_idx}/{len(chunks)})" if len(chunks) > 1 else ""
                 print(
@@ -759,7 +767,9 @@ def generate_audio_from_segments(
                 )
                 part_dur = _get_wav_duration_seconds(wav_bytes)
                 audio_parts.append(wav_bytes)
+                seg_dur += part_dur
                 total_duration += part_dur
+            part_measurements.append((1, seg_dur, pause_seconds))
 
     _concat_audio_parts_to_mp3(
         audio_parts=audio_parts,
@@ -783,6 +793,7 @@ def generate_audio_from_segments(
         voice=selected_voice,
         model=selected_model,
         provider=provider,
+        part_measurements=part_measurements,
     )
 
 
@@ -968,6 +979,9 @@ def _synthesize_gemini_dialogue_parts(
     style: str = "calm, clear Korean conversation",
     gemini_pool: object | None = None,
     usage_tracker: object | None = None,
+    part_measurements_out: list[tuple[int, float, float]] | None = None,
+    turn_pause_seconds: float = 0.28,
+    section_pause_seconds: float = 0.85,
 ) -> tuple[list[tuple[bytes, bool]], str]:
     """
     Gemini 3.8 Flash / Flash-Lite TTS의 네이티브 2인 멀티스피커 API로 대화 파트를 합성합니다.
@@ -1070,6 +1084,9 @@ def _synthesize_gemini_dialogue_parts(
 
         if not is_truncated:
             results.append((wav_bytes, ends_section))
+            if part_measurements_out is not None:
+                pause_after = section_pause_seconds if ends_section else turn_pause_seconds
+                part_measurements_out.append((len(chunk_turns), wav_dur, pause_after))
             continue
 
         print(
@@ -1090,15 +1107,24 @@ def _synthesize_gemini_dialogue_parts(
                         f"      [WARN] {sub_label} still short ({sub_dur:.1f}s < {sub_min:.1f}s); retrying once..."
                     )
                     retry_wav = _call_dialogue_chunk(sub_turns, f"{sub_label} retry")
-                    if _get_wav_duration_seconds(retry_wav) > sub_dur:
-                        sub_wav = retry_wav
+                    retry_dur = _get_wav_duration_seconds(retry_wav)
+                    if retry_dur > sub_dur:
+                        sub_wav, sub_dur = retry_wav, retry_dur
                 is_last_half = h_idx == len(halves)
-                results.append((sub_wav, ends_section if is_last_half else False))
+                sub_ends_section = ends_section if is_last_half else False
+                results.append((sub_wav, sub_ends_section))
+                if part_measurements_out is not None:
+                    pause_after = section_pause_seconds if sub_ends_section else turn_pause_seconds
+                    part_measurements_out.append((len(sub_turns), sub_dur, pause_after))
         else:
             retry_wav = _call_dialogue_chunk(chunk_turns, f"{stage_label} retry")
-            if _get_wav_duration_seconds(retry_wav) > wav_dur:
-                wav_bytes = retry_wav
+            retry_dur = _get_wav_duration_seconds(retry_wav)
+            if retry_dur > wav_dur:
+                wav_bytes, wav_dur = retry_wav, retry_dur
             results.append((wav_bytes, ends_section))
+            if part_measurements_out is not None:
+                pause_after = section_pause_seconds if ends_section else turn_pause_seconds
+                part_measurements_out.append((len(chunk_turns), wav_dur, pause_after))
 
     final_tier = "paid" if "paid" in tiers_seen else "free"
     return results, final_tier
@@ -1222,6 +1248,7 @@ def generate_dialogue_audio(
         os.getenv("GOOGLE_CLOUD_TTS_CREDENTIALS_JSON") or os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
     )
     turn_audios: list[tuple[bytes, bool]] = []
+    part_measurements: list[tuple[int, float, float]] = []
     input_suffix = ".wav"
     selected_model = tts_model or DEFAULT_DEEP_GEMINI_TTS_MODEL
     used_voices: dict[str, str] = {}
@@ -1249,9 +1276,13 @@ def generate_dialogue_audio(
                     tts_model=selected_model,
                     gemini_pool=gemini_pool,
                     usage_tracker=usage_tracker,
+                    part_measurements_out=part_measurements,
+                    turn_pause_seconds=turn_pause_seconds,
+                    section_pause_seconds=section_pause_seconds,
                 )
                 input_suffix = ".wav"
             except Exception as gem_exc:
+                part_measurements = []
                 if has_cloud_creds:
                     print(
                         f"      [WARN] Gemini Dialogue TTS failed ({gem_exc}). "
@@ -1319,6 +1350,7 @@ def generate_dialogue_audio(
         voice=voice_summary,
         model=selected_model,
         provider=provider,
+        part_measurements=part_measurements,
     )
 
 

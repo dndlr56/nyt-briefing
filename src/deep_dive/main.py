@@ -523,6 +523,9 @@ def main() -> int:
             mp3_path=mp3_path,
             duration_seconds=duration_seconds,
             usage_footer_html=usage_footer_html,
+            part_measurements=(
+                generated_audio.part_measurements if generated_audio is not None else None
+            ),
         )
         print(f"   -> 웹 리더 발행: {published.article_url}")
         print(f"   -> 독립 RSS 갱신: {published.feed_url}")

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Clean editorial headphone arch + audio bars motif -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34,54V48C34,36.954 42.954,28 54,28C65.046,28 74,36.954 74,48V54"
+        android:strokeWidth="4.8"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Left earcup -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31,52C28.791,52 27,53.791 27,56V66C27,68.209 28.791,70 31,70H35C37.209,70 39,68.209 39,66V56C39,53.791 37.209,52 35,52H31Z" />
+    <!-- Right earcup -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M73,52C70.791,52 69,53.791 69,56V66C69,68.209 70.791,70 73,70H77C79.209,70 81,68.209 81,66V56C81,53.791 79.209,52 77,52H73Z" />
+    <!-- Editorial audio waveform bars inside -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M46,56V66M54,48V72M62,53V68"
+        android:strokeWidth="4.2"
+        android:strokeColor="#BFDBFE"
+        android:strokeLineCap="round" />
+</vector>

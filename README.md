@@ -165,7 +165,7 @@ python src/main.py --dry-run --with-audio --output-dir output
 python src/deep_dive/main.py --theme auto --output-dir output/deep_dive
 
 # 전체 단위 테스트 실행
-python -m unittest tests/test_deep_dive.py
+python -m unittest tests/test_deep_dive.py tests/test_transcript_sync.py
 ```
 
 ### 유틸리티 스크립트 (`scripts/`)
@@ -175,6 +175,33 @@ python -m unittest tests/test_deep_dive.py
 | [`scripts/get_drive_refresh_token.py`](scripts/get_drive_refresh_token.py) | Google Drive / Sheets 아카이빙용 OAuth2 Refresh Token 1회 발급 |
 | [`scripts/build_wos_index.py`](scripts/build_wos_index.py) | Web of Science Core Collection CSV를 경량 [`data/wos_core_index.json.gz`](data/wos_core_index.json.gz)로 빌드 |
 | [`scripts/rebuild_gh_pages_ui.py`](scripts/rebuild_gh_pages_ui.py) | 기존 `gh-pages` 아카이브 HTML을 최신 에디토리얼 UI로 소급 재렌더링 (MP3·RSS GUID 보존) |
+
+---
+
+## 6. 📱 Android 앱 (`Briefing`) & GitHub Releases 배포
+
+`android/` 경로에 Kotlin + Jetpack Compose 기반 전용 안드로이드 클라이언트 **`Briefing`**(`io.github.dndlr56.briefing`)이 포함되어 있습니다. 별도 백엔드 없이 `gh-pages`의 정적 JSON(`episodes/metadata.json`, `deep/episodes/metadata.json`)과 MP3·대본 파일을 직접 구독합니다.
+
+### 주요 기능
+- **모닝 브리핑 & Deep Dive 피드**: 분야별 필터(`AI·기술`, `과학·뇌인지`, `의학·건강`, `경제·지정학`, `인문·사회`), 키워드 검색, 라이트/다크 에디토리얼 테마 및 제목 서체(`산세리프` / `명조`) 전환
+- **요약 ↔ 대본 전환 & 실시간 오디오 팔로업**: 재생 위치에 맞춰 현재 발화 중인 화자·턴(과거 모닝 회차는 1~N번 기사 순서)을 자동 하이라이트하고, 대사를 탭하면 해당 구간으로 즉시 이동 (`src/transcript_sync.py`가 TTS 파트별 실측 타임스탬프 JSON 발행)
+- **Media3 백그라운드 재생 & 이어듣기**: 잠금화면/알림바 컨트롤, 배속(`0.8x~2.0x`), 10초 이동, SQLite 기반 청취 위치·완료·북마크 저장
+- **오프라인 저장 & 새 브리핑 알림**: MP3·HTML·대본 JSON 로컬 다운로드 관리 및 WorkManager 주기적 알림
+- **Fork 사용자 지원**: 앱 내 `설정 → 브리핑 피드 주소`에서 본인의 GitHub Pages URL로 즉시 전환 가능
+
+### APK 설치 및 자동 Release 배포
+1. **설치**: 저장소의 **Releases** 페이지에서 최신 `Briefing-v*.apk`를 내려받아 Android 기기(Android 8.0 / API 26 이상)에 설치합니다.
+2. **Release 자동 빌드 설정 ([`.github/workflows/android_release.yml`](.github/workflows/android_release.yml))**:
+   - 영구 Release 서명 키(`.jks`)를 `Settings → Secrets and variables → Actions`에 아래 4개 시크릿으로 등록하면, 이후 업데이트 시 북마크·청취 기록을 유지한 채 덮어쓰기 설치가 가능합니다.
+     - `ANDROID_KEYSTORE_BASE64`: Base64 인코딩된 `.jks` 파일
+     - `ANDROID_KEYSTORE_PASSWORD`: 키스토어 비밀번호
+     - `ANDROID_KEY_ALIAS`: 키 별칭 (`briefing`)
+     - `ANDROID_KEY_PASSWORD`: 키 비밀번호
+   - `v1.0.0` 형태의 태그를 푸시하거나 `Actions → Android Briefing Release APK → Run workflow`를 실행하면 단위 테스트 후 서명된 APK와 `SHA256SUMS.txt`가 GitHub Release에 자동 첨부됩니다.
+     ```bash
+     git tag v1.0.0
+     git push origin v1.0.0
+     ```
 
 ---
 
@@ -238,14 +265,19 @@ python -m unittest tests/test_deep_dive.py
 ```text
 nyt-briefing/
 ├── .github/workflows/
+│   ├── android_release.yml         # Android 서명 APK 자동 빌드 & GitHub Release 배포
 │   ├── daily_briefing.yml          # 모닝 브리핑 GitHub Actions 워크플로우
 │   └── deep_dive_briefing.yml      # Deep Dive GitHub Actions 워크플로우
+├── android/                        # Kotlin + Jetpack Compose 안드로이드 앱 (Briefing)
+│   ├── app/build.gradle.kts        # Release 서명 · Media3 · WorkManager · Compose 설정
+│   └── app/src/main/kotlin/...     # 피드 · Media3 오디오 · WebView · 대본 팔로업 · SQLite
 ├── src/
 │   ├── main.py                     # 모닝 브리핑 CLI 엔트리포인트
 │   ├── guardian_fetcher.py         # The Guardian API 수집 & 본문 추출
 │   ├── rss_news_fetcher.py         # BBC · CNBC · NPR RSS 수집 & 본문 추출
 │   ├── curator.py                  # Decision 1 + Embedding 2 하이브리드 기사 선별 & 요약
 │   ├── script_writer.py            # 1인 앵커 해설 대본 & 쇼노트 생성
+│   ├── transcript_sync.py          # TTS 파트 실측 길이 기반 타임스탬프 대본 JSON 빌더
 │   ├── audio_generator.py          # 1인·2인 TTS 합성, 잘림 감지 복구 & 폴백
 │   ├── podcast_feed.py             # RSS 2.0(YouTube/AntennaPod) · 모닝 웹 아카이브 · 통합 피드
 │   ├── telegram_sender.py          # 텔레그램 텍스트/오디오 발송
@@ -274,7 +306,8 @@ nyt-briefing/
 ├── assets/
 │   └── cover.jpg                   # 팟캐스트 커버 아트워크
 ├── tests/
-│   └── test_deep_dive.py           # 파이프라인 단위 테스트
+│   ├── test_deep_dive.py           # 파이프라인 단위 테스트
+│   └── test_transcript_sync.py     # 타임스탬프 대본 빌더 단위 테스트
 ├── .env.example                    # 환경변수 템플릿
 └── requirements.txt                # Python 의존성 목록
 ```

@@ -1,0 +1,477 @@
+package io.github.dndlr56.briefing.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.dndlr56.briefing.data.local.BriefingDatabase
+import io.github.dndlr56.briefing.data.local.SettingsStore
+import io.github.dndlr56.briefing.data.model.BriefingChannel
+import io.github.dndlr56.briefing.data.model.DeepDiveDomain
+import io.github.dndlr56.briefing.data.model.DetailViewTab
+import io.github.dndlr56.briefing.data.model.Episode
+import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
+import io.github.dndlr56.briefing.data.model.NotificationInterval
+import io.github.dndlr56.briefing.data.model.ParsedTranscript
+import io.github.dndlr56.briefing.data.model.ReaderFontScale
+import io.github.dndlr56.briefing.data.model.ThemeMode
+import io.github.dndlr56.briefing.data.offline.OfflineDownloadManager
+import io.github.dndlr56.briefing.data.remote.BriefingJsonParser
+import io.github.dndlr56.briefing.data.remote.BriefingRepository
+import io.github.dndlr56.briefing.data.remote.TranscriptParser
+import io.github.dndlr56.briefing.player.BriefingPlayerController
+import io.github.dndlr56.briefing.worker.BriefingNotificationScheduler
+import java.io.File
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+enum class MainNavTab(val label: String) {
+  MORNING("모닝"),
+  DEEP_DIVE("Deep Dive"),
+  LIBRARY("보관함"),
+  SETTINGS("설정")
+}
+
+data class BriefingUiState(
+    val selectedTab: MainNavTab = MainNavTab.MORNING,
+    val selectedDeepDomain: DeepDiveDomain = DeepDiveDomain.ALL,
+    val morningEpisodes: List<Episode> = emptyList(),
+    val deepDiveEpisodes: List<Episode> = emptyList(),
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null,
+    val statusBanner: String? = null,
+    val baseUrl: String = BriefingJsonParser.DEFAULT_BASE_URL,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val headlineFontStyle: HeadlineFontStyle = HeadlineFontStyle.SANS,
+    val readerFontScale: ReaderFontScale = ReaderFontScale.NORMAL,
+    val notificationsEnabled: Boolean = true,
+    val notificationInterval: NotificationInterval = NotificationInterval.EVERY_12H,
+    val searchOpen: Boolean = false,
+    val searchQuery: String = "",
+    val detailEpisodeGuid: String? = null,
+    val detailTab: DetailViewTab = DetailViewTab.SUMMARY,
+    val detailTranscript: ParsedTranscript? = null,
+    val isTranscriptLoading: Boolean = false,
+    val activeEpisodeGuid: String? = null,
+    val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
+    val currentPositionSec: Int = 0,
+    val playbackSpeed: Float = 1.0f,
+    val downloadProgressByGuid: Map<String, Float> = emptyMap(),
+    val totalOfflineBytes: Long = 0L
+) {
+  val allEpisodes: List<Episode>
+    get() = (morningEpisodes + deepDiveEpisodes).sortedByDescending { it.publishedIso }
+
+  val detailEpisode: Episode?
+    get() = detailEpisodeGuid?.let { guid -> allEpisodes.firstOrNull { it.guid == guid } }
+
+  val activeEpisode: Episode?
+    get() = activeEpisodeGuid?.let { guid -> allEpisodes.firstOrNull { it.guid == guid } }
+}
+
+class BriefingViewModel(application: Application) : AndroidViewModel(application) {
+  private val appContext = application.applicationContext
+  private val settingsStore = SettingsStore(appContext)
+  private val database = BriefingDatabase(appContext)
+  private val repository = BriefingRepository()
+  private val downloadManager = OfflineDownloadManager(appContext, database)
+
+  private val playerController =
+      BriefingPlayerController(appContext) { guid, positionSec, isCompleted ->
+        database.updatePlaybackProgress(
+            guid = guid,
+            positionSec = positionSec,
+            isCompleted = isCompleted,
+            lastPlayedAt = System.currentTimeMillis()
+        )
+        _uiState.update { state ->
+          state.updateEpisode(guid) {
+            it.copy(
+                playbackPositionSec = positionSec,
+                isCompleted = isCompleted || it.isCompleted,
+                lastPlayedAt = System.currentTimeMillis()
+            )
+          }
+        }
+      }
+
+  private val speedSteps = listOf(0.8f, 1.0f, 1.25f, 1.5f, 2.0f)
+  private var transcriptLoadJob: Job? = null
+
+  private val _uiState =
+      MutableStateFlow(
+          BriefingUiState().applySettings(settingsStore.current())
+      )
+  val uiState: StateFlow<BriefingUiState> = _uiState.asStateFlow()
+
+  init {
+    val initialSettings = settingsStore.current()
+    BriefingNotificationScheduler.syncSchedule(
+        appContext,
+        initialSettings.notificationsEnabled,
+        initialSettings.notificationInterval
+    )
+
+    viewModelScope.launch {
+      settingsStore.settings.collect { settings ->
+        _uiState.update { it.applySettings(settings) }
+      }
+    }
+
+    viewModelScope.launch {
+      playerController.snapshot.collect { snap ->
+        _uiState.update { state ->
+          state.copy(
+              activeEpisodeGuid = snap.activeGuid ?: state.activeEpisodeGuid,
+              isPlaying = snap.isPlaying,
+              isBuffering = snap.isBuffering,
+              currentPositionSec =
+                  if (snap.activeGuid != null) snap.positionSec else state.currentPositionSec
+          )
+        }
+      }
+    }
+
+    viewModelScope.launch {
+      downloadManager.downloadingProgress.collect { progressMap ->
+        _uiState.update { it.copy(downloadProgressByGuid = progressMap) }
+      }
+    }
+
+    viewModelScope.launch {
+      reloadFromDatabase()
+      refreshFeeds()
+    }
+  }
+
+  private suspend fun reloadFromDatabase() {
+    val all = database.getAllEpisodes()
+    val offlineBytes = downloadManager.computeTotalOfflineBytes()
+    _uiState.update { state ->
+      state.copy(
+          morningEpisodes = all.filter { it.channel == BriefingChannel.MORNING },
+          deepDiveEpisodes = all.filter { it.channel == BriefingChannel.DEEP_DIVE },
+          totalOfflineBytes = offlineBytes
+      )
+    }
+  }
+
+  fun refreshFeeds() {
+    val currentUrl = settingsStore.current().baseUrl
+    viewModelScope.launch {
+      _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+      try {
+        val bundle = repository.fetchAllFeeds(currentUrl)
+        database.upsertFeedEpisodes(BriefingChannel.MORNING, bundle.morningEpisodes)
+        database.upsertFeedEpisodes(BriefingChannel.DEEP_DIVE, bundle.deepDiveEpisodes)
+
+        val currentSettings = settingsStore.current()
+        if (currentSettings.lastNotifiedMorningGuid.isBlank() ||
+            currentSettings.lastNotifiedDeepGuid.isBlank()) {
+          settingsStore.updateLastNotifiedGuids(
+              morningGuid =
+                  currentSettings.lastNotifiedMorningGuid.ifBlank {
+                    bundle.morningEpisodes.firstOrNull()?.guid
+                  },
+              deepGuid =
+                  currentSettings.lastNotifiedDeepGuid.ifBlank {
+                    bundle.deepDiveEpisodes.firstOrNull()?.guid
+                  }
+          )
+        }
+
+        reloadFromDatabase()
+        _uiState.update { it.copy(isLoading = false, errorMessage = null) }
+      } catch (e: Exception) {
+        _uiState.update {
+          it.copy(
+              isLoading = false,
+              errorMessage = e.localizedMessage ?: "네트워크 연결을 확인해 주세요."
+          )
+        }
+      }
+    }
+  }
+
+  fun selectTab(tab: MainNavTab) {
+    _uiState.update { it.copy(selectedTab = tab, detailEpisodeGuid = null, searchOpen = false) }
+  }
+
+  fun selectDeepDomain(domain: DeepDiveDomain) {
+    _uiState.update { it.copy(selectedDeepDomain = domain) }
+  }
+
+  fun openSearch() {
+    _uiState.update { it.copy(searchOpen = true) }
+  }
+
+  fun closeSearch() {
+    _uiState.update { it.copy(searchOpen = false) }
+  }
+
+  fun updateSearchQuery(query: String) {
+    _uiState.update { it.copy(searchQuery = query) }
+  }
+
+  fun openEpisodeDetail(episode: Episode) {
+    _uiState.update {
+      it.copy(
+          detailEpisodeGuid = episode.guid,
+          detailTab = DetailViewTab.SUMMARY,
+          detailTranscript = null,
+          isTranscriptLoading = true,
+          searchOpen = false
+      )
+    }
+    loadTranscriptForEpisode(episode)
+  }
+
+  fun selectDetailTab(tab: DetailViewTab) {
+    _uiState.update { it.copy(detailTab = tab) }
+  }
+
+  fun closeEpisodeDetail() {
+    transcriptLoadJob?.cancel()
+    _uiState.update {
+      it.copy(detailEpisodeGuid = null, detailTranscript = null, isTranscriptLoading = false)
+    }
+  }
+
+  private fun loadTranscriptForEpisode(episode: Episode) {
+    transcriptLoadJob?.cancel()
+    transcriptLoadJob =
+        viewModelScope.launch {
+          val parsed =
+              runCatching {
+                    val localTxFile =
+                        episode.localTranscriptPath.takeIf { it.isNotBlank() }?.let { File(it) }
+                    when {
+                      localTxFile != null && localTxFile.exists() -> {
+                        TranscriptParser.parseTimedTranscriptJson(
+                            localTxFile.readText(Charsets.UTF_8)
+                        )
+                      }
+                      episode.transcriptUrl.isNotBlank() -> {
+                        val rawJson = repository.fetchRawText(episode.transcriptUrl)
+                        TranscriptParser.parseTimedTranscriptJson(rawJson)
+                      }
+                      episode.channel == BriefingChannel.DEEP_DIVE -> {
+                        val localHtmlFile =
+                            episode.localHtmlPath.takeIf { it.isNotBlank() }?.let { File(it) }
+                        val html =
+                            if (localHtmlFile != null && localHtmlFile.exists()) {
+                              localHtmlFile.readText(Charsets.UTF_8)
+                            } else if (episode.articleUrl.isNotBlank()) {
+                              repository.fetchRawText(episode.articleUrl)
+                            } else {
+                              ""
+                            }
+                        TranscriptParser.parseDeepDiveHtmlTranscript(html, episode.durationSeconds)
+                      }
+                      else -> {
+                        TranscriptParser.parseMorningStoriesFromHtml(
+                            episode.descriptionHtml,
+                            episode.durationSeconds
+                        )
+                      }
+                    }
+                  }
+                  .getOrElse {
+                    if (episode.channel == BriefingChannel.MORNING) {
+                      TranscriptParser.parseMorningStoriesFromHtml(
+                          episode.descriptionHtml,
+                          episode.durationSeconds
+                      )
+                    } else {
+                      ParsedTranscript(emptyList(), isMeasuredTiming = false, hasFullScript = false)
+                    }
+                  }
+
+          if (_uiState.value.detailEpisodeGuid == episode.guid) {
+            _uiState.update {
+              it.copy(detailTranscript = parsed, isTranscriptLoading = false)
+            }
+          }
+        }
+  }
+
+  fun togglePlayEpisode(episode: Episode) {
+    val state = _uiState.value
+    if (state.activeEpisodeGuid == episode.guid) {
+      playerController.togglePlayPause()
+    } else {
+      playerController.playEpisode(
+          episode = episode,
+          startPositionSec = episode.playbackPositionSec,
+          speed = state.playbackSpeed
+      )
+    }
+  }
+
+  fun toggleActivePlayPause() {
+    val state = _uiState.value
+    if (state.activeEpisodeGuid != null) {
+      playerController.togglePlayPause()
+    }
+  }
+
+  fun seekActiveTo(positionSec: Int) {
+    val state = _uiState.value
+    val targetGuid = state.detailEpisodeGuid ?: state.activeEpisodeGuid ?: return
+    val episode = state.allEpisodes.firstOrNull { it.guid == targetGuid } ?: return
+    val clamped = positionSec.coerceIn(0, episode.durationSeconds.coerceAtLeast(0))
+
+    if (state.activeEpisodeGuid == targetGuid) {
+      playerController.seekToSeconds(clamped)
+    } else {
+      playerController.playEpisode(
+          episode = episode,
+          startPositionSec = clamped,
+          speed = state.playbackSpeed
+      )
+    }
+  }
+
+  fun skipActiveBy(deltaSec: Int) {
+    val state = _uiState.value
+    val targetGuid = state.detailEpisodeGuid ?: state.activeEpisodeGuid ?: return
+    if (state.activeEpisodeGuid == targetGuid) {
+      playerController.skipBySeconds(deltaSec)
+    } else {
+      val episode = state.allEpisodes.firstOrNull { it.guid == targetGuid } ?: return
+      val nextPos = (episode.playbackPositionSec + deltaSec).coerceIn(0, episode.durationSeconds.coerceAtLeast(0))
+      playerController.playEpisode(
+          episode = episode,
+          startPositionSec = nextPos,
+          speed = state.playbackSpeed
+      )
+    }
+  }
+
+  fun cyclePlaybackSpeed() {
+    val currentSpeed = _uiState.value.playbackSpeed
+    val idx = speedSteps.indexOfFirst { it == currentSpeed }
+    val next = speedSteps[(idx + 1) % speedSteps.size]
+    settingsStore.setPlaybackSpeed(next)
+    playerController.setPlaybackSpeed(next)
+  }
+
+  fun toggleBookmark(episode: Episode) {
+    val nextBookmarked = !episode.isBookmarked
+    _uiState.update { state ->
+      state.updateEpisode(episode.guid) { it.copy(isBookmarked = nextBookmarked) }
+    }
+    viewModelScope.launch {
+      database.setBookmarked(episode.guid, nextBookmarked)
+    }
+  }
+
+  fun toggleDownload(episode: Episode) {
+    if (_uiState.value.downloadProgressByGuid.containsKey(episode.guid)) return
+    viewModelScope.launch {
+      if (episode.isDownloaded) {
+        downloadManager.deleteEpisodeDownload(episode)
+        reloadFromDatabase()
+        showBanner("오프라인 저장 파일을 삭제했습니다.")
+      } else {
+        try {
+          downloadManager.downloadEpisode(episode)
+          reloadFromDatabase()
+          showBanner("오프라인 저장이 완료되었습니다.")
+        } catch (e: Exception) {
+          showBanner("저장 실패: ${e.localizedMessage ?: "네트워크 오류"}")
+        }
+      }
+    }
+  }
+
+  fun clearOfflineDownloads() {
+    viewModelScope.launch {
+      downloadManager.clearAllDownloads()
+      reloadFromDatabase()
+      showBanner("모든 오프라인 저장 파일을 정리했습니다.")
+    }
+  }
+
+  fun saveBaseUrl(rawUrl: String) {
+    settingsStore.setBaseUrl(rawUrl)
+    refreshFeeds()
+    showBanner("피드 주소를 저장하고 동기화합니다.")
+  }
+
+  fun resetBaseUrl() {
+    settingsStore.setBaseUrl(BriefingJsonParser.DEFAULT_BASE_URL)
+    refreshFeeds()
+    showBanner("기본 피드 주소로 복원했습니다.")
+  }
+
+  fun changeThemeMode(mode: ThemeMode) {
+    settingsStore.setThemeMode(mode)
+  }
+
+  fun changeHeadlineFontStyle(style: HeadlineFontStyle) {
+    settingsStore.setHeadlineFontStyle(style)
+  }
+
+  fun changeFontScale(scale: ReaderFontScale) {
+    settingsStore.setReaderFontScale(scale)
+  }
+
+  fun toggleNotifications(enabled: Boolean) {
+    settingsStore.setNotificationsEnabled(enabled)
+    BriefingNotificationScheduler.syncSchedule(
+        appContext,
+        enabled,
+        settingsStore.current().notificationInterval
+    )
+  }
+
+  fun changeNotificationInterval(interval: NotificationInterval) {
+    settingsStore.setNotificationInterval(interval)
+    BriefingNotificationScheduler.syncSchedule(
+        appContext,
+        settingsStore.current().notificationsEnabled,
+        interval
+    )
+  }
+
+  fun clearStatusBanner() {
+    _uiState.update { it.copy(statusBanner = null) }
+  }
+
+  private fun showBanner(message: String) {
+    _uiState.update { it.copy(statusBanner = message) }
+  }
+
+  private fun BriefingUiState.applySettings(settings: io.github.dndlr56.briefing.data.local.AppSettings): BriefingUiState {
+    return copy(
+        baseUrl = settings.baseUrl,
+        themeMode = settings.themeMode,
+        headlineFontStyle = settings.headlineFontStyle,
+        readerFontScale = settings.readerFontScale,
+        notificationsEnabled = settings.notificationsEnabled,
+        notificationInterval = settings.notificationInterval,
+        playbackSpeed = settings.playbackSpeed
+    )
+  }
+
+  private fun BriefingUiState.updateEpisode(
+      guid: String,
+      transform: (Episode) -> Episode
+  ): BriefingUiState {
+    return copy(
+        morningEpisodes = morningEpisodes.map { if (it.guid == guid) transform(it) else it },
+        deepDiveEpisodes = deepDiveEpisodes.map { if (it.guid == guid) transform(it) else it }
+    )
+  }
+
+  override fun onCleared() {
+    playerController.release()
+    database.close()
+    super.onCleared()
+  }
+}
