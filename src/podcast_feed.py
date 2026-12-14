@@ -18,8 +18,8 @@ from curator import DailyBriefing
 KST = timezone(timedelta(hours=9))
 DEFAULT_PODCAST_TITLE = "글로벌 모닝 브리핑"
 DEFAULT_PODCAST_DESCRIPTION = (
-    "매일 아침 7시(KST), The Guardian, BBC, CNBC, NPR 전문에서 "
-    "빅테크, AI, 글로벌 경제, 기업, 인프라, 건강 핵심 뉴스 10~12건을 엄선해 전하는 일간 오디오 브리핑입니다."
+    "The Guardian, BBC, CNBC, NPR 전문에서 빅테크, AI, 글로벌 경제, 기업, 인프라, 건강 "
+    "핵심 뉴스 10~12건을 엄선해 전하는 글로벌 오디오 브리핑입니다."
 )
 DEFAULT_PODCAST_AUTHOR = "Global Morning Briefing"
 DEFAULT_COVER_PATH = Path(__file__).resolve().parent.parent / "assets" / "cover.jpg"
@@ -64,6 +64,54 @@ def build_episode_show_notes_html(
         )
     if usage_footer_html:
         parts.append(usage_footer_html)
+    return "\n".join(parts)
+
+
+def build_episode_rss_description_html(
+    briefing: DailyBriefing | None,
+    *,
+    archive_url: str | None = None,
+) -> str:
+    """YouTube Podcasts·RSS 앱 설명란에 잘리지 않도록 핵심만 압축한 간략 설명 HTML을 생성합니다."""
+    clean_archive = (archive_url or "").strip()
+    if briefing is None:
+        parts = ["<p>오늘의 글로벌 모닝 브리핑 오디오 에피소드입니다.</p>"]
+        if clean_archive:
+            esc_url = html.escape(clean_archive, quote=True)
+            parts.append(
+                f"<p>📖 기사별 상세 요약 및 원문 링크<br/><a href=\"{esc_url}\">{html.escape(clean_archive)}</a></p>"
+            )
+        return "\n".join(parts)
+
+    parts = [f"<p>{html.escape(briefing.morning_intro_kr)}</p>"]
+
+    headline_lines: list[str] = []
+    seen_sources: list[str] = []
+    for idx, art in enumerate(briefing.articles, start=1):
+        cat = html.escape(art.category_kr)
+        title_kr = html.escape(art.title_kr)
+        source = html.escape(art.source)
+        headline_lines.append(f"{idx}. [{cat}] {title_kr} ({source})")
+        src_clean = (art.source or "").strip()
+        if src_clean and src_clean not in seen_sources:
+            seen_sources.append(src_clean)
+
+    if headline_lines:
+        parts.append(
+            f"<p>📰 <strong>오늘의 주요 뉴스 ({len(briefing.articles)}건)</strong><br/>"
+            + "<br/>".join(headline_lines)
+            + "</p>"
+        )
+
+    if clean_archive:
+        esc_url = html.escape(clean_archive, quote=True)
+        parts.append(
+            f"<p>📖 기사별 상세 요약 및 원문 링크<br/><a href=\"{esc_url}\">{html.escape(clean_archive)}</a></p>"
+        )
+
+    if seen_sources:
+        parts.append(f"<p>🔗 주요 출처: {html.escape(' · '.join(seen_sources))}</p>")
+
     return "\n".join(parts)
 
 
@@ -130,7 +178,7 @@ def _render_rss_xml(
         duration = xml_escape(_format_itunes_duration(ep.get("duration_seconds", 1)))
         size_bytes = int(ep.get("file_size_bytes", 0))
         summary_plain = xml_escape(ep.get("summary_plain") or ep["title"])
-        desc_html = ep.get("description_html") or f"<p>{title}</p>"
+        desc_html = ep.get("rss_description_html") or ep.get("description_html") or f"<p>{title}</p>"
         link_url = (ep.get("link_url") or "").strip()
         link_line = f"      <link>{xml_escape(link_url)}</link>\n" if link_url else ""
 
@@ -318,8 +366,7 @@ def _render_index_html(
       <h1>{esc(podcast_title)}</h1>
       <p class="hero-desc">{esc(podcast_description)}</p>
       <div class="feed-bar">
-        <span>매일 오전 07:00 KST 발행</span>
-        <span>AntennaPod 통합 구독 RSS (뉴스 + Deep Dive): <a href="{esc(feed_url, quote=True)}">{esc(feed_url)}</a></span>
+        <span>통합 팟캐스트 RSS (뉴스 + Deep Dive): <a href="{esc(feed_url, quote=True)}">{esc(feed_url)}</a></span>
       </div>
     </section>
 
@@ -384,6 +431,23 @@ def publish_podcast_episode(
         except (OSError, json.JSONDecodeError):
             episodes = []
 
+    clean_base = base_url.rstrip("/")
+    archive_url = f"{clean_base}/" if clean_base else ""
+    structured_stories = (
+        [
+            {
+                "category_kr": art.category_kr,
+                "source": art.source,
+                "title_kr": art.title_kr,
+                "title_en": art.title_en,
+                "summary": " ".join(art.summary_bullets),
+                "url": art.url,
+            }
+            for art in briefing.articles
+        ]
+        if briefing is not None
+        else []
+    )
     new_entry: dict[str, Any] = {
         "guid": guid,
         "date_slug": date_slug,
@@ -394,10 +458,15 @@ def publish_podcast_episode(
         "file_size_bytes": target_mp3.stat().st_size,
         "duration_seconds": int(duration_seconds),
         "summary_plain": build_episode_summary_plain(briefing, episode_title),
+        "rss_description_html": build_episode_rss_description_html(
+            briefing,
+            archive_url=archive_url,
+        ),
         "description_html": build_episode_show_notes_html(
             briefing,
             usage_footer_html=usage_footer_html,
         ),
+        **({"stories": structured_stories} if structured_stories else {}),
     }
 
     # 같은 날짜 에피소드가 이미 있으면 교체하고 이전 MP3 파일도 정리 (CDN/안테나팟 캐시 충돌 방지)

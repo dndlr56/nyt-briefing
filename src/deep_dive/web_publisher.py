@@ -286,6 +286,78 @@ def render_study_note_body_html(
 """.strip()
 
 
+def render_deep_dive_rss_description_html(
+    note: DeepDiveStudyNote,
+    docs: list[FetchedDocument],
+    theme: ThemeSlot,
+    decision: CurationDecision,
+    *,
+    article_url: str | None = None,
+    archive_url: str | None = None,
+) -> str:
+    """YouTube Podcasts·RSS 앱 설명란에 잘리지 않도록 핵심만 압축한 간략 설명 HTML을 생성합니다."""
+    esc = html.escape
+    blocks: list[str] = [
+        f"<p><strong>[{esc(theme.label_kr)} · {esc(decision.sub_subject_kr)}] {esc(note.subtitle_kr)}</strong></p>"
+    ]
+
+    tldr_lines = [f"• {esc(b)}" for b in note.tldr_bullets[:3] if b and b.strip()]
+    if tldr_lines:
+        blocks.append(
+            "<p>📌 <strong>핵심 요약</strong><br/>" + "<br/>".join(tldr_lines) + "</p>"
+        )
+
+    chapter_lines: list[str] = []
+    for ch in note.chapters[:6]:
+        focus = (ch.focus_kr or "").strip()
+        if len(focus) > 45:
+            focus = focus[:42].rstrip() + "..."
+        line = f"Ch.{ch.chapter_number} {esc(ch.title_kr)}"
+        if focus:
+            line += f" — {esc(focus)}"
+        chapter_lines.append(line)
+    if chapter_lines:
+        blocks.append(
+            "<p>🧭 <strong>에피소드 구성</strong><br/>" + "<br/>".join(chapter_lines) + "</p>"
+        )
+
+    link_lines: list[str] = []
+    if article_url:
+        link_lines.append(
+            f"연구 노트 전문: <a href='{esc(article_url, quote=True)}'>{esc(article_url)}</a>"
+        )
+    if archive_url:
+        link_lines.append(
+            f"전체 아카이브: <a href='{esc(archive_url, quote=True)}'>{esc(archive_url)}</a>"
+        )
+    if link_lines:
+        blocks.append(
+            "<p>📖 <strong>전체 연구 노트 &amp; 전문 대본</strong><br/>"
+            + "<br/>".join(link_lines)
+            + "</p>"
+        )
+
+    source_lines: list[str] = []
+    for d in docs[:3]:
+        venue = d.candidate.source_name
+        if d.candidate.published:
+            venue += f", {d.candidate.published}"
+        src_url = (d.candidate.url or "").strip()
+        if src_url:
+            source_lines.append(
+                f"• {esc(d.candidate.title)} ({esc(venue)}) — "
+                f"<a href='{esc(src_url, quote=True)}'>{esc(src_url)}</a>"
+            )
+        else:
+            source_lines.append(f"• {esc(d.candidate.title)} ({esc(venue)})")
+    if source_lines:
+        blocks.append(
+            "<p>📚 <strong>참고 원문</strong><br/>" + "<br/>".join(source_lines) + "</p>"
+        )
+
+    return "\n".join(blocks)
+
+
 def _format_dialogue_cast_line(script: DeepDiveScript) -> str:
     speakers_str = ", ".join(
         f"{sp.name_kr}({sp.role_title_kr})" for sp in script.cast.speakers
@@ -1056,7 +1128,7 @@ def _render_rss_xml(
         duration = xml_escape(_format_itunes_duration(ep.get("duration_seconds", 1)))
         size_bytes = int(ep.get("file_size_bytes", 0))
         summary_plain = xml_escape(ep.get("summary_plain") or ep["title"])
-        desc_html = ep.get("description_html") or f"<p>{title}</p>"
+        desc_html = ep.get("rss_description_html") or ep.get("description_html") or f"<p>{title}</p>"
 
         items_xml.append(
             "    <item>\n"
@@ -1377,7 +1449,6 @@ def _render_archive_index_html(episodes: list[dict[str, Any]], base_url: str) ->
       <h1>{esc(DEFAULT_DEEP_PODCAST_TITLE)}</h1>
       <p class="hero-desc">{esc(DEFAULT_DEEP_PODCAST_DESCRIPTION)}</p>
       <div class="feed-bar">
-        <span>매일 오전 07:30 KST 발행</span>
         <span>통합 RSS: <a href="{esc(unified_feed_url, quote=True)}">{esc(unified_feed_url)}</a></span>
       </div>
     </section>
@@ -1505,6 +1576,14 @@ def publish_deep_dive(
         usage_footer_html=usage_footer_html,
         plain_url_links=True,
     )
+    rss_description_html = render_deep_dive_rss_description_html(
+        note=note,
+        docs=docs,
+        theme=theme,
+        decision=decision,
+        article_url=article_url,
+        archive_url=archive_url,
+    )
 
     article_html = _render_article_page_html(
         episode_title=episode_title,
@@ -1557,6 +1636,7 @@ def publish_deep_dive(
         "source_urls": [d.candidate.url for d in docs],
         "wos_editions": merged_wos_editions,
         "summary_plain": f"{note.subtitle_kr} — " + " / ".join(note.tldr_bullets[:2]),
+        "rss_description_html": rss_description_html,
         "description_html": rss_body_html,
     }
 

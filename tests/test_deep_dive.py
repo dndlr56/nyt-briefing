@@ -2934,6 +2934,145 @@ class DeepDivePipelineTests(unittest.TestCase):
             )
             self.assertEqual(len(screened_fb), 20)
 
+    def test_youtube_friendly_rss_descriptions_and_no_publish_time(self) -> None:
+        import json
+        import xml.etree.ElementTree as ET
+
+        from bs4 import BeautifulSoup
+        from curator import CuratedArticle, DailyBriefing
+        from deep_dive.models import CurationDecision, CuratedPick, FetchedDocument, SourceCandidate
+        from deep_dive.themes import resolve_theme_slot
+        from deep_dive.web_publisher import publish_deep_dive
+        from podcast_feed import publish_podcast_episode, rebuild_unified_root_feed
+
+        briefing = DailyBriefing(
+            morning_intro_kr="오늘 아침 글로벌 시장은 반도체 공급망과 통화정책 전환에 주목했습니다.",
+            articles=[
+                CuratedArticle(
+                    category_kr="테크·AI",
+                    source=["The Guardian", "BBC", "CNBC", "NPR"][i % 4],
+                    title_kr=f"글로벌 핵심 뉴스 헤드라인 {i}",
+                    title_en=f"Global Headline {i}",
+                    summary_bullets=[
+                        f"상세 요약 문장 A-{i}는 웹 아카이브에서만 길게 제공됩니다.",
+                        f"상세 요약 문장 B-{i}는 구체적 수치 99.{i}%를 포함합니다.",
+                    ],
+                    url=f"https://example.com/news/{i}",
+                )
+                for i in range(1, 11)
+            ],
+        )
+
+        theme = resolve_theme_slot("science_mind")
+        note = _sample_note()
+        decision = CurationDecision(
+            mode="single_deep_dive",
+            unifying_angle_kr="능동 인출의 기억 공고화 메커니즘",
+            sub_subject_kr="학습·메타인지",
+            picks=[CuratedPick(candidate_index=1, why_selected_kr="대표 메타분석 리뷰")],
+        )
+        doc = FetchedDocument(
+            candidate=SourceCandidate(
+                title="Retrieval Practice Review",
+                url="https://pmc.ncbi.nlm.nih.gov/articles/PMC999999/",
+                source_name="Trends in Cognitive Sciences",
+                theme_id="science_mind",
+                published="2026-11",
+            ),
+            full_text="Full text body " * 200,
+            text_source="pmc_xml",
+        )
+        usage_footer = "<hr/><p><small><strong>📊 이번 회차 생성 리포트</strong><br/>• Gemini API 비용 $0.01</small></p>"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pages_dir = Path(tmp)
+            dummy_mp3 = pages_dir / "sample.mp3"
+            dummy_mp3.write_bytes(b"ID3" + b"\x00" * 128)
+            base_url = "https://dndlr56.github.io/nyt-briefing"
+
+            # 1) 모닝 브리핑 발행
+            publish_podcast_episode(
+                pages_dir=pages_dir,
+                base_url=base_url,
+                mp3_path=dummy_mp3,
+                episode_title="[모닝 브리핑] 테스트 에피소드 | 2026.12.14",
+                duration_seconds=900,
+                date_slug="20261214",
+                briefing=briefing,
+                usage_footer_html=usage_footer,
+            )
+            root_index_html = (pages_dir / "index.html").read_text(encoding="utf-8")
+            for forbidden in ("07:00", "아침 7시", "매일 오전"):
+                self.assertNotIn(forbidden, root_index_html)
+            # 웹 아카이브에는 상세 요약이 유지됨
+            self.assertIn("상세 요약 문장 A-1는 웹 아카이브에서만 길게 제공됩니다.", root_index_html)
+
+            # 2) Deep Dive 발행 + 통합 피드 재빌드
+            deep_dir = pages_dir / "deep"
+            pub = publish_deep_dive(
+                deep_dir=deep_dir,
+                base_url=f"{base_url}/deep",
+                date_slug="2026-12-14",
+                theme=theme,
+                decision=decision,
+                note=note,
+                docs=[doc],
+                mp3_path=dummy_mp3,
+                duration_seconds=1800,
+                usage_footer_html=usage_footer,
+            )
+            deep_index_html = (deep_dir / "index.html").read_text(encoding="utf-8")
+            for forbidden in ("07:30", "매일 오전"):
+                self.assertNotIn(forbidden, deep_index_html)
+            # 웹 리더 개별 포스트에는 전체 연구 노트 유지
+            article_html = pub.article_path.read_text(encoding="utf-8")
+            self.assertIn("단순 반복 읽기의 한계와 유창성 착각", article_html)
+
+            # deep/feed.xml 검증
+            deep_root = ET.fromstring(pub.feed_path.read_text(encoding="utf-8"))
+            deep_desc_html = (deep_root.find(".//channel/item/description").text or "")
+            deep_desc_plain = BeautifulSoup(deep_desc_html, "html.parser").get_text("\n", strip=True)
+            self.assertLess(len(deep_desc_plain), 2500)
+            self.assertIn("핵심 요약", deep_desc_plain)
+            self.assertIn("에피소드 구성", deep_desc_plain)
+            self.assertIn(pub.article_url, deep_desc_plain)
+            self.assertIn(f"{base_url}/deep/", deep_desc_plain)
+            self.assertIn("https://pmc.ncbi.nlm.nih.gov/articles/PMC999999/", deep_desc_plain)
+            self.assertNotIn("단순 반복 읽기의 한계와 유창성 착각", deep_desc_plain)
+            self.assertNotIn("이번 회차 생성 리포트", deep_desc_plain)
+            self.assertNotIn("Google Drive", deep_desc_plain)
+
+            # 통합 root feed.xml 검증 (Deep Dive + Morning 모두 간략 설명 사용 + 구형 metadata 폴백 확인)
+            unified_path = rebuild_unified_root_feed(pages_dir=pages_dir, base_url=base_url)
+            unified_xml = unified_path.read_text(encoding="utf-8")
+            for forbidden in ("07:00", "07:30", "아침 7시"):
+                self.assertNotIn(forbidden, unified_xml)
+
+            unified_root = ET.fromstring(unified_xml)
+            items = unified_root.findall(".//channel/item")
+            self.assertEqual(len(items), 2)
+            morning_descs = [
+                (it.findtext("description") or "")
+                for it in items
+                if "모닝 브리핑" in (it.findtext("title") or "")
+            ]
+            self.assertEqual(len(morning_descs), 1)
+            morning_plain = BeautifulSoup(morning_descs[0], "html.parser").get_text("\n", strip=True)
+            self.assertLess(len(morning_plain), 2500)
+            self.assertIn("오늘의 주요 뉴스 (10건)", morning_plain)
+            self.assertIn("글로벌 핵심 뉴스 헤드라인 1", morning_plain)
+            self.assertIn(f"{base_url}/", morning_plain)
+            self.assertNotIn("상세 요약 문장 A-1", morning_plain)
+            self.assertNotIn("이번 회차 생성 리포트", morning_plain)
+
+            # 구형 metadata(rss_description_html 없음) 폴백 동작 확인
+            news_meta_path = pages_dir / "episodes" / "metadata.json"
+            news_meta = json.loads(news_meta_path.read_text(encoding="utf-8"))
+            news_meta[0].pop("rss_description_html", None)
+            news_meta_path.write_text(json.dumps(news_meta, ensure_ascii=False), encoding="utf-8")
+            fallback_xml = rebuild_unified_root_feed(pages_dir=pages_dir, base_url=base_url).read_text(encoding="utf-8")
+            self.assertIn("상세 요약 문장 A-1", fallback_xml)
+
 
 if __name__ == "__main__":
     unittest.main()

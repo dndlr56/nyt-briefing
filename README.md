@@ -2,10 +2,10 @@
 
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-Automated-2088FF?logo=github-actions&logoColor=white)
-![Gemini API](https://img.shields.io/badge/Gemini-Decision%201%20%2B%204--Hydrogen-8E75B2?logo=google-gemini&logoColor=white)
+![Gemini API](https://img.shields.io/badge/Gemini-4--Hydrogen%20%2B%20Decision%201%20%2B%20Embedding%202-8E75B2?logo=google-gemini&logoColor=white)
 ![Podcast RSS](https://img.shields.io/badge/Podcast-RSS%202.0-F26522?logo=rss&logoColor=white)
 
-매일 두 차례, **글로벌 모닝 뉴스 브리핑(06:33 KST)**과 **학술·심층 지식 브리핑(18:17 KST)**을 자동 생성해 **GitHub Pages 웹 리더**와 **AntennaPod 팟캐스트 RSS**로 발행하고, 선택적으로 **Google Drive(Markdown/Obsidian 호환 아카이브)**와 **Telegram**까지 연동하는 개인 자동화 파이프라인입니다.
+글로벌 모닝 뉴스 브리핑과 학술·심층 지식 브리핑(Deep Dive)을 자동 생성해 **GitHub Pages 웹 리더**와 **YouTube Podcasts · AntennaPod RSS**로 발행하고, 선택적으로 **Google Drive(Markdown/Obsidian 호환 아카이브)**와 **Telegram**까지 연동하는 개인 자동화 파이프라인입니다.
 
 > 이 저장소(`nyt-briefing`)는 단일 외신 요약 스크립트로 출발해, 현재는 4개 글로벌 매체 라운드업과 WoS 학술 저널·정책 보고서·장문 에세이 심층 해부를 아우르는 **이중 오디오·리서치 브리핑 시스템**으로 확장되었습니다.
 
@@ -15,9 +15,10 @@
 
 | 채널 | 주소 | 설명 |
 | :--- | :--- | :--- |
-| **통합 팟캐스트 RSS** | `https://dndlr56.github.io/nyt-briefing/feed.xml` | 글로벌 모닝 브리핑 + Deep Dive 통합 피드 (AntennaPod 등록용) |
+| **모닝 뉴스 웹 아카이브** | `https://dndlr56.github.io/nyt-briefing/` | 글로벌 모닝 브리핑 오디오 재생, 배속 조절, 기사별 상세 요약 및 원문 링크 아카이브 |
+| **통합 팟캐스트 RSS** | `https://dndlr56.github.io/nyt-briefing/feed.xml` | 글로벌 모닝 브리핑 + Deep Dive 통합 피드 (YouTube Podcasts · AntennaPod 등록용) |
 | **Deep Dive 전용 RSS** | `https://dndlr56.github.io/nyt-briefing/deep/feed.xml` | 학술 논문·정책 보고서·장문 에세이 심층 브리핑 단독 피드 |
-| **Deep Dive 웹 리더** | `https://dndlr56.github.io/nyt-briefing/deep/` | 5대 핵심 분야 탭별 정독용 요약 노트, 라이트/다크 모드 및 내장 오디오 아카이브 |
+| **Deep Dive 웹 리더** | `https://dndlr56.github.io/nyt-briefing/deep/` | 5대 핵심 분야 탭별 정독용 연구 노트, 전문 대본 검색, 라이트/다크 모드 및 내장 오디오 아카이브 |
 
 ---
 
@@ -25,15 +26,15 @@
 
 ```mermaid
 flowchart LR
-    subgraph Morning["1. 글로벌 모닝 브리핑 (매일 06:33 KST)"]
+    subgraph Morning["1. 글로벌 모닝 브리핑"]
         M1["4개 매체 수집 (Guardian API · BBC · CNBC · NPR)"] --> M2["교차 매체·최근 3회차 URL 중복 제거"]
-        M2 --> M3["1차 선별: gemini-decision-1 2-Pass (10~12건)"]
+        M2 --> M3["1차 선별: Decision 1 + Embedding 2 하이브리드 (10~12건)"]
         M3 --> M4["2차 대본·쇼노트: gemini-4-hydrogen (15~18분)"]
         M4 --> M5["1인 TTS: gemini-3.8-flash-lite-tts (10종 여성 보이스 순환)"]
     end
 
-    subgraph Deep["2. Deep Dive Knowledge Briefing (매일 18:17 KST)"]
-        D1["학술 DB · RSS 수집 + 오프라인 WoS Core 인덱스"] --> D2["사전 선별: gemini-decision-1 (최대 120건 -> Top 20)"]
+    subgraph Deep["2. Deep Dive Knowledge Briefing"]
+        D1["학술 DB · RSS 수집 + 오프라인 WoS Core 인덱스"] --> D2["사전 선별: Embedding 2 이력 대조 + Decision 1 (Top 20)"]
         D2 --> D3["문헌·백업 선별: gemini-4-hydrogen (thinking=low)"]
         D3 --> D4["전문 추출 + gemini-decision-1 본문 품질 게이트"]
         D4 --> D5["Stage 1 연구 노트: gemini-4-hydrogen (thinking=medium)"]
@@ -48,7 +49,7 @@ flowchart LR
     Pool -.-> D5
     Pool -.-> D6
 
-    M5 --> Pub["GitHub Pages (feed.xml · deep/feed.xml · deep/ 웹 리더)"]
+    M5 --> Pub["GitHub Pages (index.html · feed.xml · deep/ 웹 리더 · deep/feed.xml)"]
     D7 --> Pub
     M5 -. "선택" .-> TG["Telegram 알림 · 오디오"]
     D7 -. "선택" .-> Drive["Google Drive (Markdown/Obsidian · PDF · Master_Index)"]
@@ -59,20 +60,21 @@ flowchart LR
 
 ## 1. 🌅 글로벌 모닝 브리핑 (`src/main.py`)
 
-매일 오전 **06:33 KST** (`cron: '33 21 * * *'`, [`.github/workflows/daily_briefing.yml`](.github/workflows/daily_briefing.yml)) 자동 실행
+기본 스케줄: 매일 오전 **06:33 KST** (`cron: '33 21 * * *'`, [`.github/workflows/daily_briefing.yml`](.github/workflows/daily_briefing.yml)에서 자유롭게 변경 가능)
 
 - **4개 매체 균형 수집 & 전문 확보** ([`src/guardian_fetcher.py`](src/guardian_fetcher.py), [`src/rss_news_fetcher.py`](src/rss_news_fetcher.py)): **The Guardian**(Open Platform API) + **BBC · CNBC · NPR**(공식 RSS + 본문 전문 추출)에서 최근 24시간 후보를 수집하고(후보 18건 미만 시 36시간으로 자동 확장), 교차 매체 동일 속보 및 최근 3회차 기출 URL 중복을 제거합니다.
 - **Decision 1 기반 2-Pass 선별** ([`src/curator.py`](src/curator.py)):
   - **Pass 1**: `gemini-decision-1`으로 각 후보의 노이즈 여부(지엽적 내부 정쟁·연예·스포츠 제외), 중요도(`0~4`), 6개 카테고리(`테크·AI`, `경제·투자`, `글로벌 기업`, `인프라·에너지`, `건강·과학`, `글로벌 시사`)를 평가합니다.
   - **Pass 2**: `gemini-embedding-2` 일회성 유사도(`≥0.70`)로 표현·카테고리가 다른 동일 속보 의심 쌍을 추려내고, 최근 3회차 기출 기사 목록과 함께 `gemini-decision-1`으로 **당일 중복 및 진전 없는 단순 재탕**만 정밀 제거한 뒤 매체 균형에 맞춰 **10~12건**을 최종 확정합니다. (Decisions API 오류 시 `gemini-4-hydrogen` / `gemini-3.5-flash-lite`(`thinking=medium`)로 자동 폴백)
-- **1인 앵커 해설 대본 & 쇼노트** ([`src/script_writer.py`](src/script_writer.py)): `gemini-4-hydrogen`이 15~18분 분량(공백 포함 약 6,500~7,600자)의 구어체 해설 대본과 AntennaPod 설명란용 핵심 요약 쇼노트를 한 번에 생성합니다.
+- **1인 앵커 해설 대본 & 쇼노트** ([`src/script_writer.py`](src/script_writer.py)): `gemini-4-hydrogen`이 15~18분 분량(공백 포함 약 6,500~7,600자)의 구어체 해설 대본과 기사별 핵심 요약 쇼노트를 한 번에 생성합니다.
+- **웹 아카이브 & YouTube 친화 RSS 분리** ([`src/podcast_feed.py`](src/podcast_feed.py)): 루트 웹 아카이브(`index.html`)에는 기사별 상세 요약·원문 링크 전문을 수록하고, RSS `<description>`(`feed.xml`)에는 YouTube Podcasts 설명란에서 잘리지 않도록 인트로·헤드라인 목록·웹 아카이브 링크만 간결하게 제공합니다.
 - **TTS 합성 & 자동 폴백** ([`src/audio_generator.py`](src/audio_generator.py)): 기본 `gemini_tts`(`gemini-3.8-flash-lite-tts`, 10종의 공식 여성 보이스 매일 자동 순환 `auto_rotate`)를 사용하며, 필요 시 `google_cloud_tts`(Chirp3-HD/Neural2) 또는 `edge_tts`(`ko-KR-HyunsuMultilingualNeural`)로 전환·폴백합니다.
 
 ---
 
 ## 2. 📘 Deep Dive Knowledge Briefing (`src/deep_dive/main.py`)
 
-매일 오후 **18:17 KST** (`cron: '17 9 * * *'`, [`.github/workflows/deep_dive_briefing.yml`](.github/workflows/deep_dive_briefing.yml)) 자동 실행 *(Gemini 무료 RPD 리셋 직후 & 미 서부 심야 오프피크 시간대)*
+기본 스케줄: 매일 오후 **18:17 KST** (`cron: '17 9 * * *'`, [`.github/workflows/deep_dive_briefing.yml`](.github/workflows/deep_dive_briefing.yml)에서 자유롭게 변경 가능)
 
 ### 요일별 테마 로테이션 ([`src/deep_dive/themes.py`](src/deep_dive/themes.py))
 
@@ -96,7 +98,7 @@ flowchart LR
 | **5. Stage 1 연구 노트** | `gemini-4-hydrogen` | `medium` | 원문 충실 구조화 요약 노트, 5대 핵심 탭 분류, 담백한 2인(기본) 대화 캐스팅 설계 ([`writer.py`](src/deep_dive/writer.py)) |
 | **6. Stage 2 대본 & TTS** | `gemini-4-hydrogen` + `gemini-3.8-flash-tts` | `low` | 컨텍스트 캐싱 최적화 묶음 대본(25~45분 자동 조절, 최대 60분) 및 2인 네이티브 멀티스피커 합성 ([`writer.py`](src/deep_dive/writer.py), [`audio_generator.py`](src/audio_generator.py)) |
 
-- **웹 리더 & RSS 발행** ([`src/deep_dive/web_publisher.py`](src/deep_dive/web_publisher.py), [`src/podcast_feed.py`](src/podcast_feed.py)): 에디토리얼 스타일의 반응형 웹 리더(`deep/index.html`, 라이트/다크 모드, 최대 60개 에피소드 보관)와 Deep Dive 전용 RSS(`deep/feed.xml`)를 생성하고, 루트 통합 피드(`feed.xml`)를 자동 재구성합니다.
+- **웹 리더 & YouTube 친화 RSS 분리** ([`src/deep_dive/web_publisher.py`](src/deep_dive/web_publisher.py), [`src/podcast_feed.py`](src/podcast_feed.py)): 에디토리얼 스타일의 반응형 웹 리더(`deep/index.html`, 개별 포스트 `deep/posts/*.html`, 라이트/다크 모드, 최대 60개 에피소드 보관)에는 전체 연구 노트와 전문 대화 대본을 수록하고, RSS `<description>`(`deep/feed.xml`·루트 `feed.xml`)에는 YouTube Podcasts 설명란에 맞춘 핵심 요약·챕터 구성·웹 리더 및 원문 링크만 간결히 담아 설명 잘림과 내부 비용 로그 노출을 방지합니다.
 - **Google Drive 아카이빙 *(선택)*** ([`src/deep_dive/drive_archiver.py`](src/deep_dive/drive_archiver.py)): `Deep-Dive-Briefing/<5대 핵심 분야>/[YYYY-MM-DD] <제목>/` 폴더에 **Markdown(Obsidian 호환) 요약 노트**, 대화 대본(`.md`), 원문 PDF·`full_text.txt`를 저장하고 `Master_Index` Google Sheet를 자동 업데이트합니다.
 
 > 자세한 소스 매트릭스 및 Google Drive OAuth 설정 방법은 [`docs/DEEP_DIVE_SETUP.md`](docs/DEEP_DIVE_SETUP.md)를 참고하세요.
@@ -111,6 +113,10 @@ flowchart LR
   - 모닝·Deep Dive 양쪽 파이프라인에 공통 적용되며, `api_tier=auto` 기본값으로 `GEMINI_FREE_API_KEY`를 먼저 호출하다가 일일 할당량(RPD) 소진 시 실행 중간에 즉시 `GEMINI_API_KEY`(유료)로 무중단 전환합니다.
   - `text` · `decision` · `embedding` · `tts` 모델 그룹의 할당량을 **독립적으로 추적**해 한 그룹이 소진되어도 다른 그룹의 무료 티어를 계속 활용합니다.
   - 1.5초 이내에 떨어지는 **Fast-fail 503**이 연속 발생하면 180초 쿨다운을 걸어 무료 RPD가 무의미하게 소모되는 현상을 방지하고, [`src/usage_tracker.py`](src/usage_tracker.py)로 티어별 토큰·예상 비용을 분리 기록합니다.
+- **`gemini-embedding-2` 기반 의미 중복·주제 편중 방지** ([`src/deep_dive/embedding_store.py`](src/deep_dive/embedding_store.py), [`src/curator.py`](src/curator.py)):
+  - **모닝 브리핑**: 당일 Pass 1 상위 28건의 일회성 임베딩 유사도(`≥0.70`)와 최근 3회차 기사 이력을 `gemini-decision-1` Pass 2에 함께 투입해, 표현이 다른 동일 속보와 진전 없는 단순 재탕을 걸러냅니다.
+  - **Deep Dive**: `deep/episodes/history_embeddings.json`(768차원, 최대 365편)에 과거 에피소드 임베딩을 영속 보관(첫 실행 시 기존 `metadata.json` 자동 백필)하여, URL·DOI·제목 일치 및 코사인 유사도 `≥0.92` 미러 문헌을 차단하고 `0.76~0.92` 구간은 경과일 감쇠 감점과 `[기출 유사]` 주석으로 주제 편중을 완화합니다.
+  - 모든 임베딩 단계는 API 오류 시 기존 URL·휴리스틱 경로로 자동 폴백(fail-open)합니다.
 - **Stage 1 Structured Output 붕괴 감지 & 재시도** ([`src/deep_dive/writer.py`](src/deep_dive/writer.py)):
   - `find_study_note_corruption_issues()`가 더미 토큰(`"a"`, `"b"` 등), 비정상 단문, 요약 표 라벨 폭주를 감지하면 추론 강도를 한 단계 낮춰 자동 재시도합니다.
 - **Gemini TTS 잘림 감지 & 자가 복구** ([`src/audio_generator.py`](src/audio_generator.py)):
@@ -232,16 +238,16 @@ python -m unittest tests/test_deep_dive.py
 ```text
 nyt-briefing/
 ├── .github/workflows/
-│   ├── daily_briefing.yml          # 모닝 브리핑 자동화 (06:33 KST)
-│   └── deep_dive_briefing.yml      # Deep Dive 자동화 (18:17 KST)
+│   ├── daily_briefing.yml          # 모닝 브리핑 GitHub Actions 워크플로우
+│   └── deep_dive_briefing.yml      # Deep Dive GitHub Actions 워크플로우
 ├── src/
 │   ├── main.py                     # 모닝 브리핑 CLI 엔트리포인트
 │   ├── guardian_fetcher.py         # The Guardian API 수집 & 본문 추출
 │   ├── rss_news_fetcher.py         # BBC · CNBC · NPR RSS 수집 & 본문 추출
-│   ├── curator.py                  # Decision 1 기반 기사 선별 & 요약
+│   ├── curator.py                  # Decision 1 + Embedding 2 하이브리드 기사 선별 & 요약
 │   ├── script_writer.py            # 1인 앵커 해설 대본 & 쇼노트 생성
 │   ├── audio_generator.py          # 1인·2인 TTS 합성, 잘림 감지 복구 & 폴백
-│   ├── podcast_feed.py             # RSS 2.0 생성 & 루트 통합 피드 재구성
+│   ├── podcast_feed.py             # RSS 2.0(YouTube/AntennaPod) · 모닝 웹 아카이브 · 통합 피드
 │   ├── telegram_sender.py          # 텔레그램 텍스트/오디오 발송
 │   ├── usage_tracker.py            # 무료/유료 티어별 토큰·비용 집계
 │   └── deep_dive/
@@ -249,7 +255,7 @@ nyt-briefing/
 │       ├── themes.py               # 요일별 테마 & 학술/정책 소스 매트릭스
 │       ├── sources.py              # 다중 학술 DB/RSS 수집 & 전문 추출
 │       ├── wos_index.py            # 오프라인 WoS Core 저널 검증기
-│       ├── curator.py              # Decision 1 사전 선별·품질 게이트 & 큐레이션
+│       ├── curator.py              # Decision 1 + Embedding 2 사전 선별·품질 게이트 & 큐레이션
 │       ├── embedding_store.py      # gemini-embedding-2 장기 이력 저장·백필·미러/피로도 평가
 │       ├── writer.py               # Stage 1 연구 노트(품질 가드) & Stage 2 대화 대본
 │       ├── gemini_pool.py          # 무료->유료 Failover & 503 쿨다운 클라이언트 풀
