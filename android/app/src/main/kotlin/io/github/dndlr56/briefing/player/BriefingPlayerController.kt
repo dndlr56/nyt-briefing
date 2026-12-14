@@ -185,6 +185,22 @@ class BriefingPlayerController(
     }
   }
 
+  fun stopAndClear() {
+    persistCurrentPositionNow(force = true)
+    pollingJob?.cancel()
+    pollingJob = null
+    knownEpisodeDurationSec = 0
+    lastPersistedSec = -1
+    _snapshot.value = PlaybackSnapshot(speed = _snapshot.value.speed)
+    scope.launch {
+      mediaController?.let { controller ->
+        controller.pause()
+        controller.stop()
+        controller.clearMediaItems()
+      }
+    }
+  }
+
   private fun resolvePlayableUri(episode: Episode): Uri? {
     if (episode.localMp3Path.isNotBlank()) {
       val localFile = File(episode.localMp3Path)
@@ -203,6 +219,18 @@ class BriefingPlayerController(
 
   private fun syncSnapshotFromController() {
     val controller = mediaController ?: return
+    if (controller.mediaItemCount == 0 && controller.currentMediaItem == null) {
+      _snapshot.update {
+        it.copy(
+            activeGuid = null,
+            isPlaying = false,
+            isBuffering = false,
+            positionSec = 0,
+            durationSec = 0
+        )
+      }
+      return
+    }
     val guid = controller.currentMediaItem?.mediaId ?: _snapshot.value.activeGuid
     val posSec = (controller.currentPosition / 1000L).toInt().coerceAtLeast(0)
     val durSec = resolveDurationSec()

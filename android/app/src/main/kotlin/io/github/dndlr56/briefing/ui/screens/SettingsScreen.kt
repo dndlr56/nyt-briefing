@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -56,6 +59,11 @@ fun SettingsScreen(
     onToggleNotifications: (Boolean) -> Unit,
     onChangeNotificationInterval: (NotificationInterval) -> Unit,
     onClearOfflineDownloads: () -> Unit,
+    appVersionName: String = "1.0.0",
+    availableUpdateTag: String? = null,
+    isCheckingUpdate: Boolean = false,
+    onCheckForUpdates: () -> Unit = {},
+    onReopenOnboarding: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
   val colors = BriefingThemeTokens.colors
@@ -270,6 +278,46 @@ fun SettingsScreen(
               enabled = downloadedCount > 0 || downloadedBytes > 0L
           ) {
             Text("모두 삭제")
+          }
+        }
+      }
+    }
+
+    item(key = "app_info_and_update") {
+      val versionSubtitle =
+          if (!availableUpdateTag.isNullOrBlank()) {
+            "현재 버전 Briefing v$appVersionName · 새 버전 $availableUpdateTag 사용 가능"
+          } else {
+            "현재 버전 Briefing v$appVersionName"
+          }
+      SettingsCard(
+          title = "앱 정보 및 업데이트",
+          subtitle = versionSubtitle
+      ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+          Button(
+              onClick = onCheckForUpdates,
+              enabled = !isCheckingUpdate,
+              modifier = Modifier.weight(1f)
+          ) {
+            if (isCheckingUpdate) {
+              CircularProgressIndicator(
+                  modifier = Modifier.size(16.dp),
+                  strokeWidth = 2.dp,
+                  color = MaterialTheme.colorScheme.onPrimary
+              )
+              Spacer(modifier = Modifier.width(8.dp))
+              Text("확인 중...")
+            } else {
+              Text(if (!availableUpdateTag.isNullOrBlank()) "업데이트 보기" else "업데이트 확인")
+            }
+          }
+          OutlinedButton(onClick = onReopenOnboarding) {
+            Text("사용 안내 보기")
           }
         }
       }

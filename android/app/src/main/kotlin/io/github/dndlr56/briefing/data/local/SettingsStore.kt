@@ -20,7 +20,9 @@ data class AppSettings(
     val notificationInterval: NotificationInterval = NotificationInterval.EVERY_12H,
     val playbackSpeed: Float = 1.0f,
     val lastNotifiedMorningGuid: String = "",
-    val lastNotifiedDeepGuid: String = ""
+    val lastNotifiedDeepGuid: String = "",
+    val hasSeenOnboarding: Boolean = false,
+    val dismissedUpdateTag: String = ""
 )
 
 class SettingsStore(context: Context) {
@@ -51,6 +53,8 @@ class SettingsStore(context: Context) {
     val playbackSpeed = prefs.getFloat(KEY_PLAYBACK_SPEED, 1.0f).coerceIn(0.8f, 2.0f)
     val lastMorning = prefs.getString(KEY_LAST_MORNING_GUID, "").orEmpty()
     val lastDeep = prefs.getString(KEY_LAST_DEEP_GUID, "").orEmpty()
+    val hasSeenOnboarding = prefs.getBoolean(KEY_HAS_SEEN_ONBOARDING, false)
+    val dismissedUpdateTag = prefs.getString(KEY_DISMISSED_UPDATE_TAG, "").orEmpty()
     return AppSettings(
         baseUrl = baseUrl,
         themeMode = themeMode,
@@ -60,7 +64,9 @@ class SettingsStore(context: Context) {
         notificationInterval = interval,
         playbackSpeed = playbackSpeed,
         lastNotifiedMorningGuid = lastMorning,
-        lastNotifiedDeepGuid = lastDeep
+        lastNotifiedDeepGuid = lastDeep,
+        hasSeenOnboarding = hasSeenOnboarding,
+        dismissedUpdateTag = dismissedUpdateTag
     )
   }
 
@@ -113,6 +119,16 @@ class SettingsStore(context: Context) {
     _settings.value = readFromPrefs()
   }
 
+  fun setHasSeenOnboarding(seen: Boolean) {
+    prefs.edit().putBoolean(KEY_HAS_SEEN_ONBOARDING, seen).apply()
+    _settings.value = readFromPrefs()
+  }
+
+  fun setDismissedUpdateTag(tag: String) {
+    prefs.edit().putString(KEY_DISMISSED_UPDATE_TAG, tag).apply()
+    _settings.value = readFromPrefs()
+  }
+
   fun current(): AppSettings = readFromPrefs()
 
   private inline fun <reified T : Enum<T>> enumValueOrDefault(raw: String?, default: T): T {
@@ -130,5 +146,7 @@ class SettingsStore(context: Context) {
     private const val KEY_PLAYBACK_SPEED = "playback_speed"
     private const val KEY_LAST_MORNING_GUID = "last_morning_guid"
     private const val KEY_LAST_DEEP_GUID = "last_deep_guid"
+    private const val KEY_HAS_SEEN_ONBOARDING = "has_seen_onboarding"
+    private const val KEY_DISMISSED_UPDATE_TAG = "dismissed_update_tag"
   }
 }

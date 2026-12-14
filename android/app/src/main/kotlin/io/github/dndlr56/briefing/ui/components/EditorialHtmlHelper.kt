@@ -122,7 +122,9 @@ object EditorialHtmlHelper {
           existing.textContent = [
             '.progress-track, header.masthead, .masthead, .audio-deck, .back-link, footer, .toc-rail, .channel-tabs, .masthead-tools { display: none !important; }',
             'body { background: ${if (isDark) "#121A26" else "#FFFFFF"} !important; font-size: $pct% !important; padding: 0 !important; margin: 0 !important; }',
-            '.reader-shell { max-width: 100% !important; margin: 0 !important; padding: 14px 20px 28px 20px !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }',
+            '.reader-shell { max-width: 100% !important; margin: 0 !important; padding: 8px 20px 28px 20px !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }',
+            'article.paper-sheet > header { margin-top: 0 !important; padding-top: 0 !important; }',
+            'article.paper-sheet > header h1 { margin-top: 4px !important; }',
             'article, main { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }'
           ].join('\n');
         } catch (e) {}

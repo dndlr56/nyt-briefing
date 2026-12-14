@@ -52,5 +52,6 @@ class EditorialHtmlHelperTest {
     assertTrue(js.contains("font-size: 130%"))
     assertTrue(js.contains(".audio-deck"))
     assertTrue(js.contains("header.masthead"))
+    assertTrue(js.contains("article.paper-sheet > header"))
   }
 }

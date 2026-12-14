@@ -15,6 +15,21 @@
 > - **Media3 백그라운드 재생 & 이어듣기**: 잠금화면/알림바 컨트롤, 배속(`0.8x~2.0x`), 10초 이동, SQLite 기반 청취 위치·완료·북마크 저장
 > - **오프라인 저장 & 새 브리핑 알림**: MP3·연구 노트·대본 JSON 로컬 저장 및 WorkManager 주기적 알림 *(Fork 사용자는 설정에서 본인 GitHub Pages 주소로 즉시 전환 가능)*
 
+<div align="center">
+  <table>
+    <tr>
+      <td align="center"><img src="assets/screenshots/morning-feed.png" width="240" alt="Briefing 모닝 브리핑 피드 화면" /></td>
+      <td align="center"><img src="assets/screenshots/deep-dive-feed.png" width="240" alt="Briefing Deep Dive 피드 및 미니 플레이어 화면" /></td>
+      <td align="center"><img src="assets/screenshots/transcript-follow.png" width="240" alt="Briefing 대화 대본 실시간 팔로업 화면" /></td>
+    </tr>
+    <tr>
+      <td align="center"><sub><b>모닝 브리핑 피드</b></sub></td>
+      <td align="center"><sub><b>Deep Dive 피드 · 미니 플레이어</b></sub></td>
+      <td align="center"><sub><b>대화 대본 실시간 팔로업</b></sub></td>
+    </tr>
+  </table>
+</div>
+
 글로벌 모닝 뉴스 브리핑과 학술·심층 지식 브리핑(Deep Dive)을 자동 생성해 **전용 Android 앱(`Briefing`)**, **GitHub Pages 웹 리더**, **YouTube Podcasts · AntennaPod RSS**로 발행하고, 선택적으로 **Google Drive(Markdown/Obsidian 호환 아카이브)**와 **Telegram**까지 연동하는 개인 자동화 파이프라인입니다.
 
 > 이 저장소(`nyt-briefing`)는 단일 외신 요약 스크립트로 출발해, 현재는 4개 글로벌 매체 라운드업과 WoS 학술 저널·정책 보고서·장문 에세이 심층 해부, 그리고 **네이티브 Android 앱까지 아우르는 종합 오디오·리서치 브리핑 시스템**으로 확장되었습니다.
@@ -199,6 +214,7 @@ python -m unittest tests/test_deep_dive.py tests/test_transcript_sync.py
 - **요약 ↔ 대본 전환 & 실시간 오디오 팔로업**: 재생 위치에 맞춰 현재 발화 중인 화자·턴(과거 모닝 회차는 1~N번 기사 순서)을 자동 하이라이트하고, 대사를 탭하면 해당 구간으로 즉시 이동 (`src/transcript_sync.py`가 TTS 파트별 실측 타임스탬프 JSON 발행)
 - **Media3 백그라운드 재생 & 이어듣기**: 잠금화면/알림바 컨트롤, 배속(`0.8x~2.0x`), 10초 이동, SQLite 기반 청취 위치·완료·북마크 저장
 - **오프라인 저장 & 새 브리핑 알림**: MP3·HTML·대본 JSON 로컬 다운로드 관리 및 WorkManager 주기적 알림
+- **인앱 업데이트 & 첫 실행 안내**: GitHub Releases 최신 버전과 한국어 변경사항을 앱에서 바로 확인해 APK로 업데이트하고, 첫 실행 온보딩(설정에서 다시 보기 가능) 제공
 - **Fork 사용자 지원**: 앱 내 `설정 → 브리핑 피드 주소`에서 본인의 GitHub Pages URL로 즉시 전환 가능
 
 ### APK 설치 및 자동 Release 배포
@@ -281,6 +297,7 @@ nyt-briefing/
 │   ├── daily_briefing.yml          # 모닝 브리핑 GitHub Actions 워크플로우
 │   └── deep_dive_briefing.yml      # Deep Dive GitHub Actions 워크플로우
 ├── android/                        # Kotlin + Jetpack Compose 안드로이드 앱 (Briefing)
+│   ├── CHANGELOG.md                # 인앱 업데이트 팝업에 표시되는 버전별 한국어 릴리스 노트
 │   ├── app/build.gradle.kts        # Release 서명 · Media3 · WorkManager · Compose 설정
 │   └── app/src/main/kotlin/...     # 피드 · Media3 오디오 · WebView · 대본 팔로업 · SQLite
 ├── src/
@@ -316,7 +333,8 @@ nyt-briefing/
 ├── docs/
 │   └── DEEP_DIVE_SETUP.md          # Deep Dive 소스·모델·Drive 아카이빙 상세 가이드
 ├── assets/
-│   └── cover.jpg                   # 팟캐스트 커버 아트워크
+│   ├── cover.jpg                   # 팟캐스트 커버 아트워크
+│   └── screenshots/                # README용 Android 앱 프리뷰 스크린샷
 ├── tests/
 │   ├── test_deep_dive.py           # 파이프라인 단위 테스트
 │   └── test_transcript_sync.py     # 타임스탬프 대본 빌더 단위 테스트

@@ -53,11 +53,13 @@ import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
 import io.github.dndlr56.briefing.data.model.NotificationInterval
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.data.model.ThemeMode
+import io.github.dndlr56.briefing.ui.components.AppUpdateDialog
 import io.github.dndlr56.briefing.ui.components.MiniPlayerBar
 import io.github.dndlr56.briefing.ui.screens.DeepDiveFeedScreen
 import io.github.dndlr56.briefing.ui.screens.EpisodeDetailScreen
 import io.github.dndlr56.briefing.ui.screens.LibraryScreen
 import io.github.dndlr56.briefing.ui.screens.MorningFeedScreen
+import io.github.dndlr56.briefing.ui.screens.OnboardingScreen
 import io.github.dndlr56.briefing.ui.screens.SearchScreen
 import io.github.dndlr56.briefing.ui.screens.SettingsScreen
 import io.github.dndlr56.briefing.ui.theme.BriefingTheme
@@ -72,6 +74,13 @@ fun BriefingApp(viewModel: BriefingViewModel = viewModel()) {
       rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) {
           viewModel.toggleNotifications(false)
+        }
+      }
+
+  val installPermissionLauncher =
+      rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        viewModel.onInstallPermissionReturned { apkFile ->
+          runCatching { context.startActivity(viewModel.buildInstallApkIntent(apkFile)) }
         }
       }
 
@@ -103,6 +112,7 @@ fun BriefingApp(viewModel: BriefingViewModel = viewModel()) {
         onSkipBack = { viewModel.skipActiveBy(-10) },
         onSkipForward = { viewModel.skipActiveBy(10) },
         onCycleSpeed = viewModel::cyclePlaybackSpeed,
+        onDismissMiniPlayer = viewModel::dismissMiniPlayer,
         onToggleBookmark = viewModel::toggleBookmark,
         onToggleDownload = viewModel::toggleDownload,
         onSaveBaseUrl = viewModel::saveBaseUrl,
@@ -127,6 +137,18 @@ fun BriefingApp(viewModel: BriefingViewModel = viewModel()) {
         },
         onChangeNotificationInterval = viewModel::changeNotificationInterval,
         onClearOfflineDownloads = viewModel::clearOfflineDownloads,
+        onFinishOnboarding = viewModel::completeOnboarding,
+        onReopenOnboarding = viewModel::reopenOnboarding,
+        onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
+        onStartUpdateDownload = {
+          viewModel.startUpdateDownload { apkFile ->
+            runCatching { context.startActivity(viewModel.buildInstallApkIntent(apkFile)) }
+          }
+        },
+        onOpenInstallPermission = {
+          runCatching { installPermissionLauncher.launch(viewModel.buildUnknownSourcesIntent()) }
+        },
+        onDismissUpdateDialog = { viewModel.dismissUpdateDialog(rememberDismissal = true) },
         onBannerShown = viewModel::clearStatusBanner,
         onOpenInBrowser = { url ->
           runCatching {
@@ -156,6 +178,7 @@ fun BriefingRootScaffold(
     onSkipBack: () -> Unit = {},
     onSkipForward: () -> Unit = {},
     onCycleSpeed: () -> Unit = {},
+    onDismissMiniPlayer: () -> Unit = {},
     onToggleBookmark: (Episode) -> Unit = {},
     onToggleDownload: (Episode) -> Unit = {},
     onSaveBaseUrl: (String) -> Unit = {},
@@ -166,6 +189,12 @@ fun BriefingRootScaffold(
     onToggleNotifications: (Boolean) -> Unit = {},
     onChangeNotificationInterval: (NotificationInterval) -> Unit = {},
     onClearOfflineDownloads: () -> Unit = {},
+    onFinishOnboarding: () -> Unit = {},
+    onReopenOnboarding: () -> Unit = {},
+    onCheckForUpdates: () -> Unit = {},
+    onStartUpdateDownload: () -> Unit = {},
+    onOpenInstallPermission: () -> Unit = {},
+    onDismissUpdateDialog: () -> Unit = {},
     onBannerShown: () -> Unit = {},
     onOpenInBrowser: (String) -> Unit = {}
 ) {
@@ -182,6 +211,13 @@ fun BriefingRootScaffold(
   }
 
   when {
+    uiState.showOnboarding -> {
+      OnboardingScreen(
+          notificationsEnabled = uiState.notificationsEnabled,
+          onToggleNotifications = onToggleNotifications,
+          onFinish = onFinishOnboarding
+      )
+    }
     detailEp != null -> {
       EpisodeDetailScreen(
           episode = detailEp,
@@ -304,7 +340,8 @@ fun BriefingRootScaffold(
                     positionSec = uiState.currentPositionSec,
                     onOpenDetail = { onOpenEpisode(activeEp) },
                     onTogglePlayPause = onToggleActivePlayPause,
-                    onSkipForward = onSkipForward
+                    onSkipForward = onSkipForward,
+                    onDismiss = onDismissMiniPlayer
                 )
               }
               HorizontalDivider(color = colors.border, thickness = 1.dp)
@@ -408,11 +445,33 @@ fun BriefingRootScaffold(
                 onToggleNotifications = onToggleNotifications,
                 onChangeNotificationInterval = onChangeNotificationInterval,
                 onClearOfflineDownloads = onClearOfflineDownloads,
+                appVersionName = uiState.appVersionName,
+                availableUpdateTag = uiState.availableUpdate?.tagName,
+                isCheckingUpdate = uiState.isCheckingUpdate,
+                onCheckForUpdates = onCheckForUpdates,
+                onReopenOnboarding = onReopenOnboarding,
                 modifier = contentModifier
             )
           }
         }
       }
     }
+  }
+
+  val updateRelease = uiState.availableUpdate
+  if (!uiState.showOnboarding && uiState.showUpdateDialog && updateRelease != null) {
+    AppUpdateDialog(
+        currentVersionName = uiState.appVersionName,
+        release = updateRelease,
+        downloadProgress = uiState.updateDownloadProgress,
+        downloadedBytes = uiState.updateDownloadedBytes,
+        totalBytes = uiState.updateTotalBytes,
+        needsInstallPermission = uiState.updateNeedsInstallPermission,
+        errorMessage = uiState.updateErrorMessage,
+        onStartUpdate = onStartUpdateDownload,
+        onOpenInstallPermission = onOpenInstallPermission,
+        onOpenReleasePage = onOpenInBrowser,
+        onDismiss = onDismissUpdateDialog
+    )
   }
 }

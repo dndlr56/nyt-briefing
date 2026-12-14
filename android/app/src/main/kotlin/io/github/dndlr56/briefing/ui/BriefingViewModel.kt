@@ -1,6 +1,7 @@
 package io.github.dndlr56.briefing.ui
 
 import android.app.Application
+import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.dndlr56.briefing.data.local.BriefingDatabase
@@ -18,6 +19,8 @@ import io.github.dndlr56.briefing.data.offline.OfflineDownloadManager
 import io.github.dndlr56.briefing.data.remote.BriefingJsonParser
 import io.github.dndlr56.briefing.data.remote.BriefingRepository
 import io.github.dndlr56.briefing.data.remote.TranscriptParser
+import io.github.dndlr56.briefing.data.update.AppUpdateManager
+import io.github.dndlr56.briefing.data.update.AppUpdateRelease
 import io.github.dndlr56.briefing.player.BriefingPlayerController
 import io.github.dndlr56.briefing.worker.BriefingNotificationScheduler
 import java.io.File
@@ -61,7 +64,18 @@ data class BriefingUiState(
     val currentPositionSec: Int = 0,
     val playbackSpeed: Float = 1.0f,
     val downloadProgressByGuid: Map<String, Float> = emptyMap(),
-    val totalOfflineBytes: Long = 0L
+    val totalOfflineBytes: Long = 0L,
+    val appVersionName: String = "1.0.0",
+    val showOnboarding: Boolean = false,
+    val availableUpdate: AppUpdateRelease? = null,
+    val showUpdateDialog: Boolean = false,
+    val isCheckingUpdate: Boolean = false,
+    val updateDownloadProgress: Float? = null,
+    val updateDownloadedBytes: Long = 0L,
+    val updateTotalBytes: Long = 0L,
+    val downloadedUpdateApkPath: String? = null,
+    val updateNeedsInstallPermission: Boolean = false,
+    val updateErrorMessage: String? = null
 ) {
   val allEpisodes: List<Episode>
     get() = (morningEpisodes + deepDiveEpisodes).sortedByDescending { it.publishedIso }
@@ -79,6 +93,7 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
   private val database = BriefingDatabase(appContext)
   private val repository = BriefingRepository()
   private val downloadManager = OfflineDownloadManager(appContext, database)
+  private val updateManager = AppUpdateManager(appContext)
 
   private val playerController =
       BriefingPlayerController(appContext) { guid, positionSec, isCompleted ->
@@ -101,10 +116,15 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
 
   private val speedSteps = listOf(0.8f, 1.0f, 1.25f, 1.5f, 2.0f)
   private var transcriptLoadJob: Job? = null
+  private var updateCheckJob: Job? = null
+  private var updateDownloadJob: Job? = null
 
   private val _uiState =
       MutableStateFlow(
-          BriefingUiState().applySettings(settingsStore.current())
+          BriefingUiState(
+              appVersionName = updateManager.getInstalledVersionName(),
+              showOnboarding = !settingsStore.current().hasSeenOnboarding
+          ).applySettings(settingsStore.current())
       )
   val uiState: StateFlow<BriefingUiState> = _uiState.asStateFlow()
 
@@ -126,11 +146,11 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
       playerController.snapshot.collect { snap ->
         _uiState.update { state ->
           state.copy(
-              activeEpisodeGuid = snap.activeGuid ?: state.activeEpisodeGuid,
+              activeEpisodeGuid = snap.activeGuid,
               isPlaying = snap.isPlaying,
               isBuffering = snap.isBuffering,
               currentPositionSec =
-                  if (snap.activeGuid != null) snap.positionSec else state.currentPositionSec
+                  if (snap.activeGuid != null) snap.positionSec else 0
           )
         }
       }
@@ -146,6 +166,8 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
       reloadFromDatabase()
       refreshFeeds()
     }
+
+    checkForUpdates(manual = false)
   }
 
   private suspend fun reloadFromDatabase() {
@@ -319,6 +341,18 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
     }
   }
 
+  fun dismissMiniPlayer() {
+    playerController.stopAndClear()
+    _uiState.update {
+      it.copy(
+          activeEpisodeGuid = null,
+          isPlaying = false,
+          isBuffering = false,
+          currentPositionSec = 0
+      )
+    }
+  }
+
   fun seekActiveTo(positionSec: Int) {
     val state = _uiState.value
     val targetGuid = state.detailEpisodeGuid ?: state.activeEpisodeGuid ?: return
@@ -442,6 +476,159 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
   fun clearStatusBanner() {
     _uiState.update { it.copy(statusBanner = null) }
   }
+
+  fun completeOnboarding() {
+    settingsStore.setHasSeenOnboarding(true)
+    _uiState.update { it.copy(showOnboarding = false) }
+  }
+
+  fun reopenOnboarding() {
+    _uiState.update { it.copy(showOnboarding = true) }
+  }
+
+  fun checkForUpdates(manual: Boolean) {
+    if (updateCheckJob?.isActive == true) return
+    updateCheckJob =
+        viewModelScope.launch {
+          _uiState.update { it.copy(isCheckingUpdate = true) }
+          try {
+            val release = updateManager.checkForUpdate()
+            if (release != null) {
+              val dismissedTag = settingsStore.current().dismissedUpdateTag
+              val shouldPopup = manual || release.tagName != dismissedTag
+              _uiState.update {
+                it.copy(
+                    isCheckingUpdate = false,
+                    availableUpdate = release,
+                    showUpdateDialog = shouldPopup || it.showUpdateDialog,
+                    updateErrorMessage = null
+                )
+              }
+            } else {
+              _uiState.update {
+                it.copy(
+                    isCheckingUpdate = false,
+                    availableUpdate = null,
+                    showUpdateDialog = false
+                )
+              }
+              if (manual) {
+                showBanner("이미 최신 버전입니다 (v${updateManager.getInstalledVersionName()})")
+              }
+            }
+          } catch (_: Exception) {
+            _uiState.update { it.copy(isCheckingUpdate = false) }
+            if (manual) {
+              showBanner("업데이트 확인 실패: 네트워크 연결을 확인해 주세요.")
+            }
+          }
+        }
+  }
+
+  fun dismissUpdateDialog(rememberDismissal: Boolean) {
+    updateDownloadJob?.cancel()
+    updateDownloadJob = null
+    val currentTag = _uiState.value.availableUpdate?.tagName
+    if (rememberDismissal && !currentTag.isNullOrBlank()) {
+      settingsStore.setDismissedUpdateTag(currentTag)
+    }
+    _uiState.update {
+      it.copy(
+          showUpdateDialog = false,
+          updateDownloadProgress = null,
+          updateDownloadedBytes = 0L,
+          updateTotalBytes = 0L,
+          updateNeedsInstallPermission = false,
+          updateErrorMessage = null
+      )
+    }
+  }
+
+  fun startUpdateDownload(onReadyToInstall: (File) -> Unit) {
+    val release = _uiState.value.availableUpdate ?: return
+    if (updateDownloadJob?.isActive == true) return
+
+    val existingPath = _uiState.value.downloadedUpdateApkPath
+    if (!existingPath.isNullOrBlank()) {
+      val existingFile = File(existingPath)
+      if (existingFile.exists() && existingFile.length() > 0L) {
+        if (updateManager.canRequestPackageInstalls()) {
+          _uiState.update {
+            it.copy(updateNeedsInstallPermission = false, updateErrorMessage = null)
+          }
+          onReadyToInstall(existingFile)
+        } else {
+          _uiState.update {
+            it.copy(updateNeedsInstallPermission = true, updateErrorMessage = null)
+          }
+        }
+        return
+      }
+    }
+
+    updateDownloadJob =
+        viewModelScope.launch {
+          _uiState.update {
+            it.copy(
+                updateDownloadProgress = 0f,
+                updateDownloadedBytes = 0L,
+                updateTotalBytes = release.apkSizeBytes,
+                updateNeedsInstallPermission = false,
+                updateErrorMessage = null
+            )
+          }
+          try {
+            val apkFile =
+                updateManager.downloadAndVerifyApk(release) { downloaded, total ->
+                  val progress =
+                      if (total > 0L) {
+                        (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                      } else {
+                        0f
+                      }
+                  _uiState.update {
+                    it.copy(
+                        updateDownloadProgress = progress,
+                        updateDownloadedBytes = downloaded,
+                        updateTotalBytes = total
+                    )
+                  }
+                }
+            val canInstall = updateManager.canRequestPackageInstalls()
+            _uiState.update {
+              it.copy(
+                  updateDownloadProgress = null,
+                  downloadedUpdateApkPath = apkFile.absolutePath,
+                  updateNeedsInstallPermission = !canInstall,
+                  updateErrorMessage = null
+              )
+            }
+            if (canInstall) {
+              onReadyToInstall(apkFile)
+            }
+          } catch (e: Exception) {
+            _uiState.update {
+              it.copy(
+                  updateDownloadProgress = null,
+                  updateErrorMessage = e.localizedMessage ?: "설치 파일을 내려받지 못했습니다."
+              )
+            }
+          }
+        }
+  }
+
+  fun onInstallPermissionReturned(onReadyToInstall: (File) -> Unit) {
+    val path = _uiState.value.downloadedUpdateApkPath ?: return
+    val file = File(path)
+    if (file.exists() && updateManager.canRequestPackageInstalls()) {
+      _uiState.update { it.copy(updateNeedsInstallPermission = false, updateErrorMessage = null) }
+      onReadyToInstall(file)
+    }
+  }
+
+  fun buildUnknownSourcesIntent(): Intent = updateManager.buildUnknownSourcesIntent()
+
+  fun buildInstallApkIntent(file: File): Intent = updateManager.buildInstallApkIntent(file)
 
   private fun showBanner(message: String) {
     _uiState.update { it.copy(statusBanner = message) }

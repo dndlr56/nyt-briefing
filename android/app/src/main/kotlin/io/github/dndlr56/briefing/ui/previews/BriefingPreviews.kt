@@ -10,9 +10,11 @@ import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
 import io.github.dndlr56.briefing.data.model.ParsedTranscript
 import io.github.dndlr56.briefing.data.model.ThemeMode
 import io.github.dndlr56.briefing.data.model.TranscriptSegment
+import io.github.dndlr56.briefing.data.update.AppUpdateRelease
 import io.github.dndlr56.briefing.ui.BriefingRootScaffold
 import io.github.dndlr56.briefing.ui.BriefingUiState
 import io.github.dndlr56.briefing.ui.MainNavTab
+import io.github.dndlr56.briefing.ui.screens.OnboardingScreen
 import io.github.dndlr56.briefing.ui.theme.BriefingTheme
 
 object SampleBriefingData {
@@ -294,6 +296,93 @@ fun SettingsLightPreview() {
   BriefingTheme(themeMode = ThemeMode.LIGHT) {
     BriefingRootScaffold(
         uiState = SampleBriefingData.baseUiState(tab = MainNavTab.SETTINGS, themeMode = ThemeMode.LIGHT)
+    )
+  }
+}
+
+@Preview(showSystemUi = true, name = "8. 온보딩 1/4 (라이트)")
+@Composable
+fun OnboardingLightPreview() {
+  BriefingTheme(themeMode = ThemeMode.LIGHT) {
+    OnboardingScreen(
+        notificationsEnabled = true,
+        onToggleNotifications = {},
+        onFinish = {},
+        initialPage = 0
+    )
+  }
+}
+
+@Preview(showSystemUi = true, name = "8b. 온보딩 2/4 (대본·플레이어)")
+@Composable
+fun OnboardingPage2LightPreview() {
+  BriefingTheme(themeMode = ThemeMode.LIGHT) {
+    OnboardingScreen(
+        notificationsEnabled = true,
+        onToggleNotifications = {},
+        onFinish = {},
+        initialPage = 1
+    )
+  }
+}
+
+@Preview(showSystemUi = true, name = "8c. 온보딩 3/4 (오프라인·테마)")
+@Composable
+fun OnboardingPage3LightPreview() {
+  BriefingTheme(themeMode = ThemeMode.LIGHT) {
+    OnboardingScreen(
+        notificationsEnabled = true,
+        onToggleNotifications = {},
+        onFinish = {},
+        initialPage = 2
+    )
+  }
+}
+
+@Preview(showSystemUi = true, name = "8d. 온보딩 4/4 (알림)")
+@Composable
+fun OnboardingPage4LightPreview() {
+  BriefingTheme(themeMode = ThemeMode.LIGHT) {
+    OnboardingScreen(
+        notificationsEnabled = true,
+        onToggleNotifications = {},
+        onFinish = {},
+        initialPage = 3
+    )
+  }
+}
+
+@Preview(showSystemUi = true, name = "9. 인앱 업데이트 팝업")
+@Composable
+fun UpdateDialogLightPreview() {
+  val sampleRelease =
+      AppUpdateRelease(
+          tagName = "v1.1.0",
+          versionName = "1.1.0",
+          title = "Briefing v1.1.0",
+          highlights =
+              listOf(
+                  "하단 재생바에 X 닫기 버튼과 스와이프 종료 제스처를 추가했어요.",
+                  "Deep Dive 상세 화면 상단의 중복 제목을 줄여 본문 읽기 공간을 넓혔어요.",
+                  "앱 안에서 새 버전과 변경사항을 보고 바로 업데이트할 수 있어요.",
+                  "첫 실행 시 앱 사용 안내 화면을 추가했어요."
+              ),
+          rawNotes = "",
+          apkUrl = "https://example.com/Briefing-v1.1.0.apk",
+          apkFileName = "Briefing-v1.1.0.apk",
+          apkSizeBytes = 14_800_000L,
+          checksumUrl = "",
+          htmlUrl = "https://github.com/dndlr56/nyt-briefing/releases/tag/v1.1.0"
+      )
+  BriefingTheme(themeMode = ThemeMode.LIGHT) {
+    BriefingRootScaffold(
+        uiState =
+            SampleBriefingData.baseUiState(tab = MainNavTab.MORNING, themeMode = ThemeMode.LIGHT)
+                .copy(
+                    appVersionName = "1.0.0",
+                    availableUpdate = sampleRelease,
+                    showUpdateDialog = true
+                )
     )
   }
 }

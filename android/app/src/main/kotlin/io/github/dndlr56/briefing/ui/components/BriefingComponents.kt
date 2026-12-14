@@ -1,8 +1,10 @@
 package io.github.dndlr56.briefing.ui.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.GraphicEq
@@ -32,10 +35,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +55,8 @@ import io.github.dndlr56.briefing.data.model.Episode
 import io.github.dndlr56.briefing.ui.theme.BriefingThemeTokens
 import io.github.dndlr56.briefing.ui.theme.EditorialHeroTitleStyle
 import io.github.dndlr56.briefing.ui.theme.EditorialRowTitleStyle
+import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 @Composable
 fun EditorialPill(
@@ -427,9 +437,17 @@ fun MiniPlayerBar(
     onOpenDetail: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onSkipForward: () -> Unit,
+    onDismiss: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
   val colors = BriefingThemeTokens.colors
+  val coroutineScope = rememberCoroutineScope()
+  val density = LocalDensity.current
+  val horizontalThresholdPx = with(density) { 96.dp.toPx() }
+  val verticalThresholdPx = with(density) { 44.dp.toPx() }
+  val offsetX = remember(episode.guid) { Animatable(0f) }
+  val offsetY = remember(episode.guid) { Animatable(0f) }
+
   val progress =
       if (episode.durationSeconds > 0) {
         (positionSec.toFloat() / episode.durationSeconds.toFloat()).coerceIn(0f, 1f)
@@ -441,6 +459,59 @@ fun MiniPlayerBar(
       modifier = modifier
           .fillMaxWidth()
           .padding(horizontal = 12.dp, vertical = 8.dp)
+          .graphicsLayer {
+            translationX = offsetX.value
+            translationY = offsetY.value
+            val progressX = (abs(offsetX.value) / horizontalThresholdPx).coerceIn(0f, 1f)
+            val progressY = (offsetY.value / verticalThresholdPx).coerceIn(0f, 1f)
+            alpha = (1f - maxOf(progressX, progressY) * 0.75f).coerceIn(0.25f, 1f)
+          }
+          .pointerInput(episode.guid) {
+            var dragAxis = 0
+            detectDragGestures(
+                onDragStart = { dragAxis = 0 },
+                onDragEnd = {
+                  val shouldDismiss =
+                      when (dragAxis) {
+                        1 -> abs(offsetX.value) >= horizontalThresholdPx
+                        2 -> offsetY.value >= verticalThresholdPx
+                        else -> false
+                      }
+                  if (shouldDismiss) {
+                    onDismiss()
+                  } else {
+                    coroutineScope.launch { offsetX.animateTo(0f) }
+                    coroutineScope.launch { offsetY.animateTo(0f) }
+                  }
+                },
+                onDragCancel = {
+                  coroutineScope.launch { offsetX.animateTo(0f) }
+                  coroutineScope.launch { offsetY.animateTo(0f) }
+                },
+                onDrag = { change, dragAmount ->
+                  if (dragAxis == 0) {
+                    dragAxis =
+                        when {
+                          abs(dragAmount.x) >= abs(dragAmount.y) -> 1
+                          dragAmount.y > 0f -> 2
+                          else -> 0
+                        }
+                  }
+                  when (dragAxis) {
+                    1 -> {
+                      change.consume()
+                      coroutineScope.launch { offsetX.snapTo(offsetX.value + dragAmount.x) }
+                    }
+                    2 -> {
+                      change.consume()
+                      coroutineScope.launch {
+                        offsetY.snapTo((offsetY.value + dragAmount.y).coerceAtLeast(0f))
+                      }
+                    }
+                  }
+                }
+            )
+          }
           .clip(RoundedCornerShape(14.dp))
           .clickable(onClick = onOpenDetail),
       shape = RoundedCornerShape(14.dp),
@@ -451,12 +522,12 @@ fun MiniPlayerBar(
       Row(
           modifier = Modifier
               .fillMaxWidth()
-              .padding(horizontal = 12.dp, vertical = 10.dp),
+              .padding(horizontal = 10.dp, vertical = 10.dp),
           verticalAlignment = Alignment.CenterVertically
       ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(34.dp)
                 .clip(CircleShape)
                 .background(colors.miniPlayerTrack),
             contentAlignment = Alignment.Center
@@ -469,7 +540,7 @@ fun MiniPlayerBar(
           )
         }
 
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(8.dp))
 
         Column(modifier = Modifier.weight(1f)) {
           Text(
@@ -488,7 +559,7 @@ fun MiniPlayerBar(
           )
         }
 
-        IconButton(onClick = onSkipForward, modifier = Modifier.size(36.dp)) {
+        IconButton(onClick = onSkipForward, modifier = Modifier.size(34.dp)) {
           Icon(
               imageVector = Icons.Filled.Forward10,
               contentDescription = "10초 앞으로",
@@ -509,6 +580,17 @@ fun MiniPlayerBar(
               contentDescription = if (isPlaying) "일시정지" else "재생",
               tint = Color(0xFF061B38),
               modifier = Modifier.size(20.dp)
+          )
+        }
+
+        Spacer(modifier = Modifier.width(2.dp))
+
+        IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+          Icon(
+              imageVector = Icons.Filled.Close,
+              contentDescription = "재생바 닫기",
+              tint = colors.miniPlayerMuted,
+              modifier = Modifier.size(18.dp)
           )
         }
       }
