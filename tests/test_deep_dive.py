@@ -3177,6 +3177,43 @@ class DeepDivePipelineTests(unittest.TestCase):
         self.assertNotIn("원문 출처", deep_plain)
         self.assertNotIn("<pre>", deep_msg)
 
+    def test_archive_pages_include_android_app_banner(self) -> None:
+        from deep_dive.web_publisher import (
+            _render_archive_index_html,
+            resolve_android_releases_url,
+        )
+        from podcast_feed import _render_index_html
+
+        expected_url = "https://github.com/dndlr56/nyt-briefing/releases/latest"
+        self.assertEqual(
+            resolve_android_releases_url("https://dndlr56.github.io/nyt-briefing"),
+            expected_url,
+        )
+        self.assertEqual(
+            resolve_android_releases_url("https://dndlr56.github.io/nyt-briefing/deep"),
+            expected_url,
+        )
+        self.assertEqual(
+            resolve_android_releases_url("https://alice.github.io/my-briefing"),
+            "https://github.com/alice/my-briefing/releases/latest",
+        )
+
+        morning_html = _render_index_html(
+            episodes=[],
+            base_url="https://dndlr56.github.io/nyt-briefing",
+        )
+        self.assertIn('class="app-banner"', morning_html)
+        self.assertIn("Briefing", morning_html)
+        self.assertIn(expected_url, morning_html)
+
+        deep_html = _render_archive_index_html(
+            episodes=[],
+            base_url="https://dndlr56.github.io/nyt-briefing/deep",
+        )
+        self.assertIn('class="app-banner"', deep_html)
+        self.assertIn("Briefing", deep_html)
+        self.assertIn(expected_url, deep_html)
+
 
 if __name__ == "__main__":
     unittest.main()

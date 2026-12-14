@@ -485,6 +485,66 @@ SHARED_EDITORIAL_CSS = """
       cursor: pointer;
     }
     .tool-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+    .app-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem 1.25rem;
+      background: var(--surface-sheet);
+      border: 1px solid var(--border-strong);
+      border-left: 3.5px solid var(--accent);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.35rem;
+    }
+    .app-banner-body { flex: 1 1 320px; min-width: 0; }
+    .app-banner-eyebrow {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0.14rem 0.48rem;
+      border-radius: 4px;
+      margin-bottom: 0.35rem;
+    }
+    .app-banner-title {
+      margin: 0 0 0.25rem;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      letter-spacing: -0.01em;
+    }
+    .app-banner-desc {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+    .app-download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      white-space: nowrap;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.52rem 0.95rem;
+      border-radius: 7px;
+      text-decoration: none;
+      transition: opacity 120ms ease;
+    }
+    .app-download-btn:hover { opacity: 0.9; text-decoration: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .app-download-btn { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .app-download-btn { color: #0B1018; }
+    @media (max-width: 600px) {
+      .app-download-btn { width: 100%; justify-content: center; }
+    }
 """
 
 
@@ -525,6 +585,37 @@ SHARED_UI_SCRIPT = """<script>
   });
 })();
 </script>"""
+
+
+DEFAULT_ANDROID_RELEASES_URL = "https://github.com/dndlr56/nyt-briefing/releases/latest"
+
+
+def resolve_android_releases_url(base_url: str) -> str:
+    """GitHub Pages URL로부터 저장소의 Releases(latest) URL을 추론합니다."""
+    m = re.match(r"^https?://([^./]+)\.github\.io/([^/]+)", (base_url or "").strip())
+    if m:
+        owner, repo = m.group(1), m.group(2)
+        return f"https://github.com/{owner}/{repo}/releases/latest"
+    return DEFAULT_ANDROID_RELEASES_URL
+
+
+def render_android_app_banner_html(base_url: str) -> str:
+    """웹 아카이브 상단에 노출할 Briefing Android 앱 안내 및 APK 다운로드 배너 HTML."""
+    esc = html.escape
+    releases_url = resolve_android_releases_url(base_url)
+    return (
+        '<aside class="app-banner" aria-label="Android 앱 안내">'
+        '<div class="app-banner-body">'
+        '<span class="app-banner-eyebrow">ANDROID APP</span>'
+        '<p class="app-banner-title">전용 Android 앱 ‘Briefing’으로 더 편하게 들어보세요</p>'
+        '<p class="app-banner-desc">'
+        '모닝 브리핑과 Deep Dive를 한 앱에서 — 백그라운드 재생, 오디오 대본 실시간 팔로업, 오프라인 저장, 새 브리핑 알림을 지원합니다.'
+        '</p>'
+        '</div>'
+        f'<a class="app-download-btn" href="{esc(releases_url, quote=True)}" '
+        'target="_blank" rel="noopener noreferrer">APK 다운로드 (GitHub Releases) →</a>'
+        '</aside>'
+    )
 
 
 def render_article_page_from_parts(
@@ -1250,6 +1341,7 @@ def _render_archive_index_html(episodes: list[dict[str, Any]], base_url: str) ->
         )
 
     cards_html = "\n".join(cards) if cards else "<p class='empty-state'>아직 발행된 심층 브리핑이 없습니다.</p>"
+    app_banner_html = render_android_app_banner_html(root_base)
 
     return f"""<!DOCTYPE html>
 <html lang="ko">
@@ -1452,6 +1544,8 @@ def _render_archive_index_html(episodes: list[dict[str, Any]], base_url: str) ->
         <span>통합 RSS: <a href="{esc(unified_feed_url, quote=True)}">{esc(unified_feed_url)}</a></span>
       </div>
     </section>
+
+    {app_banner_html}
 
     <section class="controls-bar" aria-label="아카이브 검색 및 분야 필터">
       <input type="search" id="archive-search" class="search-input" placeholder="논문 제목, 세부 주제, 핵심 키워드로 검색" aria-label="브리핑 검색" />

@@ -236,11 +236,13 @@ def _render_index_html(
         SHARED_FONTS_HEAD,
         SHARED_UI_SCRIPT,
         THEME_INIT_SCRIPT,
+        render_android_app_banner_html,
     )
 
     esc = html.escape
     clean_base = base_url.rstrip("/")
     feed_url = f"{clean_base}/feed.xml"
+    app_banner_html = render_android_app_banner_html(clean_base)
 
     cards: list[str] = []
     for idx, ep in enumerate(episodes[:20]):
@@ -370,6 +372,8 @@ def _render_index_html(
         <span>통합 팟캐스트 RSS (뉴스 + Deep Dive): <a href="{esc(feed_url, quote=True)}">{esc(feed_url)}</a></span>
       </div>
     </section>
+
+    {app_banner_html}
 
     <input type="search" id="news-search" class="search-input" placeholder="날짜, 기업명, 키워드로 지난 뉴스 브리핑 검색" aria-label="모닝 브리핑 검색" />
     <section id="news-cards">{cards_html}</section>
