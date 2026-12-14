@@ -1,13 +1,23 @@
 # 🎧 글로벌 모닝 & Deep Dive 오디오 브리핑
 
+[![Android APK](https://img.shields.io/github/v/release/dndlr56/nyt-briefing?label=Android%20APK&logo=android&color=1E40AF)](https://github.com/dndlr56/nyt-briefing/releases/latest)
+![Jetpack Compose](https://img.shields.io/badge/Android-Kotlin%20%2B%20Jetpack%20Compose-3DDC84?logo=android&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-Automated-2088FF?logo=github-actions&logoColor=white)
 ![Gemini API](https://img.shields.io/badge/Gemini-4--Hydrogen%20%2B%20Decision%201%20%2B%20Embedding%202-8E75B2?logo=google-gemini&logoColor=white)
 ![Podcast RSS](https://img.shields.io/badge/Podcast-RSS%202.0-F26522?logo=rss&logoColor=white)
 
-글로벌 모닝 뉴스 브리핑과 학술·심층 지식 브리핑(Deep Dive)을 자동 생성해 **GitHub Pages 웹 리더**와 **YouTube Podcasts · AntennaPod RSS**로 발행하고, 선택적으로 **Google Drive(Markdown/Obsidian 호환 아카이브)**와 **Telegram**까지 연동하는 개인 자동화 파이프라인입니다.
+> [!IMPORTANT]
+> **📱 전용 Android 앱 `Briefing` 출시!** ([최신 APK 다운로드](https://github.com/dndlr56/nyt-briefing/releases/latest))
+>
+> 이제 웹이나 외부 팟캐스트 앱뿐만 아니라 전용 Android 앱(`Kotlin + Jetpack Compose`)으로 모닝 브리핑과 Deep Dive를 한곳에서 읽고 들을 수 있습니다.
+> - **요약 ↔ 대본 전환 & 오디오 팔로업**: 재생 위치에 맞춰 현재 발화 중인 화자·대본 턴(모닝 과거 회차는 1~N번 기사 순서)을 자동 하이라이트하고, 대사를 탭하면 해당 구간으로 즉시 이동
+> - **Media3 백그라운드 재생 & 이어듣기**: 잠금화면/알림바 컨트롤, 배속(`0.8x~2.0x`), 10초 이동, SQLite 기반 청취 위치·완료·북마크 저장
+> - **오프라인 저장 & 새 브리핑 알림**: MP3·연구 노트·대본 JSON 로컬 저장 및 WorkManager 주기적 알림 *(Fork 사용자는 설정에서 본인 GitHub Pages 주소로 즉시 전환 가능)*
 
-> 이 저장소(`nyt-briefing`)는 단일 외신 요약 스크립트로 출발해, 현재는 4개 글로벌 매체 라운드업과 WoS 학술 저널·정책 보고서·장문 에세이 심층 해부를 아우르는 **이중 오디오·리서치 브리핑 시스템**으로 확장되었습니다.
+글로벌 모닝 뉴스 브리핑과 학술·심층 지식 브리핑(Deep Dive)을 자동 생성해 **전용 Android 앱(`Briefing`)**, **GitHub Pages 웹 리더**, **YouTube Podcasts · AntennaPod RSS**로 발행하고, 선택적으로 **Google Drive(Markdown/Obsidian 호환 아카이브)**와 **Telegram**까지 연동하는 개인 자동화 파이프라인입니다.
+
+> 이 저장소(`nyt-briefing`)는 단일 외신 요약 스크립트로 출발해, 현재는 4개 글로벌 매체 라운드업과 WoS 학술 저널·정책 보고서·장문 에세이 심층 해부, 그리고 **네이티브 Android 앱까지 아우르는 종합 오디오·리서치 브리핑 시스템**으로 확장되었습니다.
 
 ---
 
@@ -15,6 +25,7 @@
 
 | 채널 | 주소 | 설명 |
 | :--- | :--- | :--- |
+| **Android 전용 앱 (`Briefing`)** | [GitHub Releases 최신 APK](https://github.com/dndlr56/nyt-briefing/releases/latest) | 모닝 + Deep Dive 통합 청취·읽기, 대본 실시간 팔로업, 이어듣기, 오프라인 다운로드, 새 브리핑 알림 |
 | **모닝 뉴스 웹 아카이브** | `https://dndlr56.github.io/nyt-briefing/` | 글로벌 모닝 브리핑 오디오 재생, 배속 조절, 기사별 상세 요약 및 원문 링크 아카이브 |
 | **통합 팟캐스트 RSS** | `https://dndlr56.github.io/nyt-briefing/feed.xml` | 글로벌 모닝 브리핑 + Deep Dive 통합 피드 (YouTube Podcasts · AntennaPod 등록용) |
 | **Deep Dive 전용 RSS** | `https://dndlr56.github.io/nyt-briefing/deep/feed.xml` | 학술 논문·정책 보고서·장문 에세이 심층 브리핑 단독 피드 |
@@ -49,8 +60,9 @@ flowchart LR
     Pool -.-> D5
     Pool -.-> D6
 
-    M5 --> Pub["GitHub Pages (index.html · feed.xml · deep/ 웹 리더 · deep/feed.xml)"]
+    M5 --> Pub["GitHub Pages (index.html · feed.xml · metadata.json · transcripts/*.json · deep/)"]
     D7 --> Pub
+    Pub --> App["Android 전용 앱 (Briefing APK · 대본 팔로업 · 오프라인)"]
     M5 -.->|선택| TG["Telegram 완료·실패 알림"]
     D7 -.->|선택| Drive["Google Drive (Markdown/Obsidian · PDF · Master_Index)"]
     D7 -.->|선택| TG
