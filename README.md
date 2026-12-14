@@ -26,14 +26,14 @@
 
 ```mermaid
 flowchart LR
-    subgraph Morning["1. 글로벌 모닝 브리핑"]
+    subgraph Morning["모닝 브리핑 파이프라인"]
         M1["4개 매체 수집 (Guardian API · BBC · CNBC · NPR)"] --> M2["교차 매체·최근 3회차 URL 중복 제거"]
         M2 --> M3["1차 선별: Decision 1 + Embedding 2 하이브리드 (10~12건)"]
         M3 --> M4["2차 대본·쇼노트: gemini-4-hydrogen (15~18분)"]
         M4 --> M5["1인 TTS: gemini-3.8-flash-lite-tts (10종 여성 보이스 순환)"]
     end
 
-    subgraph Deep["2. Deep Dive Knowledge Briefing"]
+    subgraph Deep["Deep Dive 파이프라인"]
         D1["학술 DB · RSS 수집 + 오프라인 WoS Core 인덱스"] --> D2["사전 선별: Embedding 2 이력 대조 + Decision 1 (Top 20)"]
         D2 --> D3["문헌·백업 선별: gemini-4-hydrogen (thinking=low)"]
         D3 --> D4["전문 추출 + gemini-decision-1 본문 품질 게이트"]
@@ -42,7 +42,7 @@ flowchart LR
         D6 --> D7["2인 대화 TTS: gemini-3.8-flash-tts"]
     end
 
-    Pool["공통 코어: GeminiClientPool (무료 -> 유료 자동 전환, text/decision/embedding/tts 독립 관리)"] -.-> M3
+    Pool["공통 코어: GeminiClientPool (무료 → 유료 자동 전환, text/decision/embedding/tts 독립 관리)"] -.-> M3
     Pool -.-> M4
     Pool -.-> D2
     Pool -.-> D3
@@ -51,9 +51,9 @@ flowchart LR
 
     M5 --> Pub["GitHub Pages (index.html · feed.xml · deep/ 웹 리더 · deep/feed.xml)"]
     D7 --> Pub
-    M5 -. "선택" .-> TG["Telegram 알림 · 오디오"]
-    D7 -. "선택" .-> Drive["Google Drive (Markdown/Obsidian · PDF · Master_Index)"]
-    D7 -. "선택" .-> TG
+    M5 -.->|선택| TG["Telegram 알림 · 오디오"]
+    D7 -.->|선택| Drive["Google Drive (Markdown/Obsidian · PDF · Master_Index)"]
+    D7 -.->|선택| TG
 ```
 
 ---
