@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import io.github.dndlr56.briefing.data.model.AccentPalette
 import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
-import io.github.dndlr56.briefing.data.model.NotificationInterval
 import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.data.model.ThemeMode
@@ -21,10 +20,11 @@ data class AppSettings(
     val headlineFontStyle: HeadlineFontStyle = HeadlineFontStyle.SANS,
     val readerFontScale: ReaderFontScale = ReaderFontScale.NORMAL,
     val notificationsEnabled: Boolean = true,
-    val notificationInterval: NotificationInterval = NotificationInterval.EVERY_12H,
     val playbackSpeed: Float = 1.0f,
     val lastNotifiedMorningGuid: String = "",
+    val lastMorningDateSlug: String = "",
     val lastNotifiedDeepGuid: String = "",
+    val lastDeepDateSlug: String = "",
     val hasSeenOnboarding: Boolean = false,
     val dismissedUpdateTag: String = ""
 )
@@ -53,14 +53,11 @@ class SettingsStore(context: Context) {
     val readerScale =
         enumValueOrDefault(prefs.getString(KEY_FONT_SCALE, null), ReaderFontScale.NORMAL)
     val notificationsEnabled = prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, true)
-    val interval =
-        enumValueOrDefault(
-            prefs.getString(KEY_NOTIFICATION_INTERVAL, null),
-            NotificationInterval.EVERY_12H
-        )
     val playbackSpeed = prefs.getFloat(KEY_PLAYBACK_SPEED, 1.0f).coerceIn(0.8f, 2.0f)
     val lastMorning = prefs.getString(KEY_LAST_MORNING_GUID, "").orEmpty()
+    val lastMorningDateSlug = prefs.getString(KEY_LAST_MORNING_DATE_SLUG, "").orEmpty()
     val lastDeep = prefs.getString(KEY_LAST_DEEP_GUID, "").orEmpty()
+    val lastDeepDateSlug = prefs.getString(KEY_LAST_DEEP_DATE_SLUG, "").orEmpty()
     val hasSeenOnboarding = prefs.getBoolean(KEY_HAS_SEEN_ONBOARDING, false)
     val dismissedUpdateTag = prefs.getString(KEY_DISMISSED_UPDATE_TAG, "").orEmpty()
     return AppSettings(
@@ -71,10 +68,11 @@ class SettingsStore(context: Context) {
         headlineFontStyle = headlineFont,
         readerFontScale = readerScale,
         notificationsEnabled = notificationsEnabled,
-        notificationInterval = interval,
         playbackSpeed = playbackSpeed,
         lastNotifiedMorningGuid = lastMorning,
+        lastMorningDateSlug = lastMorningDateSlug,
         lastNotifiedDeepGuid = lastDeep,
+        lastDeepDateSlug = lastDeepDateSlug,
         hasSeenOnboarding = hasSeenOnboarding,
         dismissedUpdateTag = dismissedUpdateTag
     )
@@ -117,23 +115,29 @@ class SettingsStore(context: Context) {
     _settings.value = readFromPrefs()
   }
 
-  fun setNotificationInterval(interval: NotificationInterval) {
-    prefs.edit().putString(KEY_NOTIFICATION_INTERVAL, interval.name).apply()
-    _settings.value = readFromPrefs()
-  }
-
   fun setPlaybackSpeed(speed: Float) {
     prefs.edit().putFloat(KEY_PLAYBACK_SPEED, speed).apply()
     _settings.value = readFromPrefs()
   }
 
-  fun updateLastNotifiedGuids(morningGuid: String?, deepGuid: String?) {
+  fun updateLastNotifiedEpisodes(
+      morningGuid: String? = null,
+      morningDateSlug: String? = null,
+      deepGuid: String? = null,
+      deepDateSlug: String? = null
+  ) {
     val editor = prefs.edit()
     if (!morningGuid.isNullOrBlank()) {
       editor.putString(KEY_LAST_MORNING_GUID, morningGuid)
     }
+    if (!morningDateSlug.isNullOrBlank()) {
+      editor.putString(KEY_LAST_MORNING_DATE_SLUG, morningDateSlug)
+    }
     if (!deepGuid.isNullOrBlank()) {
       editor.putString(KEY_LAST_DEEP_GUID, deepGuid)
+    }
+    if (!deepDateSlug.isNullOrBlank()) {
+      editor.putString(KEY_LAST_DEEP_DATE_SLUG, deepDateSlug)
     }
     editor.apply()
     _settings.value = readFromPrefs()
@@ -164,10 +168,11 @@ class SettingsStore(context: Context) {
     private const val KEY_HEADLINE_FONT = "headline_font_style"
     private const val KEY_FONT_SCALE = "reader_font_scale"
     private const val KEY_NOTIFICATIONS_ENABLED = "notifications_enabled"
-    private const val KEY_NOTIFICATION_INTERVAL = "notification_interval"
     private const val KEY_PLAYBACK_SPEED = "playback_speed"
     private const val KEY_LAST_MORNING_GUID = "last_morning_guid"
+    private const val KEY_LAST_MORNING_DATE_SLUG = "last_morning_date_slug"
     private const val KEY_LAST_DEEP_GUID = "last_deep_guid"
+    private const val KEY_LAST_DEEP_DATE_SLUG = "last_deep_date_slug"
     private const val KEY_HAS_SEEN_ONBOARDING = "has_seen_onboarding"
     private const val KEY_DISMISSED_UPDATE_TAG = "dismissed_update_tag"
   }

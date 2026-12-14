@@ -12,7 +12,6 @@ import io.github.dndlr56.briefing.data.model.DeepDiveDomain
 import io.github.dndlr56.briefing.data.model.DetailViewTab
 import io.github.dndlr56.briefing.data.model.Episode
 import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
-import io.github.dndlr56.briefing.data.model.NotificationInterval
 import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ParsedTranscript
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
@@ -58,7 +57,6 @@ data class BriefingUiState(
     val headlineFontStyle: HeadlineFontStyle = HeadlineFontStyle.SANS,
     val readerFontScale: ReaderFontScale = ReaderFontScale.NORMAL,
     val notificationsEnabled: Boolean = true,
-    val notificationInterval: NotificationInterval = NotificationInterval.EVERY_12H,
     val searchOpen: Boolean = false,
     val searchQuery: String = "",
     val detailEpisodeGuid: String? = null,
@@ -144,9 +142,10 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
   init {
     val initialSettings = settingsStore.current()
     BriefingNotificationScheduler.syncSchedule(
-        appContext,
-        initialSettings.notificationsEnabled,
-        initialSettings.notificationInterval
+        context = appContext,
+        enabled = initialSettings.notificationsEnabled,
+        lastMorningDateSlug = initialSettings.lastMorningDateSlug,
+        lastDeepDateSlug = initialSettings.lastDeepDateSlug
     )
 
     viewModelScope.launch {
@@ -212,20 +211,21 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
         database.upsertFeedEpisodes(BriefingChannel.MORNING, bundle.morningEpisodes)
         database.upsertFeedEpisodes(BriefingChannel.DEEP_DIVE, bundle.deepDiveEpisodes)
 
-        val currentSettings = settingsStore.current()
-        if (currentSettings.lastNotifiedMorningGuid.isBlank() ||
-            currentSettings.lastNotifiedDeepGuid.isBlank()) {
-          settingsStore.updateLastNotifiedGuids(
-              morningGuid =
-                  currentSettings.lastNotifiedMorningGuid.ifBlank {
-                    bundle.morningEpisodes.firstOrNull()?.guid
-                  },
-              deepGuid =
-                  currentSettings.lastNotifiedDeepGuid.ifBlank {
-                    bundle.deepDiveEpisodes.firstOrNull()?.guid
-                  }
-          )
-        }
+        val latestMorning = bundle.morningEpisodes.firstOrNull()
+        val latestDeep = bundle.deepDiveEpisodes.firstOrNull()
+        settingsStore.updateLastNotifiedEpisodes(
+            morningGuid = latestMorning?.guid,
+            morningDateSlug = latestMorning?.dateSlug,
+            deepGuid = latestDeep?.guid,
+            deepDateSlug = latestDeep?.dateSlug
+        )
+        val updatedSettings = settingsStore.current()
+        BriefingNotificationScheduler.syncSchedule(
+            context = appContext,
+            enabled = updatedSettings.notificationsEnabled,
+            lastMorningDateSlug = updatedSettings.lastMorningDateSlug,
+            lastDeepDateSlug = updatedSettings.lastDeepDateSlug
+        )
 
         reloadFromDatabase()
         _uiState.update { it.copy(isLoading = false, errorMessage = null) }
@@ -575,20 +575,17 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
 
   fun toggleNotifications(enabled: Boolean) {
     settingsStore.setNotificationsEnabled(enabled)
+    val current = settingsStore.current()
     BriefingNotificationScheduler.syncSchedule(
-        appContext,
-        enabled,
-        settingsStore.current().notificationInterval
+        context = appContext,
+        enabled = enabled,
+        lastMorningDateSlug = current.lastMorningDateSlug,
+        lastDeepDateSlug = current.lastDeepDateSlug
     )
   }
 
-  fun changeNotificationInterval(interval: NotificationInterval) {
-    settingsStore.setNotificationInterval(interval)
-    BriefingNotificationScheduler.syncSchedule(
-        appContext,
-        settingsStore.current().notificationsEnabled,
-        interval
-    )
+  fun showStatusBanner(message: String) {
+    showBanner(message)
   }
 
   fun clearStatusBanner() {
@@ -765,7 +762,6 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
         headlineFontStyle = settings.headlineFontStyle,
         readerFontScale = settings.readerFontScale,
         notificationsEnabled = settings.notificationsEnabled,
-        notificationInterval = settings.notificationInterval,
         playbackSpeed = settings.playbackSpeed
     )
   }

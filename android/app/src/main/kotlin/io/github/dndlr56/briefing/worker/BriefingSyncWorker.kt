@@ -16,6 +16,14 @@ class BriefingSyncWorker(
   override suspend fun doWork(): Result {
     val settingsStore = SettingsStore(applicationContext)
     val settings = settingsStore.current()
+    if (!settings.notificationsEnabled) {
+      BriefingNotificationScheduler.syncSchedule(
+          context = applicationContext,
+          enabled = false
+      )
+      return Result.success()
+    }
+
     val database = BriefingDatabase(applicationContext)
     val repository = BriefingRepository()
 
@@ -27,26 +35,43 @@ class BriefingSyncWorker(
       val latestMorning = bundle.morningEpisodes.firstOrNull()
       val latestDeep = bundle.deepDiveEpisodes.firstOrNull()
 
-      if (settings.notificationsEnabled) {
-        if (latestMorning != null &&
-            settings.lastNotifiedMorningGuid.isNotBlank() &&
-            latestMorning.guid != settings.lastNotifiedMorningGuid) {
-          BriefingNotificationHelper.notifyNewEpisode(applicationContext, latestMorning, 1001)
-        }
-        if (latestDeep != null &&
-            settings.lastNotifiedDeepGuid.isNotBlank() &&
-            latestDeep.guid != settings.lastNotifiedDeepGuid) {
-          BriefingNotificationHelper.notifyNewEpisode(applicationContext, latestDeep, 1002)
-        }
+      if (latestMorning != null &&
+          settings.lastNotifiedMorningGuid.isNotBlank() &&
+          latestMorning.guid != settings.lastNotifiedMorningGuid) {
+        BriefingNotificationHelper.notifyNewEpisode(applicationContext, latestMorning, 1001)
+      }
+      if (latestDeep != null &&
+          settings.lastNotifiedDeepGuid.isNotBlank() &&
+          latestDeep.guid != settings.lastNotifiedDeepGuid) {
+        BriefingNotificationHelper.notifyNewEpisode(applicationContext, latestDeep, 1002)
       }
 
-      settingsStore.updateLastNotifiedGuids(
+      settingsStore.updateLastNotifiedEpisodes(
           morningGuid = latestMorning?.guid,
-          deepGuid = latestDeep?.guid
+          morningDateSlug = latestMorning?.dateSlug,
+          deepGuid = latestDeep?.guid,
+          deepDateSlug = latestDeep?.dateSlug
+      )
+      val updated = settingsStore.current()
+      BriefingNotificationScheduler.syncSchedule(
+          context = applicationContext,
+          enabled = updated.notificationsEnabled,
+          lastMorningDateSlug = updated.lastMorningDateSlug,
+          lastDeepDateSlug = updated.lastDeepDateSlug
       )
       Result.success()
     } catch (_: Exception) {
-      Result.retry()
+      if (runAttemptCount < 2) {
+        Result.retry()
+      } else {
+        BriefingNotificationScheduler.syncSchedule(
+            context = applicationContext,
+            enabled = settings.notificationsEnabled,
+            lastMorningDateSlug = settings.lastMorningDateSlug,
+            lastDeepDateSlug = settings.lastDeepDateSlug
+        )
+        Result.success()
+      }
     } finally {
       database.close()
     }

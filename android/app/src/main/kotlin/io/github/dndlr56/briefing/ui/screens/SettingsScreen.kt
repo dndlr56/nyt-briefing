@@ -20,8 +20,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -43,7 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import io.github.dndlr56.briefing.data.model.AccentPalette
 import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
-import io.github.dndlr56.briefing.data.model.NotificationInterval
 import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.data.model.ThemeMode
@@ -53,6 +54,8 @@ import io.github.dndlr56.briefing.ui.theme.BriefingThemeTokens
 import io.github.dndlr56.briefing.ui.theme.accentOnSwatchColor
 import io.github.dndlr56.briefing.ui.theme.accentSwatchColor
 
+const val DEVELOPER_EMAIL = "dndlr56@gmail.com"
+
 @Composable
 fun SettingsScreen(
     baseUrl: String,
@@ -60,7 +63,6 @@ fun SettingsScreen(
     headlineFontStyle: HeadlineFontStyle,
     readerFontScale: ReaderFontScale,
     notificationsEnabled: Boolean,
-    notificationInterval: NotificationInterval,
     downloadedCount: Int,
     downloadedBytes: Long,
     onSaveBaseUrl: (String) -> Unit,
@@ -69,7 +71,6 @@ fun SettingsScreen(
     onChangeHeadlineFontStyle: (HeadlineFontStyle) -> Unit,
     onChangeFontScale: (ReaderFontScale) -> Unit,
     onToggleNotifications: (Boolean) -> Unit,
-    onChangeNotificationInterval: (NotificationInterval) -> Unit,
     onClearOfflineDownloads: () -> Unit,
     accentPalette: AccentPalette = AccentPalette.COBALT,
     paperTone: PaperTone = PaperTone.DEFAULT,
@@ -80,6 +81,7 @@ fun SettingsScreen(
     isCheckingUpdate: Boolean = false,
     onCheckForUpdates: () -> Unit = {},
     onReopenOnboarding: () -> Unit = {},
+    onContactDeveloper: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
   val colors = BriefingThemeTokens.colors
@@ -312,7 +314,7 @@ fun SettingsScreen(
     item(key = "notifications") {
       SettingsCard(
           title = "새 브리핑 도착 알림",
-          subtitle = "백그라운드에서 주기적으로 새 모닝 브리핑 또는 Deep Dive 발행을 확인합니다."
+          subtitle = "발행 시간대에만 집중 확인하고, 오늘 에피소드가 도착하면 다음 발행 시간까지 대기합니다."
       ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -331,37 +333,12 @@ fun SettingsScreen(
         }
 
         if (notificationsEnabled) {
-          Spacer(modifier = Modifier.height(10.dp))
+          Spacer(modifier = Modifier.height(8.dp))
           Text(
-              text = "확인 주기",
-              style = MaterialTheme.typography.labelMedium,
-              color = colors.inkSecondary
+              text = "모닝 06:40–09:00 · Deep Dive 18:30–21:30 (한국 시간, 15분 간격)",
+              style = MaterialTheme.typography.bodySmall,
+              color = colors.inkMuted
           )
-          Spacer(modifier = Modifier.height(6.dp))
-          SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            NotificationInterval.entries.forEachIndexed { index, interval ->
-              SegmentedButton(
-                  selected = notificationInterval == interval,
-                  onClick = { onChangeNotificationInterval(interval) },
-                  shape =
-                      SegmentedButtonDefaults.itemShape(
-                          index,
-                          NotificationInterval.entries.size
-                      ),
-                  colors =
-                      SegmentedButtonDefaults.colors(
-                          activeContainerColor = colors.accentSoft,
-                          activeContentColor = colors.accent,
-                          inactiveContainerColor = colors.surfaceSheet,
-                          inactiveContentColor = colors.inkSecondary,
-                          activeBorderColor = colors.accent,
-                          inactiveBorderColor = colors.border
-                      )
-              ) {
-                Text(interval.label, style = MaterialTheme.typography.labelMedium)
-              }
-            }
-          }
         }
       }
     }
@@ -429,6 +406,38 @@ fun SettingsScreen(
           OutlinedButton(onClick = onReopenOnboarding) {
             Text("사용 안내 보기")
           }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        HorizontalDivider(color = colors.border, thickness = 1.dp)
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onContactDeveloper)
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+          Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+                text = "개발자 문의",
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.inkSecondary
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = DEVELOPER_EMAIL,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.accent
+            )
+          }
+          Icon(
+              imageVector = Icons.Outlined.Email,
+              contentDescription = "개발자에게 메일 보내기",
+              tint = colors.accent,
+              modifier = Modifier.size(18.dp)
+          )
         }
       }
     }

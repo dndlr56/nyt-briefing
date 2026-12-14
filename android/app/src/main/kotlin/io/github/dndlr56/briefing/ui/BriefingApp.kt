@@ -1,6 +1,9 @@
 package io.github.dndlr56.briefing.ui
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -51,13 +54,13 @@ import io.github.dndlr56.briefing.data.model.DeepDiveDomain
 import io.github.dndlr56.briefing.data.model.DetailViewTab
 import io.github.dndlr56.briefing.data.model.Episode
 import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
-import io.github.dndlr56.briefing.data.model.NotificationInterval
 import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.data.model.ThemeMode
 import io.github.dndlr56.briefing.ui.components.AppUpdateDialog
 import io.github.dndlr56.briefing.ui.components.MiniPlayerBar
 import io.github.dndlr56.briefing.ui.screens.DeepDiveFeedScreen
+import io.github.dndlr56.briefing.ui.screens.DEVELOPER_EMAIL
 import io.github.dndlr56.briefing.ui.screens.EpisodeDetailScreen
 import io.github.dndlr56.briefing.ui.screens.LibraryScreen
 import io.github.dndlr56.briefing.ui.screens.MorningFeedScreen
@@ -153,10 +156,21 @@ fun BriefingApp(
             viewModel.toggleNotifications(enabled)
           }
         },
-        onChangeNotificationInterval = viewModel::changeNotificationInterval,
         onClearOfflineDownloads = viewModel::clearOfflineDownloads,
         onFinishOnboarding = viewModel::completeOnboarding,
         onReopenOnboarding = viewModel::reopenOnboarding,
+        onContactDeveloper = {
+          val mailIntent =
+              Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$DEVELOPER_EMAIL")).apply {
+                putExtra(Intent.EXTRA_SUBJECT, "[Briefing v${uiState.appVersionName}] 문의")
+              }
+          val opened = runCatching { context.startActivity(mailIntent) }.isSuccess
+          if (!opened) {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            clipboard?.setPrimaryClip(ClipData.newPlainText("Developer Email", DEVELOPER_EMAIL))
+            viewModel.showStatusBanner("메일 앱이 없어 주소를 복사했습니다: $DEVELOPER_EMAIL")
+          }
+        },
         onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
         onStartUpdateDownload = {
           viewModel.startUpdateDownload { apkFile ->
@@ -208,10 +222,10 @@ fun BriefingRootScaffold(
     onChangeHeadlineFontStyle: (HeadlineFontStyle) -> Unit = {},
     onChangeFontScale: (ReaderFontScale) -> Unit = {},
     onToggleNotifications: (Boolean) -> Unit = {},
-    onChangeNotificationInterval: (NotificationInterval) -> Unit = {},
     onClearOfflineDownloads: () -> Unit = {},
     onFinishOnboarding: () -> Unit = {},
     onReopenOnboarding: () -> Unit = {},
+    onContactDeveloper: () -> Unit = {},
     onCheckForUpdates: () -> Unit = {},
     onStartUpdateDownload: () -> Unit = {},
     onOpenInstallPermission: () -> Unit = {},
@@ -461,7 +475,6 @@ fun BriefingRootScaffold(
                 headlineFontStyle = uiState.headlineFontStyle,
                 readerFontScale = uiState.readerFontScale,
                 notificationsEnabled = uiState.notificationsEnabled,
-                notificationInterval = uiState.notificationInterval,
                 downloadedCount = uiState.allEpisodes.count { it.isDownloaded },
                 downloadedBytes = uiState.totalOfflineBytes,
                 onSaveBaseUrl = onSaveBaseUrl,
@@ -470,7 +483,6 @@ fun BriefingRootScaffold(
                 onChangeHeadlineFontStyle = onChangeHeadlineFontStyle,
                 onChangeFontScale = onChangeFontScale,
                 onToggleNotifications = onToggleNotifications,
-                onChangeNotificationInterval = onChangeNotificationInterval,
                 onClearOfflineDownloads = onClearOfflineDownloads,
                 accentPalette = uiState.accentPalette,
                 paperTone = uiState.paperTone,
@@ -481,6 +493,7 @@ fun BriefingRootScaffold(
                 isCheckingUpdate = uiState.isCheckingUpdate,
                 onCheckForUpdates = onCheckForUpdates,
                 onReopenOnboarding = onReopenOnboarding,
+                onContactDeveloper = onContactDeveloper,
                 modifier = contentModifier
             )
           }

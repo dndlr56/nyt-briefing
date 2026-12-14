@@ -50,12 +50,6 @@ enum class ReaderFontScale(val label: String, val multiplier: Float) {
   XLARGE("아주 크게", 1.3f)
 }
 
-enum class NotificationInterval(val label: String, val hours: Long) {
-  EVERY_6H("6시간", 6L),
-  EVERY_12H("12시간", 12L),
-  DAILY("매일", 24L)
-}
-
 enum class DetailViewTab(val label: String) {
   SUMMARY("요약"),
   TRANSCRIPT("대본")
