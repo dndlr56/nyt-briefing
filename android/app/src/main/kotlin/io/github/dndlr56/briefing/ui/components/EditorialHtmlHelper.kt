@@ -1,8 +1,172 @@
 package io.github.dndlr56.briefing.ui.components
 
+import io.github.dndlr56.briefing.data.model.AccentPalette
+import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 
+data class ReaderCssPalette(
+    val surfacePage: String,
+    val surfaceSheet: String,
+    val surfaceSubtle: String,
+    val inkPrimary: String,
+    val inkSecondary: String,
+    val inkMuted: String,
+    val accent: String,
+    val accentHover: String,
+    val accentSoft: String,
+    val border: String,
+    val borderStrong: String
+)
+
 object EditorialHtmlHelper {
+  fun resolveReaderCssPalette(
+      isDark: Boolean,
+      accentPalette: AccentPalette = AccentPalette.COBALT,
+      paperTone: PaperTone = PaperTone.DEFAULT
+  ): ReaderCssPalette {
+    val surfacePage: String
+    val surfaceSheet: String
+    val surfaceSubtle: String
+    val inkPrimary: String
+    val inkSecondary: String
+    val inkMuted: String
+    val border: String
+    val borderStrong: String
+
+    when (paperTone) {
+      PaperTone.DEFAULT ->
+          if (isDark) {
+            surfacePage = "#0B1018"
+            surfaceSheet = "#121A26"
+            surfaceSubtle = "#1A2434"
+            inkPrimary = "#E6EDF6"
+            inkSecondary = "#B4C2D4"
+            inkMuted = "#7C8FA6"
+            border = "#223044"
+            borderStrong = "#324662"
+          } else {
+            surfacePage = "#F5F7FA"
+            surfaceSheet = "#FFFFFF"
+            surfaceSubtle = "#EDF1F6"
+            inkPrimary = "#0F172A"
+            inkSecondary = "#334155"
+            inkMuted = "#64748B"
+            border = "#D8E0EA"
+            borderStrong = "#BAC6D6"
+          }
+      PaperTone.WARM_PAPER ->
+          if (isDark) {
+            surfacePage = "#12110F"
+            surfaceSheet = "#1B1916"
+            surfaceSubtle = "#25221E"
+            inkPrimary = "#F2ECE1"
+            inkSecondary = "#C7BEB0"
+            inkMuted = "#91877B"
+            border = "#2F2B25"
+            borderStrong = "#433D35"
+          } else {
+            surfacePage = "#F7F4EC"
+            surfaceSheet = "#FFFDF8"
+            surfaceSubtle = "#EFEAE0"
+            inkPrimary = "#1C1917"
+            inkSecondary = "#44403C"
+            inkMuted = "#78716C"
+            border = "#E4DDD0"
+            borderStrong = "#CEC4B2"
+          }
+      PaperTone.SEPIA ->
+          if (isDark) {
+            surfacePage = "#17120D"
+            surfaceSheet = "#211A13"
+            surfaceSubtle = "#2C231A"
+            inkPrimary = "#F3E8D6"
+            inkSecondary = "#CBBBA3"
+            inkMuted = "#96836B"
+            border = "#382C20"
+            borderStrong = "#4E3E2E"
+          } else {
+            surfacePage = "#EFE4CE"
+            surfaceSheet = "#F7F0E1"
+            surfaceSubtle = "#E7DAC0"
+            inkPrimary = "#2B2118"
+            inkSecondary = "#544332"
+            inkMuted = "#7D6852"
+            border = "#DAC9AC"
+            borderStrong = "#C4AE8B"
+          }
+    }
+
+    val accent: String
+    val accentHover: String
+    val accentSoft: String
+    when (accentPalette) {
+      AccentPalette.COBALT ->
+          if (isDark) {
+            accent = "#7FB3FF"
+            accentHover = "#A5C8FF"
+            accentSoft = "#172742"
+          } else {
+            accent = "#1E40AF"
+            accentHover = "#1E3A8A"
+            accentSoft = "#EBF2FF"
+          }
+      AccentPalette.FOREST ->
+          if (isDark) {
+            accent = "#6EE7B7"
+            accentHover = "#A7F3D0"
+            accentSoft = "#132C22"
+          } else {
+            accent = "#166534"
+            accentHover = "#14532D"
+            accentSoft = "#E8F5EC"
+          }
+      AccentPalette.BURGUNDY ->
+          if (isDark) {
+            accent = "#FDA4AF"
+            accentHover = "#FECDD3"
+            accentSoft = "#331822"
+          } else {
+            accent = "#9F1239"
+            accentHover = "#881337"
+            accentSoft = "#FCECEF"
+          }
+      AccentPalette.AMBER ->
+          if (isDark) {
+            accent = "#FCD34D"
+            accentHover = "#FDE68A"
+            accentSoft = "#312511"
+          } else {
+            accent = "#B45309"
+            accentHover = "#92400E"
+            accentSoft = "#FEF3E2"
+          }
+      AccentPalette.MONO ->
+          if (isDark) {
+            accent = "#CBD5E1"
+            accentHover = "#E2E8F0"
+            accentSoft = "#242D3B"
+          } else {
+            accent = "#1E293B"
+            accentHover = "#0F172A"
+            accentSoft = "#EAEFF5"
+          }
+    }
+
+    return ReaderCssPalette(
+        surfacePage = surfacePage,
+        surfaceSheet = surfaceSheet,
+        surfaceSubtle = surfaceSubtle,
+        inkPrimary = inkPrimary,
+        inkSecondary = inkSecondary,
+        inkMuted = inkMuted,
+        accent = accent,
+        accentHover = accentHover,
+        accentSoft = accentSoft,
+        border = border,
+        borderStrong = borderStrong
+    )
+  }
+
   fun sanitizeGuidForFilename(guid: String): String {
     val sanitized = guid.replace(Regex("[^a-zA-Z0-9._-]"), "_").trim('_')
     return if (sanitized.isBlank()) "episode" else sanitized.take(120)
@@ -19,14 +183,17 @@ object EditorialHtmlHelper {
       descriptionHtml: String,
       isDark: Boolean,
       fontScale: ReaderFontScale,
-      useSerifHeadings: Boolean
+      useSerifHeadings: Boolean,
+      accentPalette: AccentPalette = AccentPalette.COBALT,
+      paperTone: PaperTone = PaperTone.DEFAULT
   ): String {
-    val bg = if (isDark) "#121A26" else "#FFFFFF"
-    val subtle = if (isDark) "#1A2434" else "#EDF1F6"
-    val inkPrimary = if (isDark) "#E6EDF6" else "#0F172A"
-    val inkSecondary = if (isDark) "#B4C2D4" else "#334155"
-    val accent = if (isDark) "#7FB3FF" else "#1E40AF"
-    val border = if (isDark) "#223044" else "#D8E0EA"
+    val p = resolveReaderCssPalette(isDark, accentPalette, paperTone)
+    val bg = p.surfaceSheet
+    val subtle = p.surfaceSubtle
+    val inkPrimary = p.inkPrimary
+    val inkSecondary = p.inkSecondary
+    val accent = p.accent
+    val border = p.border
     val basePx = (15.5f * fontScale.multiplier)
     val headingFont =
         if (useSerifHeadings) {
@@ -85,7 +252,7 @@ object EditorialHtmlHelper {
           a {
             color: $accent;
             text-decoration: none;
-            border-bottom: 1px solid ${if (isDark) "rgba(127,179,255,0.35)" else "rgba(30,64,175,0.28)"};
+            border-bottom: 1px solid ${accent}55;
           }
           blockquote {
             margin: 14px 0;
@@ -104,9 +271,15 @@ object EditorialHtmlHelper {
     """.trimIndent()
   }
 
-  fun buildDeepDiveInjectionJs(isDark: Boolean, fontScale: ReaderFontScale): String {
+  fun buildDeepDiveInjectionJs(
+      isDark: Boolean,
+      fontScale: ReaderFontScale,
+      accentPalette: AccentPalette = AccentPalette.COBALT,
+      paperTone: PaperTone = PaperTone.DEFAULT
+  ): String {
     val mode = if (isDark) "dark" else "light"
     val pct = (fontScale.multiplier * 100f).toInt()
+    val p = resolveReaderCssPalette(isDark, accentPalette, paperTone)
     return """
       (function() {
         try {
@@ -120,8 +293,9 @@ object EditorialHtmlHelper {
             document.head.appendChild(existing);
           }
           existing.textContent = [
+            ':root, :root[data-color-mode="dark"], :root[data-color-mode="light"] { --surface-page: ${p.surfacePage} !important; --surface-sheet: ${p.surfaceSheet} !important; --surface-subtle: ${p.surfaceSubtle} !important; --ink-primary: ${p.inkPrimary} !important; --ink-secondary: ${p.inkSecondary} !important; --ink-muted: ${p.inkMuted} !important; --accent: ${p.accent} !important; --accent-hover: ${p.accentHover} !important; --accent-soft: ${p.accentSoft} !important; --border: ${p.border} !important; --border-strong: ${p.borderStrong} !important; }',
             '.progress-track, header.masthead, .masthead, .audio-deck, .back-link, footer, .toc-rail, .channel-tabs, .masthead-tools { display: none !important; }',
-            'body { background: ${if (isDark) "#121A26" else "#FFFFFF"} !important; font-size: $pct% !important; padding: 0 !important; margin: 0 !important; }',
+            'body { background: ${p.surfaceSheet} !important; color: ${p.inkPrimary} !important; font-size: $pct% !important; padding: 0 !important; margin: 0 !important; }',
             '.reader-shell { max-width: 100% !important; margin: 0 !important; padding: 8px 20px 28px 20px !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }',
             'article.paper-sheet > header { margin-top: 0 !important; padding-top: 0 !important; }',
             'article.paper-sheet > header h1 { margin-top: 4px !important; }',

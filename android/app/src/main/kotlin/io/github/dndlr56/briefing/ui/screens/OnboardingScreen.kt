@@ -106,7 +106,7 @@ private val onboardingPages =
             badge = "OFFLINE & PERSONALIZED",
             title = "오프라인 저장부터\n나만의 읽기 스타일로",
             description =
-                "MP3와 연구 노트를 미리 저장해 어디서든 끊김 없이 듣고, 다크 모드·서체·글자 크기·배속을 눈이 편안하게 맞춰보세요."
+                "오래된 브리핑은 서버에서 순차 정리됩니다. 계속 두고 싶은 에피소드는 MP3·노트·대본을 오프라인 저장해 두고, 다크 모드·서체·글자 크기·배속도 편하게 맞춰보세요."
         ),
         OnboardingPageSpec(
             badge = "DAILY NOTIFICATIONS",
@@ -834,7 +834,7 @@ private fun LiveTranscriptVisual() {
             Icon(
                 imageVector = Icons.Filled.PlayArrow,
                 contentDescription = null,
-                tint = Color(0xFF061B38),
+                tint = colors.miniPlayerOnAccent,
                 modifier = Modifier.size(16.dp)
             )
           }

@@ -26,6 +26,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -55,6 +57,7 @@ fun SearchScreen(
     onPlayEpisode: (Episode) -> Unit,
     onToggleBookmark: (Episode) -> Unit,
     onToggleDownload: (Episode) -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier
 ) {
   val colors = BriefingThemeTokens.colors
@@ -76,6 +79,7 @@ fun SearchScreen(
   Scaffold(
       modifier = modifier.fillMaxSize(),
       containerColor = colors.surfacePage,
+      snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
       topBar = {
         TopAppBar(
             title = { Text("에피소드 검색", style = MaterialTheme.typography.titleMedium) },

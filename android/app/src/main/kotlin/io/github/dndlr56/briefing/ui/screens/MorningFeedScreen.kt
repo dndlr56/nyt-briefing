@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import io.github.dndlr56.briefing.data.model.Episode
 import io.github.dndlr56.briefing.ui.components.ArchiveEpisodeRow
 import io.github.dndlr56.briefing.ui.components.FeaturedEpisodeHero
+import io.github.dndlr56.briefing.ui.components.RetentionArchiveFooter
 import io.github.dndlr56.briefing.ui.theme.BriefingThemeTokens
 
 @Composable
@@ -146,6 +147,10 @@ fun MorningFeedScreen(
               )
             }
           }
+        }
+
+        item(key = "morning_retention_footer") {
+          RetentionArchiveFooter(subjectText = "최근 30편의 모닝 브리핑")
         }
       }
     }

@@ -25,6 +25,20 @@ enum class ThemeMode(val label: String) {
   DARK("다크")
 }
 
+enum class AccentPalette(val label: String) {
+  COBALT("코발트"),
+  FOREST("포레스트"),
+  BURGUNDY("버건디"),
+  AMBER("앰버"),
+  MONO("모노")
+}
+
+enum class PaperTone(val label: String) {
+  DEFAULT("기본"),
+  WARM_PAPER("웜 페이퍼"),
+  SEPIA("세피아")
+}
+
 enum class HeadlineFontStyle(val label: String) {
   SANS("산세리프"),
   SERIF("명조")

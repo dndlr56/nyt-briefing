@@ -31,6 +31,7 @@ import io.github.dndlr56.briefing.data.model.DeepDiveDomain
 import io.github.dndlr56.briefing.data.model.Episode
 import io.github.dndlr56.briefing.ui.components.ArchiveEpisodeRow
 import io.github.dndlr56.briefing.ui.components.FeaturedEpisodeHero
+import io.github.dndlr56.briefing.ui.components.RetentionArchiveFooter
 import io.github.dndlr56.briefing.ui.theme.BriefingThemeTokens
 
 @Composable
@@ -198,6 +199,10 @@ fun DeepDiveFeedScreen(
                 )
               }
             }
+          }
+
+          item(key = "deep_retention_footer") {
+            RetentionArchiveFooter(subjectText = "최근 60편의 Deep Dive")
           }
         }
       }

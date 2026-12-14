@@ -2,8 +2,10 @@ package io.github.dndlr56.briefing.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.dndlr56.briefing.data.model.AccentPalette
 import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
 import io.github.dndlr56.briefing.data.model.NotificationInterval
+import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.data.model.ThemeMode
 import io.github.dndlr56.briefing.data.remote.BriefingJsonParser
@@ -14,6 +16,8 @@ import kotlinx.coroutines.flow.asStateFlow
 data class AppSettings(
     val baseUrl: String = BriefingJsonParser.DEFAULT_BASE_URL,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val accentPalette: AccentPalette = AccentPalette.COBALT,
+    val paperTone: PaperTone = PaperTone.DEFAULT,
     val headlineFontStyle: HeadlineFontStyle = HeadlineFontStyle.SANS,
     val readerFontScale: ReaderFontScale = ReaderFontScale.NORMAL,
     val notificationsEnabled: Boolean = true,
@@ -40,6 +44,10 @@ class SettingsStore(context: Context) {
         )
     val themeMode =
         enumValueOrDefault(prefs.getString(KEY_THEME_MODE, null), ThemeMode.SYSTEM)
+    val accentPalette =
+        enumValueOrDefault(prefs.getString(KEY_ACCENT_PALETTE, null), AccentPalette.COBALT)
+    val paperTone =
+        enumValueOrDefault(prefs.getString(KEY_PAPER_TONE, null), PaperTone.DEFAULT)
     val headlineFont =
         enumValueOrDefault(prefs.getString(KEY_HEADLINE_FONT, null), HeadlineFontStyle.SANS)
     val readerScale =
@@ -58,6 +66,8 @@ class SettingsStore(context: Context) {
     return AppSettings(
         baseUrl = baseUrl,
         themeMode = themeMode,
+        accentPalette = accentPalette,
+        paperTone = paperTone,
         headlineFontStyle = headlineFont,
         readerFontScale = readerScale,
         notificationsEnabled = notificationsEnabled,
@@ -79,6 +89,16 @@ class SettingsStore(context: Context) {
 
   fun setThemeMode(mode: ThemeMode) {
     prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+    _settings.value = readFromPrefs()
+  }
+
+  fun setAccentPalette(palette: AccentPalette) {
+    prefs.edit().putString(KEY_ACCENT_PALETTE, palette.name).apply()
+    _settings.value = readFromPrefs()
+  }
+
+  fun setPaperTone(tone: PaperTone) {
+    prefs.edit().putString(KEY_PAPER_TONE, tone.name).apply()
     _settings.value = readFromPrefs()
   }
 
@@ -139,6 +159,8 @@ class SettingsStore(context: Context) {
   companion object {
     private const val KEY_BASE_URL = "base_url"
     private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_ACCENT_PALETTE = "accent_palette"
+    private const val KEY_PAPER_TONE = "paper_tone"
     private const val KEY_HEADLINE_FONT = "headline_font_style"
     private const val KEY_FONT_SCALE = "reader_font_scale"
     private const val KEY_NOTIFICATIONS_ENABLED = "notifications_enabled"

@@ -34,6 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.dndlr56.briefing.data.model.Episode
 import io.github.dndlr56.briefing.ui.components.ArchiveEpisodeRow
@@ -96,6 +98,35 @@ fun LibraryScreen(
       }
     }
 
+    if (selectedTab == LibraryTab.BOOKMARKS) {
+      Surface(
+          modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 16.dp, vertical = 4.dp),
+          shape = RoundedCornerShape(14.dp),
+          color = colors.surfaceSheet,
+          border = BorderStroke(1.dp, colors.border)
+      ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp)
+        ) {
+          Text(
+              text = "오래 소장할 브리핑은 오프라인 저장을 함께 사용하세요",
+              style = MaterialTheme.typography.titleSmall,
+              color = colors.inkPrimary
+          )
+          Spacer(modifier = Modifier.height(4.dp))
+          Text(
+              text = "서버에는 모닝 최근 30편 · Deep Dive 최근 60편만 유지됩니다. 정리 후에도 다시 들으려면 다운로드 버튼으로 기기에 저장해 두세요.",
+              style = MaterialTheme.typography.bodySmall,
+              color = colors.inkMuted
+          )
+        }
+      }
+    }
+
     if (selectedTab == LibraryTab.DOWNLOADS) {
       Surface(
           modifier = Modifier
@@ -105,27 +136,43 @@ fun LibraryScreen(
           color = colors.surfaceSheet,
           border = BorderStroke(1.dp, colors.border)
       ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp)
         ) {
-          Column {
+          Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
+          ) {
             Text(
                 text = "오프라인 저장 에피소드 ${downloadedEpisodes.size}개",
                 style = MaterialTheme.typography.titleSmall,
-                color = colors.inkPrimary
+                color = colors.inkPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(end = 12.dp)
             )
-            Text(
-                text = "비행기 모드에서도 MP3와 연구 노트를 열람할 수 있습니다.",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.inkMuted
-            )
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = colors.accentSoft
+            ) {
+              Text(
+                  text = formatFileSize(totalDownloadedBytes).ifBlank { "0.0 MB" },
+                  style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                  color = colors.accent,
+                  maxLines = 1,
+                  softWrap = false,
+                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+              )
+            }
           }
+          Spacer(modifier = Modifier.height(6.dp))
           Text(
-              text = formatFileSize(totalDownloadedBytes).ifBlank { "0.0 MB" },
-              style = MaterialTheme.typography.titleSmall,
-              color = colors.accent
+              text = "비행기 모드나 서버 보관 기간 종료 후에도 MP3·노트·대본을 열람할 수 있습니다.",
+              style = MaterialTheme.typography.bodySmall,
+              color = colors.inkMuted
           )
         }
       }

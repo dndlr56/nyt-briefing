@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -47,6 +48,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -578,7 +580,7 @@ fun MiniPlayerBar(
           Icon(
               imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
               contentDescription = if (isPlaying) "일시정지" else "재생",
-              tint = Color(0xFF061B38),
+              tint = colors.miniPlayerOnAccent,
               modifier = Modifier.size(20.dp)
           )
         }
@@ -606,5 +608,28 @@ fun MiniPlayerBar(
           drawStopIndicator = {}
       )
     }
+  }
+}
+
+@Composable
+fun RetentionArchiveFooter(
+    subjectText: String,
+    modifier: Modifier = Modifier
+) {
+  val colors = BriefingThemeTokens.colors
+  Column(
+      modifier = modifier
+          .fillMaxWidth()
+          .padding(horizontal = 24.dp, vertical = 20.dp),
+      horizontalAlignment = Alignment.CenterHorizontally
+  ) {
+    HorizontalDivider(color = colors.border, thickness = 0.8.dp)
+    Spacer(modifier = Modifier.height(14.dp))
+    Text(
+        text = "서버에는 ${subjectText}만 보관됩니다.\n오래 간직할 브리핑은 다운로드 버튼으로 기기에 저장해 두세요.",
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.inkMuted,
+        textAlign = TextAlign.Center
+    )
   }
 }

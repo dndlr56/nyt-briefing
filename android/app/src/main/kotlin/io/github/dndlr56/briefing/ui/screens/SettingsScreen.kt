@@ -1,7 +1,10 @@
 package io.github.dndlr56.briefing.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,9 +16,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -32,14 +39,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import io.github.dndlr56.briefing.data.model.AccentPalette
 import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
 import io.github.dndlr56.briefing.data.model.NotificationInterval
+import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.data.model.ThemeMode
 import io.github.dndlr56.briefing.data.remote.BriefingJsonParser
 import io.github.dndlr56.briefing.ui.components.formatFileSize
 import io.github.dndlr56.briefing.ui.theme.BriefingThemeTokens
+import io.github.dndlr56.briefing.ui.theme.accentOnSwatchColor
+import io.github.dndlr56.briefing.ui.theme.accentSwatchColor
 
 @Composable
 fun SettingsScreen(
@@ -59,6 +71,10 @@ fun SettingsScreen(
     onToggleNotifications: (Boolean) -> Unit,
     onChangeNotificationInterval: (NotificationInterval) -> Unit,
     onClearOfflineDownloads: () -> Unit,
+    accentPalette: AccentPalette = AccentPalette.COBALT,
+    paperTone: PaperTone = PaperTone.DEFAULT,
+    onChangeAccentPalette: (AccentPalette) -> Unit = {},
+    onChangePaperTone: (PaperTone) -> Unit = {},
     appVersionName: String = "1.0.0",
     availableUpdateTag: String? = null,
     isCheckingUpdate: Boolean = false,
@@ -138,6 +154,99 @@ fun SettingsScreen(
                     )
             ) {
               Text(mode.label, style = MaterialTheme.typography.labelMedium)
+            }
+          }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = "배경 톤",
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.inkSecondary
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+          PaperTone.entries.forEachIndexed { index, tone ->
+            SegmentedButton(
+                selected = paperTone == tone,
+                onClick = { onChangePaperTone(tone) },
+                shape = SegmentedButtonDefaults.itemShape(index, PaperTone.entries.size),
+                colors =
+                    SegmentedButtonDefaults.colors(
+                        activeContainerColor = colors.accentSoft,
+                        activeContentColor = colors.accent,
+                        inactiveContainerColor = colors.surfaceSheet,
+                        inactiveContentColor = colors.inkSecondary,
+                        activeBorderColor = colors.accent,
+                        inactiveBorderColor = colors.border
+                    )
+            ) {
+              Text(
+                  text = tone.label,
+                  style = MaterialTheme.typography.labelMedium,
+                  maxLines = 1,
+                  softWrap = false
+              )
+            }
+          }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = "포인트 색상",
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.inkSecondary
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+          AccentPalette.entries.forEach { palette ->
+            val selected = accentPalette == palette
+            val swatchColor = accentSwatchColor(palette, colors.isDark)
+            val checkColor = accentOnSwatchColor(palette, colors.isDark)
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onChangeAccentPalette(palette) },
+                shape = RoundedCornerShape(12.dp),
+                color = if (selected) colors.accentSoft else colors.surfaceSubtle,
+                border = BorderStroke(
+                    width = if (selected) 1.2.dp else 0.8.dp,
+                    color = if (selected) colors.accent else colors.border
+                )
+            ) {
+              Column(
+                  modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                  horizontalAlignment = Alignment.CenterHorizontally
+              ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(swatchColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                  if (selected) {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = checkColor,
+                        modifier = Modifier.size(16.dp)
+                    )
+                  }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = palette.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (selected) colors.accent else colors.inkSecondary,
+                    maxLines = 1,
+                    softWrap = false
+                )
+              }
             }
           }
         }
@@ -260,7 +369,7 @@ fun SettingsScreen(
     item(key = "storage") {
       SettingsCard(
           title = "오프라인 저장소 관리",
-          subtitle = "다운로드된 MP3와 연구 노트 HTML을 정리해 저장 공간을 확보합니다."
+          subtitle = "서버에는 모닝 최근 30편 · Deep Dive 최근 60편만 유지됩니다. 오프라인 저장(오디오·노트·대본)한 브리핑은 서버 정리나 앱 업데이트 후에도 기기에 보존됩니다."
       ) {
         val sizeStr = formatFileSize(downloadedBytes).ifBlank { "0.0 MB" }
         Row(
@@ -271,7 +380,8 @@ fun SettingsScreen(
           Text(
               text = "저장됨: ${downloadedCount}개 ($sizeStr)",
               style = MaterialTheme.typography.bodyMedium,
-              color = colors.inkPrimary
+              color = colors.inkPrimary,
+              modifier = Modifier.weight(1f).padding(end = 12.dp)
           )
           OutlinedButton(
               onClick = onClearOfflineDownloads,

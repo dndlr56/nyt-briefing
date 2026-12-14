@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import io.github.dndlr56.briefing.data.remote.HttpStatusException
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -82,7 +83,11 @@ class AppUpdateManager(
           val actualSha256 =
               client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                  throw IOException("HTTP ${response.code} downloading ${release.apkFileName}")
+                  throw HttpStatusException(
+                      response.code,
+                      release.apkUrl,
+                      "HTTP ${response.code} downloading ${release.apkFileName}"
+                  )
                 }
                 val body = response.body ?: throw IOException("Empty APK response body")
                 val headerLen = body.contentLength()
@@ -173,7 +178,7 @@ class AppUpdateManager(
                 .build()
         client.newCall(request).execute().use { response ->
           if (!response.isSuccessful) {
-            throw IOException("HTTP ${response.code} fetching $url")
+            throw HttpStatusException(response.code, url, "HTTP ${response.code} fetching $url")
           }
           response.body?.string() ?: throw IOException("Empty response body from $url")
         }

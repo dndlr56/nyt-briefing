@@ -39,6 +39,8 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -59,10 +61,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import io.github.dndlr56.briefing.data.model.AccentPalette
 import io.github.dndlr56.briefing.data.model.BriefingChannel
 import io.github.dndlr56.briefing.data.model.DetailViewTab
 import io.github.dndlr56.briefing.data.model.Episode
 import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
+import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ParsedTranscript
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.ui.components.EditorialWebView
@@ -98,6 +102,11 @@ fun EpisodeDetailScreen(
     onSkipBack: () -> Unit,
     onSkipForward: () -> Unit,
     onCycleSpeed: () -> Unit,
+    transcriptErrorMessage: String? = null,
+    onRetryTranscript: () -> Unit = {},
+    accentPalette: AccentPalette = AccentPalette.COBALT,
+    paperTone: PaperTone = PaperTone.DEFAULT,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier
 ) {
   val colors = BriefingThemeTokens.colors
@@ -112,6 +121,7 @@ fun EpisodeDetailScreen(
   Scaffold(
       modifier = modifier.fillMaxSize(),
       containerColor = colors.surfaceSheet,
+      snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
       topBar = {
         TopAppBar(
             title = {
@@ -272,6 +282,8 @@ fun EpisodeDetailScreen(
               fontScale = readerFontScale,
               headlineFontStyle = headlineFontStyle,
               onOpenInBrowser = onOpenInBrowser,
+              accentPalette = accentPalette,
+              paperTone = paperTone,
               modifier = Modifier
                   .weight(1f)
                   .fillMaxWidth()
@@ -281,9 +293,11 @@ fun EpisodeDetailScreen(
           TranscriptFollowView(
               transcript = transcript,
               isLoading = isTranscriptLoading,
+              errorMessage = transcriptErrorMessage,
               positionSec = displayedPosition,
               fontScale = readerFontScale,
               onSeekTo = onSeekTo,
+              onRetry = onRetryTranscript,
               modifier = Modifier
                   .weight(1f)
                   .fillMaxWidth()
@@ -440,7 +454,7 @@ private fun DockedAudioPlayerBar(
           ) {
             if (isCurrentEpisode && isBuffering && !isPlaying) {
               CircularProgressIndicator(
-                  color = Color(0xFF061B38),
+                  color = colors.miniPlayerOnAccent,
                   strokeWidth = 2.5.dp,
                   modifier = Modifier.size(22.dp)
               )
@@ -449,7 +463,7 @@ private fun DockedAudioPlayerBar(
                   imageVector =
                       if (isCurrentEpisode && isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                   contentDescription = if (isCurrentEpisode && isPlaying) "일시정지" else "재생",
-                  tint = Color(0xFF061B38),
+                  tint = colors.miniPlayerOnAccent,
                   modifier = Modifier.size(26.dp)
               )
             }

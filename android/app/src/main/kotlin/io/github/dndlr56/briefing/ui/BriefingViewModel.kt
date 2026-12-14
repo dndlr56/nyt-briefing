@@ -6,24 +6,29 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.dndlr56.briefing.data.local.BriefingDatabase
 import io.github.dndlr56.briefing.data.local.SettingsStore
+import io.github.dndlr56.briefing.data.model.AccentPalette
 import io.github.dndlr56.briefing.data.model.BriefingChannel
 import io.github.dndlr56.briefing.data.model.DeepDiveDomain
 import io.github.dndlr56.briefing.data.model.DetailViewTab
 import io.github.dndlr56.briefing.data.model.Episode
 import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
 import io.github.dndlr56.briefing.data.model.NotificationInterval
+import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ParsedTranscript
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.data.model.ThemeMode
 import io.github.dndlr56.briefing.data.offline.OfflineDownloadManager
 import io.github.dndlr56.briefing.data.remote.BriefingJsonParser
 import io.github.dndlr56.briefing.data.remote.BriefingRepository
+import io.github.dndlr56.briefing.data.remote.ErrorContext
+import io.github.dndlr56.briefing.data.remote.ErrorMessageMapper
 import io.github.dndlr56.briefing.data.remote.TranscriptParser
 import io.github.dndlr56.briefing.data.update.AppUpdateManager
 import io.github.dndlr56.briefing.data.update.AppUpdateRelease
 import io.github.dndlr56.briefing.player.BriefingPlayerController
 import io.github.dndlr56.briefing.worker.BriefingNotificationScheduler
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +53,8 @@ data class BriefingUiState(
     val statusBanner: String? = null,
     val baseUrl: String = BriefingJsonParser.DEFAULT_BASE_URL,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val accentPalette: AccentPalette = AccentPalette.COBALT,
+    val paperTone: PaperTone = PaperTone.DEFAULT,
     val headlineFontStyle: HeadlineFontStyle = HeadlineFontStyle.SANS,
     val readerFontScale: ReaderFontScale = ReaderFontScale.NORMAL,
     val notificationsEnabled: Boolean = true,
@@ -58,6 +65,7 @@ data class BriefingUiState(
     val detailTab: DetailViewTab = DetailViewTab.SUMMARY,
     val detailTranscript: ParsedTranscript? = null,
     val isTranscriptLoading: Boolean = false,
+    val transcriptErrorMessage: String? = null,
     val activeEpisodeGuid: String? = null,
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
@@ -96,28 +104,33 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
   private val updateManager = AppUpdateManager(appContext)
 
   private val playerController =
-      BriefingPlayerController(appContext) { guid, positionSec, isCompleted ->
-        database.updatePlaybackProgress(
-            guid = guid,
-            positionSec = positionSec,
-            isCompleted = isCompleted,
-            lastPlayedAt = System.currentTimeMillis()
-        )
-        _uiState.update { state ->
-          state.updateEpisode(guid) {
-            it.copy(
-                playbackPositionSec = positionSec,
-                isCompleted = isCompleted || it.isCompleted,
+      BriefingPlayerController(
+          context = appContext,
+          onProgressPersist = { guid, positionSec, isCompleted ->
+            database.updatePlaybackProgress(
+                guid = guid,
+                positionSec = positionSec,
+                isCompleted = isCompleted,
                 lastPlayedAt = System.currentTimeMillis()
             )
-          }
-        }
-      }
+            _uiState.update { state ->
+              state.updateEpisode(guid) {
+                it.copy(
+                    playbackPositionSec = positionSec,
+                    isCompleted = isCompleted || it.isCompleted,
+                    lastPlayedAt = System.currentTimeMillis()
+                )
+              }
+            }
+          },
+          onPlaybackError = { message -> showBanner(message) }
+      )
 
   private val speedSteps = listOf(0.8f, 1.0f, 1.25f, 1.5f, 2.0f)
   private var transcriptLoadJob: Job? = null
   private var updateCheckJob: Job? = null
   private var updateDownloadJob: Job? = null
+  private var pendingOpenEpisodeGuid: String? = null
 
   private val _uiState =
       MutableStateFlow(
@@ -180,9 +193,17 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
           totalOfflineBytes = offlineBytes
       )
     }
+    val pending = pendingOpenEpisodeGuid
+    if (pending != null) {
+      val matched = all.firstOrNull { it.guid == pending }
+      if (matched != null) {
+        pendingOpenEpisodeGuid = null
+        openEpisodeFromDeepLink(matched)
+      }
+    }
   }
 
-  fun refreshFeeds() {
+  fun refreshFeeds(manual: Boolean = false) {
     val currentUrl = settingsStore.current().baseUrl
     viewModelScope.launch {
       _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -208,18 +229,25 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
 
         reloadFromDatabase()
         _uiState.update { it.copy(isLoading = false, errorMessage = null) }
+      } catch (e: CancellationException) {
+        throw e
       } catch (e: Exception) {
+        val friendly = ErrorMessageMapper.toUserMessage(e, ErrorContext.FEED_SYNC)
         _uiState.update {
           it.copy(
               isLoading = false,
-              errorMessage = e.localizedMessage ?: "네트워크 연결을 확인해 주세요."
+              errorMessage = friendly
           )
+        }
+        if (manual && _uiState.value.allEpisodes.isNotEmpty()) {
+          showBanner(friendly)
         }
       }
     }
   }
 
   fun selectTab(tab: MainNavTab) {
+    pendingOpenEpisodeGuid = null
     _uiState.update { it.copy(selectedTab = tab, detailEpisodeGuid = null, searchOpen = false) }
   }
 
@@ -239,13 +267,39 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
     _uiState.update { it.copy(searchQuery = query) }
   }
 
+  fun openEpisodeByGuid(guid: String) {
+    val cleanGuid = guid.trim()
+    if (cleanGuid.isEmpty()) return
+    val matched = _uiState.value.allEpisodes.firstOrNull { it.guid == cleanGuid }
+    if (matched != null) {
+      pendingOpenEpisodeGuid = null
+      openEpisodeFromDeepLink(matched)
+    } else {
+      pendingOpenEpisodeGuid = cleanGuid
+      viewModelScope.launch { reloadFromDatabase() }
+    }
+  }
+
+  private fun openEpisodeFromDeepLink(episode: Episode) {
+    val targetTab =
+        if (episode.channel == BriefingChannel.DEEP_DIVE) {
+          MainNavTab.DEEP_DIVE
+        } else {
+          MainNavTab.MORNING
+        }
+    _uiState.update { it.copy(selectedTab = targetTab) }
+    openEpisodeDetail(episode)
+  }
+
   fun openEpisodeDetail(episode: Episode) {
+    pendingOpenEpisodeGuid = null
     _uiState.update {
       it.copy(
           detailEpisodeGuid = episode.guid,
           detailTab = DetailViewTab.SUMMARY,
           detailTranscript = null,
           isTranscriptLoading = true,
+          transcriptErrorMessage = null,
           searchOpen = false
       )
     }
@@ -259,66 +313,120 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
   fun closeEpisodeDetail() {
     transcriptLoadJob?.cancel()
     _uiState.update {
-      it.copy(detailEpisodeGuid = null, detailTranscript = null, isTranscriptLoading = false)
+      it.copy(
+          detailEpisodeGuid = null,
+          detailTranscript = null,
+          isTranscriptLoading = false,
+          transcriptErrorMessage = null
+      )
     }
+  }
+
+  fun retryLoadTranscript() {
+    val episode = _uiState.value.detailEpisode ?: return
+    _uiState.update {
+      it.copy(
+          detailTranscript = null,
+          isTranscriptLoading = true,
+          transcriptErrorMessage = null
+      )
+    }
+    loadTranscriptForEpisode(episode)
   }
 
   private fun loadTranscriptForEpisode(episode: Episode) {
     transcriptLoadJob?.cancel()
     transcriptLoadJob =
         viewModelScope.launch {
-          val parsed =
-              runCatching {
-                    val localTxFile =
-                        episode.localTranscriptPath.takeIf { it.isNotBlank() }?.let { File(it) }
-                    when {
-                      localTxFile != null && localTxFile.exists() -> {
-                        TranscriptParser.parseTimedTranscriptJson(
-                            localTxFile.readText(Charsets.UTF_8)
-                        )
-                      }
-                      episode.transcriptUrl.isNotBlank() -> {
-                        val rawJson = repository.fetchRawText(episode.transcriptUrl)
-                        TranscriptParser.parseTimedTranscriptJson(rawJson)
-                      }
-                      episode.channel == BriefingChannel.DEEP_DIVE -> {
-                        val localHtmlFile =
-                            episode.localHtmlPath.takeIf { it.isNotBlank() }?.let { File(it) }
-                        val html =
-                            if (localHtmlFile != null && localHtmlFile.exists()) {
-                              localHtmlFile.readText(Charsets.UTF_8)
-                            } else if (episode.articleUrl.isNotBlank()) {
-                              repository.fetchRawText(episode.articleUrl)
-                            } else {
-                              ""
-                            }
-                        TranscriptParser.parseDeepDiveHtmlTranscript(html, episode.durationSeconds)
-                      }
-                      else -> {
-                        TranscriptParser.parseMorningStoriesFromHtml(
-                            episode.descriptionHtml,
-                            episode.durationSeconds
-                        )
-                      }
-                    }
+          var parsed: ParsedTranscript? = null
+          var errorMsg: String? = null
+
+          try {
+            val localTxFile =
+                episode.localTranscriptPath.takeIf { it.isNotBlank() }?.let { File(it) }
+            when {
+              localTxFile != null && localTxFile.exists() -> {
+                parsed =
+                    TranscriptParser.parseTimedTranscriptJson(
+                        localTxFile.readText(Charsets.UTF_8)
+                    )
+              }
+              episode.transcriptUrl.isNotBlank() -> {
+                try {
+                  val rawJson = repository.fetchRawText(episode.transcriptUrl)
+                  parsed = TranscriptParser.parseTimedTranscriptJson(rawJson)
+                } catch (e: CancellationException) {
+                  throw e
+                } catch (e: Exception) {
+                  val fallback = loadFallbackTranscript(episode)
+                  if (fallback != null && fallback.segments.isNotEmpty()) {
+                    parsed = fallback
+                  } else {
+                    errorMsg = ErrorMessageMapper.toUserMessage(e, ErrorContext.TRANSCRIPT_LOAD)
                   }
-                  .getOrElse {
-                    if (episode.channel == BriefingChannel.MORNING) {
-                      TranscriptParser.parseMorningStoriesFromHtml(
-                          episode.descriptionHtml,
-                          episode.durationSeconds
-                      )
+                }
+              }
+              episode.channel == BriefingChannel.DEEP_DIVE -> {
+                val localHtmlFile =
+                    episode.localHtmlPath.takeIf { it.isNotBlank() }?.let { File(it) }
+                val html =
+                    if (localHtmlFile != null && localHtmlFile.exists()) {
+                      localHtmlFile.readText(Charsets.UTF_8)
+                    } else if (episode.articleUrl.isNotBlank()) {
+                      repository.fetchRawText(episode.articleUrl)
                     } else {
-                      ParsedTranscript(emptyList(), isMeasuredTiming = false, hasFullScript = false)
+                      ""
                     }
-                  }
+                parsed =
+                    TranscriptParser.parseDeepDiveHtmlTranscript(html, episode.durationSeconds)
+              }
+              else -> {
+                parsed =
+                    TranscriptParser.parseMorningStoriesFromHtml(
+                        episode.descriptionHtml,
+                        episode.durationSeconds
+                    )
+              }
+            }
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Exception) {
+            val fallback = loadFallbackTranscript(episode)
+            if (fallback != null && fallback.segments.isNotEmpty()) {
+              parsed = fallback
+            } else {
+              errorMsg = ErrorMessageMapper.toUserMessage(e, ErrorContext.TRANSCRIPT_LOAD)
+            }
+          }
 
           if (_uiState.value.detailEpisodeGuid == episode.guid) {
             _uiState.update {
-              it.copy(detailTranscript = parsed, isTranscriptLoading = false)
+              it.copy(
+                  detailTranscript = parsed,
+                  isTranscriptLoading = false,
+                  transcriptErrorMessage = errorMsg
+              )
             }
           }
         }
+  }
+
+  private fun loadFallbackTranscript(episode: Episode): ParsedTranscript? {
+    return if (episode.channel == BriefingChannel.MORNING) {
+      TranscriptParser.parseMorningStoriesFromHtml(
+          episode.descriptionHtml,
+          episode.durationSeconds
+      )
+    } else {
+      val localHtmlFile =
+          episode.localHtmlPath.takeIf { it.isNotBlank() }?.let { File(it) }
+      if (localHtmlFile != null && localHtmlFile.exists()) {
+        val html = runCatching { localHtmlFile.readText(Charsets.UTF_8) }.getOrNull().orEmpty()
+        TranscriptParser.parseDeepDiveHtmlTranscript(html, episode.durationSeconds)
+      } else {
+        null
+      }
+    }
   }
 
   fun togglePlayEpisode(episode: Episode) {
@@ -416,8 +524,10 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
           downloadManager.downloadEpisode(episode)
           reloadFromDatabase()
           showBanner("오프라인 저장이 완료되었습니다.")
+        } catch (e: CancellationException) {
+          throw e
         } catch (e: Exception) {
-          showBanner("저장 실패: ${e.localizedMessage ?: "네트워크 오류"}")
+          showBanner(ErrorMessageMapper.toUserMessage(e, ErrorContext.EPISODE_DOWNLOAD))
         }
       }
     }
@@ -433,18 +543,26 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
 
   fun saveBaseUrl(rawUrl: String) {
     settingsStore.setBaseUrl(rawUrl)
-    refreshFeeds()
+    refreshFeeds(manual = true)
     showBanner("피드 주소를 저장하고 동기화합니다.")
   }
 
   fun resetBaseUrl() {
     settingsStore.setBaseUrl(BriefingJsonParser.DEFAULT_BASE_URL)
-    refreshFeeds()
+    refreshFeeds(manual = true)
     showBanner("기본 피드 주소로 복원했습니다.")
   }
 
   fun changeThemeMode(mode: ThemeMode) {
     settingsStore.setThemeMode(mode)
+  }
+
+  fun changeAccentPalette(palette: AccentPalette) {
+    settingsStore.setAccentPalette(palette)
+  }
+
+  fun changePaperTone(tone: PaperTone) {
+    settingsStore.setPaperTone(tone)
   }
 
   fun changeHeadlineFontStyle(style: HeadlineFontStyle) {
@@ -516,10 +634,12 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
                 showBanner("이미 최신 버전입니다 (v${updateManager.getInstalledVersionName()})")
               }
             }
-          } catch (_: Exception) {
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Exception) {
             _uiState.update { it.copy(isCheckingUpdate = false) }
             if (manual) {
-              showBanner("업데이트 확인 실패: 네트워크 연결을 확인해 주세요.")
+              showBanner("업데이트 확인 실패: ${ErrorMessageMapper.toUserMessage(e, ErrorContext.APP_UPDATE)}")
             }
           }
         }
@@ -606,11 +726,13 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
             if (canInstall) {
               onReadyToInstall(apkFile)
             }
+          } catch (e: CancellationException) {
+            throw e
           } catch (e: Exception) {
             _uiState.update {
               it.copy(
                   updateDownloadProgress = null,
-                  updateErrorMessage = e.localizedMessage ?: "설치 파일을 내려받지 못했습니다."
+                  updateErrorMessage = ErrorMessageMapper.toUserMessage(e, ErrorContext.APP_UPDATE)
               )
             }
           }
@@ -638,6 +760,8 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
     return copy(
         baseUrl = settings.baseUrl,
         themeMode = settings.themeMode,
+        accentPalette = settings.accentPalette,
+        paperTone = settings.paperTone,
         headlineFontStyle = settings.headlineFontStyle,
         readerFontScale = settings.readerFontScale,
         notificationsEnabled = settings.notificationsEnabled,

@@ -46,11 +46,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.dndlr56.briefing.data.model.AccentPalette
 import io.github.dndlr56.briefing.data.model.DeepDiveDomain
 import io.github.dndlr56.briefing.data.model.DetailViewTab
 import io.github.dndlr56.briefing.data.model.Episode
 import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
 import io.github.dndlr56.briefing.data.model.NotificationInterval
+import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.data.model.ThemeMode
 import io.github.dndlr56.briefing.ui.components.AppUpdateDialog
@@ -66,9 +68,20 @@ import io.github.dndlr56.briefing.ui.theme.BriefingTheme
 import io.github.dndlr56.briefing.ui.theme.BriefingThemeTokens
 
 @Composable
-fun BriefingApp(viewModel: BriefingViewModel = viewModel()) {
+fun BriefingApp(
+    viewModel: BriefingViewModel = viewModel(),
+    pendingEpisodeGuid: String? = null,
+    onConsumePendingEpisodeGuid: () -> Unit = {}
+) {
   val uiState by viewModel.uiState.collectAsState()
   val context = LocalContext.current
+
+  LaunchedEffect(pendingEpisodeGuid) {
+    if (!pendingEpisodeGuid.isNullOrBlank()) {
+      viewModel.openEpisodeByGuid(pendingEpisodeGuid)
+      onConsumePendingEpisodeGuid()
+    }
+  }
 
   val notificationPermissionLauncher =
       rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -93,18 +106,21 @@ fun BriefingApp(viewModel: BriefingViewModel = viewModel()) {
 
   BriefingTheme(
       themeMode = uiState.themeMode,
+      accentPalette = uiState.accentPalette,
+      paperTone = uiState.paperTone,
       headlineFontStyle = uiState.headlineFontStyle
   ) {
     BriefingRootScaffold(
         uiState = uiState,
         onSelectTab = viewModel::selectTab,
         onSelectDeepDomain = viewModel::selectDeepDomain,
-        onRefresh = viewModel::refreshFeeds,
+        onRefresh = { viewModel.refreshFeeds(manual = true) },
         onOpenSearch = viewModel::openSearch,
         onCloseSearch = viewModel::closeSearch,
         onSearchQueryChange = viewModel::updateSearchQuery,
         onOpenEpisode = viewModel::openEpisodeDetail,
         onSelectDetailTab = viewModel::selectDetailTab,
+        onRetryTranscript = viewModel::retryLoadTranscript,
         onCloseEpisode = viewModel::closeEpisodeDetail,
         onPlayEpisode = viewModel::togglePlayEpisode,
         onToggleActivePlayPause = viewModel::toggleActivePlayPause,
@@ -118,6 +134,8 @@ fun BriefingApp(viewModel: BriefingViewModel = viewModel()) {
         onSaveBaseUrl = viewModel::saveBaseUrl,
         onResetBaseUrl = viewModel::resetBaseUrl,
         onChangeThemeMode = viewModel::changeThemeMode,
+        onChangeAccentPalette = viewModel::changeAccentPalette,
+        onChangePaperTone = viewModel::changePaperTone,
         onChangeHeadlineFontStyle = viewModel::changeHeadlineFontStyle,
         onChangeFontScale = viewModel::changeFontScale,
         onToggleNotifications = { enabled ->
@@ -171,6 +189,7 @@ fun BriefingRootScaffold(
     onSearchQueryChange: (String) -> Unit = {},
     onOpenEpisode: (Episode) -> Unit = {},
     onSelectDetailTab: (DetailViewTab) -> Unit = {},
+    onRetryTranscript: () -> Unit = {},
     onCloseEpisode: () -> Unit = {},
     onPlayEpisode: (Episode) -> Unit = {},
     onToggleActivePlayPause: () -> Unit = {},
@@ -184,6 +203,8 @@ fun BriefingRootScaffold(
     onSaveBaseUrl: (String) -> Unit = {},
     onResetBaseUrl: () -> Unit = {},
     onChangeThemeMode: (ThemeMode) -> Unit = {},
+    onChangeAccentPalette: (AccentPalette) -> Unit = {},
+    onChangePaperTone: (PaperTone) -> Unit = {},
     onChangeHeadlineFontStyle: (HeadlineFontStyle) -> Unit = {},
     onChangeFontScale: (ReaderFontScale) -> Unit = {},
     onToggleNotifications: (Boolean) -> Unit = {},
@@ -242,7 +263,12 @@ fun BriefingRootScaffold(
           onSeekTo = onSeekTo,
           onSkipBack = onSkipBack,
           onSkipForward = onSkipForward,
-          onCycleSpeed = onCycleSpeed
+          onCycleSpeed = onCycleSpeed,
+          transcriptErrorMessage = uiState.transcriptErrorMessage,
+          onRetryTranscript = onRetryTranscript,
+          accentPalette = uiState.accentPalette,
+          paperTone = uiState.paperTone,
+          snackbarHostState = snackbarHostState
       )
     }
     uiState.searchOpen -> {
@@ -256,7 +282,8 @@ fun BriefingRootScaffold(
           onOpenEpisode = onOpenEpisode,
           onPlayEpisode = onPlayEpisode,
           onToggleBookmark = onToggleBookmark,
-          onToggleDownload = onToggleDownload
+          onToggleDownload = onToggleDownload,
+          snackbarHostState = snackbarHostState
       )
     }
     else -> {
@@ -445,6 +472,10 @@ fun BriefingRootScaffold(
                 onToggleNotifications = onToggleNotifications,
                 onChangeNotificationInterval = onChangeNotificationInterval,
                 onClearOfflineDownloads = onClearOfflineDownloads,
+                accentPalette = uiState.accentPalette,
+                paperTone = uiState.paperTone,
+                onChangeAccentPalette = onChangeAccentPalette,
+                onChangePaperTone = onChangePaperTone,
                 appVersionName = uiState.appVersionName,
                 availableUpdateTag = uiState.availableUpdate?.tagName,
                 isCheckingUpdate = uiState.isCheckingUpdate,

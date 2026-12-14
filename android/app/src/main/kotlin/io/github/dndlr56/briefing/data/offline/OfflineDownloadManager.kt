@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.dndlr56.briefing.data.local.BriefingDatabase
 import io.github.dndlr56.briefing.data.model.BriefingChannel
 import io.github.dndlr56.briefing.data.model.Episode
+import io.github.dndlr56.briefing.data.remote.HttpStatusException
 import io.github.dndlr56.briefing.ui.components.EditorialHtmlHelper
 import java.io.File
 import java.io.FileOutputStream
@@ -48,7 +49,7 @@ class OfflineDownloadManager(
           val mp3Request = Request.Builder().url(episode.mp3Url).get().build()
           client.newCall(mp3Request).execute().use { response ->
             if (!response.isSuccessful) {
-              throw IOException("MP3 다운로드 실패 (HTTP ${response.code})")
+              throw HttpStatusException(response.code, episode.mp3Url, "MP3 다운로드 실패 (HTTP ${response.code})")
             }
             val body = response.body ?: throw IOException("MP3 응답이 비어 있습니다.")
             val contentLength = body.contentLength().coerceAtLeast(episode.fileSizeBytes)
@@ -140,7 +141,7 @@ class OfflineDownloadManager(
     val request = Request.Builder().url(url).get().build()
     client.newCall(request).execute().use { response ->
       if (!response.isSuccessful) {
-        throw IOException("다운로드 실패 (HTTP ${response.code})")
+        throw HttpStatusException(response.code, url, "다운로드 실패 (HTTP ${response.code})")
       }
       return response.body?.string().orEmpty()
     }

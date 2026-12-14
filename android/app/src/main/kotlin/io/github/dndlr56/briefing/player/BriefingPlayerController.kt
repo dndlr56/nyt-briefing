@@ -6,10 +6,13 @@ import android.net.Uri
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import io.github.dndlr56.briefing.data.model.Episode
+import io.github.dndlr56.briefing.data.remote.ErrorMessageMapper
 import io.github.dndlr56.briefing.ui.components.EditorialHtmlHelper
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -41,7 +44,8 @@ data class PlaybackSnapshot(
 
 class BriefingPlayerController(
     context: Context,
-    private val onProgressPersist: suspend (guid: String, positionSec: Int, isCompleted: Boolean) -> Unit
+    private val onProgressPersist: suspend (guid: String, positionSec: Int, isCompleted: Boolean) -> Unit,
+    private val onPlaybackError: (String) -> Unit = {}
 ) {
   private val appContext = context.applicationContext
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -79,6 +83,29 @@ class BriefingPlayerController(
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
           syncSnapshotFromController()
         }
+
+        override fun onPlayerError(error: PlaybackException) {
+          pollingJob?.cancel()
+          _snapshot.update { it.copy(isPlaying = false, isBuffering = false) }
+          val httpCode =
+              generateSequence<Throwable>(error) { it.cause }
+                  .take(8)
+                  .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
+                  .firstOrNull()
+                  ?.responseCode
+          val message =
+              ErrorMessageMapper.toPlaybackErrorMessage(
+                  httpStatusCode = httpCode,
+                  isNetworkFailed =
+                      error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                  isNetworkTimeout =
+                      error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+                  isFileNotFound =
+                      error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+                  cause = error
+              )
+          onPlaybackError(message)
+        }
       }
 
   private suspend fun ensureController(): MediaController =
@@ -108,7 +135,11 @@ class BriefingPlayerController(
 
   fun playEpisode(episode: Episode, startPositionSec: Int, speed: Float) {
     scope.launch {
-      val uri = resolvePlayableUri(episode) ?: return@launch
+      val uri = resolvePlayableUri(episode)
+      if (uri == null) {
+        onPlaybackError("재생할 오디오 주소가 없습니다.")
+        return@launch
+      }
       val controller = ensureController()
       knownEpisodeDurationSec = episode.durationSeconds
 

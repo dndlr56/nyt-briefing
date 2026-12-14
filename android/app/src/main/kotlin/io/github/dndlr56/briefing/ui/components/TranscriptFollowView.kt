@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -61,6 +62,8 @@ fun TranscriptFollowView(
     positionSec: Int,
     fontScale: ReaderFontScale,
     onSeekTo: (Int) -> Unit,
+    errorMessage: String? = null,
+    onRetry: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
   val colors = BriefingThemeTokens.colors
@@ -76,6 +79,34 @@ fun TranscriptFollowView(
               style = MaterialTheme.typography.bodySmall,
               color = colors.inkMuted
           )
+        }
+      }
+    }
+    errorMessage != null && (transcript == null || transcript.segments.isEmpty()) -> {
+      Box(modifier = modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = colors.surfaceSheet,
+            border = BorderStroke(1.dp, colors.border)
+        ) {
+          Column(
+              modifier = Modifier.padding(20.dp),
+              horizontalAlignment = Alignment.CenterHorizontally
+          ) {
+            Text(
+                text = "대본을 불러오지 못했습니다",
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.inkPrimary
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.inkMuted
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Button(onClick = onRetry) { Text("다시 시도") }
+          }
         }
       }
     }
