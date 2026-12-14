@@ -1,17 +1,20 @@
-# 📘 Deep Dive Knowledge Briefing 설정 및 벤치마크 가이드
+# 📘 Deep Dive Knowledge Briefing 설정 및 아키텍처 가이드
 
-기존 글로벌 모닝 뉴스(`feed.xml`)와 완전히 분리되어 동작하는 **학술 논문·에세이·보고서·판례 심층 브리핑 파이프라인**입니다.
+기존 글로벌 모닝 브리핑(`feed.xml`)과 독립된 시간대·소스 풀로 동작하며, 최종 발행 시 루트 통합 RSS에도 함께 반영되는 **학술 논문·에세이·보고서·판례 심층 브리핑 파이프라인**입니다.
 
 ---
 
 ## 1. 구독 및 열람 주소 (배포 후)
 - **전용 웹 리더 (정독용 아카이브)**: `https://dndlr56.github.io/nyt-briefing/deep/`
 - **AntennaPod 독립 팟캐스트 RSS**: `https://dndlr56.github.io/nyt-briefing/deep/feed.xml`
+- **통합 팟캐스트 RSS (모닝 + Deep Dive)**: `https://dndlr56.github.io/nyt-briefing/feed.xml`
 
 ---
 
-## 2. 요일별 자동 테마 로테이션 (매일 오전 07:30 KST, 월~일)
-최신 단신보다 **학계·실무에서 검증된 고퀄리티 원전**을 우선하기 위해 다중 품질 지표(**OpenAlex FWCI·분야별 상위 1~10%·철회 논문 차단**, **Semantic Scholar 실질 인용(`influentialCitationCount`)**, **Europe PMC 고인용 OA 리뷰**, **CORE v3 기관 리포지토리 전문 백업**)를 결합합니다.
+## 2. 요일별 자동 테마 로테이션 (매일 오후 18:17 KST, 월~일)
+매일 **18:17 KST**(`cron: '17 9 * * *'`)에 실행됩니다. Gemini 무료 티어 일일 할당량(RPD) 리셋(17:00 KST) 직후이자 미 서부 심야 오프피크 시간대에 배치해, 모닝 브리핑(06:33 KST)과 실행 시간·할당량 부담을 완전히 분리했습니다.
+
+최신 단신보다 **학계·실무에서 검증된 고퀄리티 원전**을 우선하기 위해 다중 품질 지표(**OpenAlex FWCI·분야별 상위 1~10%·철회 논문 차단**, **Semantic Scholar 실질 인용(`influentialCitationCount`)**, **Europe PMC 고인용 OA 리뷰**, **CORE v3 기관 리포지토리 전문 백업**)와 **오프라인 Web of Science Core Collection 인덱스(`SCIE`/`SSCI`/`AHCI`/`ESCI`)**를 결합합니다.
 
 | 요일 | 테마 ID | 분야 | 고퀄리티 1차 소스 및 탐색 기간 |
 | :--- | :--- | :--- | :--- |
@@ -29,16 +32,21 @@
 ---
 
 ## 3. 단계별 모델·추론 수준 & 다중 화자 대화형 TTS
-> `gemini-4-hydrogen`의 공식 지원 추론 레벨은 `low`, `medium`, `high`(기본), `xhigh`입니다 (`minimal` 미지원 — 자동 `low` 보정 내장).
+> `gemini-4-hydrogen`의 공식 지원 추론 레벨은 `low`, `medium`, `high`, `xhigh`입니다 (`minimal` 미지원 — 코드 내 `sanitize_thinking_level()`이 자동으로 `low`로 보정).
 
 | 단계 | 기본 모델 | 기본 `thinking_level` | 설계 의도 |
 | :--- | :--- | :--- | :--- |
-| 문헌 선별 | `gemini-3.5-flash-lite` | `low` | 후보 35건(FWCI·상위 백분위·실질 인용 포함) 스캔 및 1편 vs 2~3편 모드 판단 |
-| Stage 1: 원문 충실 요약·분류·캐스팅 | `gemini-4-hydrogen` | `high` | 원문 충실 번역·요약 노트, 5대 탭 분류, 담백한 2인(기본) 대화 캐스팅 및 챕터 설계 |
-| Stage 2: 묶음 대화 대본 (2~3파트) | `gemini-4-hydrogen` | `low` | 고정 원문 프리픽스(컨텍스트 캐싱 극대화) + 2회 묶음 생성으로 호출·토큰 50% 절감 |
-| Stage 2: 다중 화자 TTS | `gemini-3.8-flash-tts` (기본) | — | 2인 네이티브 멀티스피커 4~8회 묶음 합성(무료 10 RPD 우선 → 소진 시 유료 자동 전환, 3인 예외 시 Cloud Chirp3-HD 병렬 자동 우회) |
+| **1차 사전 선별** | `gemini-decision-1` | — | 최대 120건 후보(WoS·FWCI·실질 인용 메타데이터 포함)를 테마 적합도·심층성·제외 기준으로 평가해 정예 **Top 20** 풀로 압축 |
+| **문헌·백업 선별** | `gemini-4-hydrogen` | `low` | 정예 Top 20(Decision 1 비활성 시 35건)에서 1편 심층 vs 2~3편 종합 모드 판단 및 2~3순위 `backup_picks` 지정 |
+| **본문 품질 게이트** | `gemini-decision-1` | — | 추출된 본문의 도입·중간·결말 발췌를 검사해 페이월·깨진 인코딩·정오표/스텁 문헌 차단 후 백업 문헌으로 자동 전환 |
+| **Stage 1: 연구 노트·분류·캐스팅** | `gemini-4-hydrogen` | `medium` | 원문 충실 번역·구조화 요약 노트, 5대 탭 분류, 담백한 2인(기본) 대화 캐스팅 설계 (`find_study_note_corruption_issues()`로 출력 붕괴 감지 시 추론 강도 하향 재시도) |
+| **Stage 2: 묶음 대화 대본** | `gemini-4-hydrogen` | `low` | 고정 원문 프리픽스(컨텍스트 캐싱 극대화) + 2~3회 묶음 생성으로 호출·토큰 절감 (분량에 따라 25~45분 자동 조절, 최대 60분) |
+| **Stage 2: 다중 화자 TTS** | `gemini-3.8-flash-tts` | — | 2인 네이티브 멀티스피커 합성 + 조기 잘림 감지 시 문장 단위 자동 분할·재합성 및 0초 오디오 가드 (3인 예외 시 Cloud Chirp3-HD 병렬 자동 우회) |
 
-> **무료 → 유료 자동 전환(`api_tier=auto`)**: 모든 Gemini 호출은 `GEMINI_FREE_API_KEY`로 먼저 시도하며, 일일 할당량(RPD) 소진 시 실행 중간에 즉시 `GEMINI_API_KEY`(유료 프로젝트)로 전환해 끝까지 완주합니다(텍스트 LLM과 TTS 할당량은 별도 관리).
+> **무료 → 유료 자동 전환(`api_tier=auto`) & 할당량 보호**:
+> - 모든 Gemini 호출은 `GEMINI_FREE_API_KEY`로 먼저 시도하며, 일일 할당량(RPD) 소진 시 실행 중간에 즉시 `GEMINI_API_KEY`(유료 프로젝트)로 전환해 끝까지 완주합니다.
+> - `text` · `decision` · `tts` 모델 그룹은 할당량을 **독립적으로 관리**합니다.
+> - 무료 티어에서 1.5초 이내 Fast-fail 503 오류가 연속 발생하면 180초 쿨다운에 진입해 무료 RPD 낭비를 차단합니다.
 
 GitHub Actions에서 **`Actions → Deep Dive Knowledge Briefing → Run workflow`**로 수동 실행하면 텔레그램 알림과 `output/deep_dive/run_summary_*.json`에 단계별 실제 토큰·무료/유료 비용이 분리 기록됩니다.
 - 특정 논문이나 PDF 링크를 직접 요약하려면 `source_url` 또는 `search_title` 입력칸을 사용하면 됩니다.
@@ -67,8 +75,8 @@ Deep-Dive-Briefing/
 ├── Master_Index (Google Sheet)
 └── <5대 핵심 분야>/
     └── [YYYY-MM-DD] <제목>/
-        ├── [YYYY-MM-DD] <제목>.md (알렉산드리아 호환 구조화 연구 노트)
+        ├── [YYYY-MM-DD] <제목>.md (Markdown/Obsidian 호환 구조화 연구 노트)
         ├── [YYYY-MM-DD] <제목>_대본.md (대화형 오디오 대본 전문)
-        ├── <원문>.pdf (PDF 확보 시 — NotebookLM 투입 가능)
+        ├── <원문>.pdf (PDF 확보 시 — NotebookLM 등 활용 가능)
         └── full_text.txt
 ```
