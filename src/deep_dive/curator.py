@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 import os
 import time
 from typing import Any
 
 from pydantic import ValidationError
 
+from deep_dive.embedding_store import (
+    FATIGUE_SIM_THRESHOLD,
+    HistoryMatch,
+    evaluate_candidates_against_history,
+)
 from deep_dive.gemini_pool import (
     GeminiClientPool,
     read_decision_noul,
@@ -47,11 +53,18 @@ CURATOR_SYSTEM_INSTRUCTION = """당신은 서울대학교 철학·심리학 전�
   - 1순위 문헌이 출판사 403 차단이나 유료 장벽으로 전문 추출에 실패할 경우를 대비해, `picks`와 겹치지 않는 **2~3순위 대안 문헌 2~3편**을 `backup_picks`에 우선순위 순으로 지정하세요.
   - 각 `backup_picks` 항목에는 **그 백업 문헌 자체의 `sub_subject_kr`과 `unifying_angle_kr`**을 정확히 작성하세요.
   - 가급적 `PMC전문OA`, `PDF확보`, 또는 오픈 장문 에세이·보고서처럼 접근성이 좋은 고품질 문헌을 백업에 포함하세요.
+- `[기출 유사: ...]` 주석이 붙은 후보는 최근 아카이브와 주제가 겹치므로, 뚜렷이 새로운 관점·돌파구가 있는 압도적 랜드마크가 아니면 신선한 주제의 후보를 우선 선별하세요.
 - `candidate_index`는 반드시 입력 목록의 1-based 번호만 사용하세요.
 """
 
 
-def _format_candidate_summary(idx: int, c: SourceCandidate, *, abstract_limit: int = 380) -> str:
+def _format_candidate_summary(
+    idx: int,
+    c: SourceCandidate,
+    *,
+    abstract_limit: int = 380,
+    history_note: str = "",
+) -> str:
     badges: list[str] = []
     if c.wos_editions:
         badges.append(f"WoS: {c.wos_badge}")
@@ -74,11 +87,12 @@ def _format_candidate_summary(idx: int, c: SourceCandidate, *, abstract_limit: i
     if c.pmc_id:
         badges.append("PMC전문OA")
     badge_str = f" [{' | '.join(badges)}]" if badges else ""
+    note_line = f"\n    주의: {history_note}" if history_note else ""
     return (
         f"[{idx}] ({c.source_name} | {c.source_kind}{badge_str} | {c.published})\n"
         f"    제목: {c.title}\n"
         f"    힌트: {c.sub_topic_hint}\n"
-        f"    요약: {(c.abstract or '')[:abstract_limit]}"
+        f"    요약: {(c.abstract or '')[:abstract_limit]}{note_line}"
     )
 
 
@@ -99,10 +113,14 @@ def prescreen_curator_pool(
     max_pool: int = 20,
     max_screen: int = 120,
     model: str = DEFAULT_DECISION_MODEL,
+    history_entries: list[dict[str, Any]] | None = None,
+    history_matches_out: dict[int, HistoryMatch] | None = None,
+    today_kst: datetime | None = None,
 ) -> list[SourceCandidate]:
     """
     Decisions API(`gemini-decision-1`)로 전체 후보 풀(최대 120건)을 1차 스코어링·리랭킹해
     정예 Top-N(`max_pool`) 후보 풀을 구성합니다.
+    과거 임베딩 이력이 있으면 동일 논문 미러 차단(>=0.92) 및 주제 피로도 감쇠 감점을 함께 적용합니다.
     """
     seen = {u.strip().rstrip("/") for u in (covered_urls or set()) if u}
     fresh = [c for c in candidates if c.url.strip().rstrip("/") not in seen]
@@ -110,6 +128,37 @@ def prescreen_curator_pool(
         fresh = list(candidates)
     if not fresh:
         return []
+
+    history_matches: dict[int, HistoryMatch] = {}
+    mirrors_excluded = 0
+    if history_entries:
+        history_matches = evaluate_candidates_against_history(
+            fresh,
+            history_entries,
+            gemini_pool=gemini_pool,
+            usage_tracker=usage_tracker,
+            today_kst=today_kst,
+        )
+        non_mirrors = [
+            c
+            for c in fresh
+            if not (history_matches.get(id(c)) and history_matches[id(c)].is_mirror)
+        ]
+        mirrors_excluded = len(fresh) - len(non_mirrors)
+        if non_mirrors:
+            fresh = non_mirrors
+        if history_matches_out is not None:
+            for cid, m in history_matches.items():
+                if not m.is_mirror:
+                    history_matches_out[cid] = m
+        fatigue_cnt = sum(
+            1 for m in history_matches.values() if (not m.is_mirror and m.fatigue_penalty > 0)
+        )
+        if mirrors_excluded > 0 or fatigue_cnt > 0:
+            print(
+                f"   -> [Embedding] 과거 이력 대조: 미러 중복 {mirrors_excluded}건 제외, "
+                f"유사 주제 피로도 감점 {fatigue_cnt}건 반영"
+            )
 
     use_prescreen = os.getenv("DEEP_USE_DECISION_PRESCREEN", "1").strip().lower() not in (
         "0",
@@ -123,7 +172,7 @@ def prescreen_curator_pool(
         or not hasattr(gemini_pool, "create_decision")
     ):
         return build_curator_pool(
-            candidates=candidates,
+            candidates=fresh,
             covered_urls=covered_urls,
             theme=theme,
             max_pool=35,
@@ -195,7 +244,9 @@ def prescreen_curator_pool(
             dep_s = read_decision_score(answers.get(f"dep_{c_idx}"), default=0.0)
             exc_p = read_decision_noul(answers.get(f"exc_{c_idx}"), default=0.0)
             bib_b = _bibliometric_bonus(cand, theme)
-            total_score = fit_s + dep_s - 2.0 * exc_p + bib_b
+            hist_m = history_matches.get(id(cand))
+            fatigue_pen = hist_m.fatigue_penalty if (hist_m and not hist_m.is_mirror) else 0.0
+            total_score = fit_s + dep_s - 2.0 * exc_p + bib_b - fatigue_pen
             scored.append(
                 {
                     "cand": cand,
@@ -236,7 +287,7 @@ def prescreen_curator_pool(
             f"   [WARN] Decisions 1차 스크리닝 실패 ({exc}) -> 기존 정적 풀(35건)으로 폴백"
         )
         return build_curator_pool(
-            candidates=candidates,
+            candidates=fresh,
             covered_urls=covered_urls,
             theme=theme,
             max_pool=35,
@@ -357,6 +408,7 @@ def curate_candidates(
     usage_tracker: RunUsageTracker | None = None,
     gemini_pool: GeminiClientPool | None = None,
     preselected_pool: list[SourceCandidate] | None = None,
+    history_matches: dict[int, HistoryMatch] | None = None,
 ) -> CurationDecision:
     """수집된 후보 중 이미 다룬 URL을 제외하고 오늘의 문헌 1~3편과 순위별 백업을 선별합니다."""
     pool = (
@@ -372,7 +424,14 @@ def curate_candidates(
     if not pool:
         raise RuntimeError(f"테마 '{theme.theme_id}'에서 선별할 후보 문헌이 없습니다.")
 
-    lines = [_format_candidate_summary(idx, c, abstract_limit=380) for idx, c in enumerate(pool, start=1)]
+    lines: list[str] = []
+    for idx, c in enumerate(pool, start=1):
+        hist_note = ""
+        m = (history_matches or {}).get(id(c))
+        if m is not None and not m.is_mirror and m.similarity >= FATIGUE_SIM_THRESHOLD:
+            date_label = m.matched_date or "과거"
+            hist_note = f"[기출 유사: {date_label} '{m.matched_title}' (유사도 {m.similarity:.2f})]"
+        lines.append(_format_candidate_summary(idx, c, abstract_limit=380, history_note=hist_note))
 
     prompt = (
         f"오늘의 테마: {theme.emoji} {theme.label_kr} ({theme.theme_id})\n"

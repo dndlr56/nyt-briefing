@@ -132,6 +132,104 @@ def _load_recent_covered_urls(podcast_dir: Path, max_episodes: int = 3) -> set[s
     return urls
 
 
+def load_recent_covered_stories(
+    podcast_dir: Path,
+    max_episodes: int = 3,
+    max_stories: int = 36,
+) -> list[dict[str, str]]:
+    """최근 발행된 팟캐스트 에피소드(metadata.json)에서 다룬 개별 기사 제목·요약을 추출합니다."""
+    import json
+
+    from bs4 import BeautifulSoup
+
+    meta_path = podcast_dir / "episodes" / "metadata.json"
+    if not meta_path.exists():
+        return []
+    try:
+        episodes = json.loads(meta_path.read_text(encoding="utf-8"))
+        if not isinstance(episodes, list):
+            return []
+    except (OSError, json.JSONDecodeError):
+        return []
+
+    stories: list[dict[str, str]] = []
+    for ep in episodes[:max_episodes]:
+        if not isinstance(ep, dict):
+            continue
+        date_slug = str(ep.get("date_slug") or "")
+        structured = ep.get("stories")
+        if isinstance(structured, list) and structured:
+            for item in structured:
+                if not isinstance(item, dict):
+                    continue
+                stories.append(
+                    {
+                        "date_slug": date_slug,
+                        "title_kr": str(item.get("title_kr") or "").strip(),
+                        "title_en": str(item.get("title_en") or "").strip(),
+                        "source": str(item.get("source") or "").strip(),
+                        "summary": str(item.get("summary") or "").strip(),
+                        "url": str(item.get("url") or "").strip(),
+                    }
+                )
+                if len(stories) >= max_stories:
+                    return stories
+            continue
+
+        desc = str(ep.get("description_html") or "")
+        if not desc:
+            continue
+        soup = BeautifulSoup(desc, "html.parser")
+        for p_tag in soup.find_all("p"):
+            strong = p_tag.find("strong")
+            em = p_tag.find("em")
+            if strong is None or em is None:
+                continue
+            strong_txt = " ".join(strong.get_text(" ", strip=True).split())
+            # "<idx>. [<cat>] <title_kr>" 형태 파싱
+            import re
+
+            m_head = re.match(r"^\d+\.\s*\[[^\]]+\]\s*(.+)$", strong_txt)
+            if not m_head:
+                continue
+            title_kr = m_head.group(1).strip()
+            title_en = " ".join(em.get_text(" ", strip=True).split())
+            full_p_txt = " ".join(p_tag.get_text(" ", strip=True).split())
+            source = ""
+            m_src = re.search(r"\(([^()]+)\)\s*$", full_p_txt)
+            if m_src:
+                source = m_src.group(1).strip()
+
+            summary_parts: list[str] = []
+            url = ""
+            sib = p_tag.find_next_sibling()
+            if sib is not None and sib.name == "ul":
+                summary_parts = [
+                    " ".join(li.get_text(" ", strip=True).split())
+                    for li in sib.find_all("li")
+                ]
+                sib = sib.find_next_sibling()
+            if sib is not None and sib.name == "p":
+                a_tag = sib.find("a", href=True)
+                if a_tag is not None:
+                    url = str(a_tag["href"]).strip()
+
+            stories.append(
+                {
+                    "date_slug": date_slug,
+                    "title_kr": title_kr,
+                    "title_en": title_en,
+                    "source": source,
+                    "summary": " ".join(summary_parts),
+                    "url": url,
+                }
+            )
+            if len(stories) >= max_stories:
+                return stories
+
+    return stories
+
+
 def main() -> int:
     load_dotenv()
 
@@ -230,6 +328,7 @@ def main() -> int:
         print("[ERROR] No candidate articles fetched.", file=sys.stderr)
         return 1
 
+    recent_covered_stories: list[dict[str, str]] = []
     if args.podcast_dir is not None:
         covered_urls = _load_recent_covered_urls(args.podcast_dir, max_episodes=3)
         if covered_urls:
@@ -242,6 +341,7 @@ def main() -> int:
                 removed_cnt = before_cnt - len(candidates)
                 if removed_cnt > 0:
                     print(f"      Excluded {removed_cnt} recently covered article(s) from candidate pool.")
+        recent_covered_stories = load_recent_covered_stories(args.podcast_dir, max_episodes=3)
 
     gemini_pool = GeminiClientPool()
     initial_tier = gemini_pool.active_tier_for(DEFAULT_SELECTION_MODEL)
@@ -254,7 +354,10 @@ def main() -> int:
 
     print("[2/5] Stage 1 — Selecting top 10~12 global stories with Gemini...")
     selected_pairs = select_articles(
-        candidates, usage_tracker=usage_tracker, gemini_pool=gemini_pool
+        candidates,
+        usage_tracker=usage_tracker,
+        gemini_pool=gemini_pool,
+        recent_covered_stories=recent_covered_stories,
     )
     src_counts: dict[str, int] = {}
     for c, _ in selected_pairs:

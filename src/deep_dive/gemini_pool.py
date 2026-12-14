@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import math
 import os
 import time
 from typing import Any
 
 from google import genai
+from google.genai import types as genai_types
 
 from usage_tracker import RunUsageTracker
+
+
+DEFAULT_EMBEDDING_MODEL = "gemini-embedding-2"
+DEFAULT_EMBEDDING_DIM = 768
 
 
 def _is_quota_or_rate_error(exc: Exception) -> bool:
@@ -62,6 +68,8 @@ def _model_group(model: str) -> str:
         return "tts"
     if "decision" in lowered:
         return "decision"
+    if "embedding" in lowered:
+        return "embedding"
     return "text"
 
 
@@ -164,6 +172,16 @@ class GeminiClientPool:
                 tier = "free" if self.free_api_key else "paid"
             else:
                 tier = "paid" if self.paid_api_key else "free"
+            self._group_tier[group] = tier
+            return tier
+        if group == "embedding":
+            embed_tier_env = (os.getenv("GEMINI_EMBEDDING_TIER") or "").strip().lower()
+            if self.mode == "paid" or embed_tier_env == "paid":
+                tier = "paid" if self.paid_api_key else "free"
+            elif self.mode == "free" or embed_tier_env == "free":
+                tier = "free" if self.free_api_key else "paid"
+            else:
+                tier = "free" if self.free_api_key else "paid"
             self._group_tier[group] = tier
             return tier
         if self.mode == "paid":
@@ -588,3 +606,130 @@ class GeminiClientPool:
                     break
 
         raise RuntimeError(f"{stage} Decisions API 호출 실패: {last_exc}")
+
+    def embed_contents(
+        self,
+        *,
+        texts: list[str],
+        stage: str,
+        model: str = DEFAULT_EMBEDDING_MODEL,
+        output_dimensionality: int = DEFAULT_EMBEDDING_DIM,
+        batch_size: int = 50,
+        usage_tracker: RunUsageTracker | None = None,
+        max_retries: int = 2,
+    ) -> tuple[list[list[float]], str]:
+        """
+        client.models.embed_content(...)로 텍스트 목록의 개별 임베딩을 생성합니다.
+        - `gemini-embedding-2`는 list[str] 전달 시 단일 벡터로 합산하므로 항목별 types.Content로 감쌉니다.
+        - `embedding` 그룹은 무료 키를 우선 사용하며 429/503/타임아웃 시 유료 키로 자동 전환합니다.
+        """
+        if not texts:
+            return [], self.active_tier_for(model)
+
+        sanitized: list[str] = []
+        for raw in texts:
+            cleaned = (raw or "").strip()[:12_000]
+            sanitized.append(cleaned if cleaned else " ")
+
+        group = _model_group(model)
+        chunk_size = max(1, int(batch_size))
+        all_vectors: list[list[float]] = []
+        last_tier = self.active_tier_for(model)
+
+        config = genai_types.EmbedContentConfig(
+            output_dimensionality=output_dimensionality
+        )
+
+        for start in range(0, len(sanitized), chunk_size):
+            batch_texts = sanitized[start : start + chunk_size]
+            batch_contents = [
+                genai_types.Content(parts=[genai_types.Part(text=t)])
+                for t in batch_texts
+            ]
+            last_exc: Exception | None = None
+            generic_retry_count = 0
+            max_total_attempts = max(max_retries + 4, 6)
+            chunk_done = False
+
+            for _ in range(1, max_total_attempts):
+                tier = self.active_tier_for(model)
+                client = self._get_client(tier)
+                started_at = time.monotonic()
+                try:
+                    resp = client.models.embed_content(
+                        model=model,
+                        contents=batch_contents,
+                        config=config,
+                    )
+                    raw_embeddings = getattr(resp, "embeddings", None) or []
+                    batch_vecs: list[list[float]] = []
+                    for emb in raw_embeddings:
+                        vals = getattr(emb, "values", None)
+                        if vals is not None:
+                            vec = [float(v) for v in vals]
+                            norm = math.sqrt(sum(v * v for v in vec))
+                            if norm > 0.0:
+                                vec = [v / norm for v in vec]
+                            batch_vecs.append(vec)
+                    if len(batch_vecs) != len(batch_texts):
+                        raise RuntimeError(
+                            f"임베딩 응답 수 불일치 (요청={len(batch_texts)}, 응답={len(batch_vecs)})"
+                        )
+                    all_vectors.extend(batch_vecs)
+                    last_tier = tier
+                    self._last_call_tier[group] = tier
+                    if usage_tracker is not None:
+                        usage_tracker.add_embedding(
+                            resp,
+                            stage=stage,
+                            model=model,
+                            tier=tier,
+                            fallback_texts=batch_texts,
+                        )
+                    chunk_done = True
+                    break
+                except Exception as exc:
+                    last_exc = exc
+                    elapsed = time.monotonic() - started_at
+                    err_lower = str(exc).lower()
+                    exc_name_lower = type(exc).__name__.lower()
+                    err_brief = _format_exc_brief(exc)
+
+                    is_quota = _is_quota_or_rate_error(exc)
+                    is_timeout = (
+                        "timeout" in err_lower
+                        or "timed out" in err_lower
+                        or "interrupted" in err_lower
+                        or "timeout" in exc_name_lower
+                        or "interrupted" in exc_name_lower
+                    )
+                    is_503 = (
+                        "503" in err_lower
+                        or "unavailable" in err_lower
+                        or "overloaded" in err_lower
+                        or "high demand" in err_lower
+                        or "internalservererror" in exc_name_lower
+                    )
+
+                    if tier == "free" and (is_quota or is_timeout or is_503) and self.has_paid_fallback:
+                        if self.switch_group_to_paid(model, reason=err_brief):
+                            if usage_tracker is not None:
+                                usage_tracker.fallback_to_paid = True
+                            continue
+
+                    if generic_retry_count < max_retries:
+                        generic_retry_count += 1
+                        wait_sec = 3 * generic_retry_count
+                        print(
+                            f"      [WARN] {stage} [{tier}] embedding failed "
+                            f"(attempt {generic_retry_count}/{max_retries}, {elapsed:.1f}s): "
+                            f"{type(exc).__name__}: {err_brief}. Retrying in {wait_sec}s..."
+                        )
+                        time.sleep(wait_sec)
+                    else:
+                        break
+
+            if not chunk_done:
+                raise RuntimeError(f"{stage} Embedding API 호출 실패: {last_exc}")
+
+        return all_vectors, last_tier

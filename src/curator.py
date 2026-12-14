@@ -9,6 +9,7 @@ from typing import Any, List
 
 from pydantic import BaseModel, Field, ValidationError
 
+from deep_dive.embedding_store import cosine_similarity
 from deep_dive.gemini_pool import (
     GeminiClientPool,
     read_decision_choice,
@@ -167,6 +168,14 @@ Evaluate whether two articles cover the same core story or event:
 - True: Same core story, event, or ongoing episode — including a main report paired with an explainer, key takeaways, follow-up hearing notice, interview, or reaction on the same story (whether from the same outlet or different outlets).
 - False: Clearly distinct events or unrelated topics."""
 
+DECISION_REPEAT_RUBRIC = """[Cross-Day Story Repeat Rubric]
+Evaluate whether today's article [i] merely repeats a story already covered in [Recent Covered Stories P1..PM]:
+- True: Today's article merely repeats, recaps, or provides delayed/echo coverage of the same fact/event already covered in [P1..PM] without materially new developments, fresh official/market reactions, or new figures.
+- False: Clearly distinct event, OR a genuinely new follow-up development, decision, or reaction with substantive new information even if on the same ongoing topic."""
+
+MORNING_EMBED_DUP_THRESHOLD = 0.70
+MORNING_REPEAT_THRESHOLD = 0.65
+
 DECISION_CATEGORY_TO_KR: dict[str, str] = {
     "tech_ai": "테크·AI",
     "econ_invest": "경제·투자",
@@ -210,6 +219,58 @@ def _title_overlap_tokens(title: str) -> set[str]:
     }
 
 
+def _build_same_day_dup_pairs(
+    shortlist: list[dict[str, Any]],
+    client_pool: GeminiClientPool,
+    usage_tracker: RunUsageTracker | None = None,
+) -> list[tuple[int, int]]:
+    """
+    상위 후보 풀의 당일 중복 의심 쌍을 생성합니다.
+    - 임베딩(`gemini-embedding-2`) 사용 가능 시 카테고리·표현을 초월한 코사인 유사도(>=0.70) + 제목 키워드 겹침을 결합.
+    - 임베딩 비활성화/오류 시 기존 `same_cat or shared_kw` 휴리스틱으로 안전 폴백.
+    """
+    title_tokens = [_title_overlap_tokens(item["art"].title) for item in shortlist]
+    use_embed = os.getenv("GEMINI_USE_EMBEDDING_DEDUP", "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+    )
+    if use_embed and len(shortlist) >= 2 and hasattr(client_pool, "embed_contents"):
+        try:
+            texts = [
+                f"{item['art'].title}\n{(item['art'].trail_text or '')[:300]}"
+                for item in shortlist
+            ]
+            vecs, _ = client_pool.embed_contents(
+                texts=texts,
+                stage="기사 선별 (당일 유사도 임베딩)",
+                usage_tracker=usage_tracker,
+            )
+            if len(vecs) == len(shortlist):
+                scored_pairs: list[tuple[float, int, int]] = []
+                for i in range(len(shortlist)):
+                    for j in range(i + 1, len(shortlist)):
+                        sim = cosine_similarity(vecs[i], vecs[j])
+                        shared_kw = bool(title_tokens[i] & title_tokens[j])
+                        if sim >= MORNING_EMBED_DUP_THRESHOLD or shared_kw:
+                            scored_pairs.append((sim, i, j))
+                scored_pairs.sort(key=lambda item: item[0], reverse=True)
+                return [(i, j) for _, i, j in scored_pairs[:120]]
+        except Exception as exc:
+            print(f"      [WARN] Stage 1 embedding recall failed ({exc}); using heuristic pairs.")
+
+    dup_pairs: list[tuple[int, int]] = []
+    for i in range(len(shortlist)):
+        for j in range(i + 1, len(shortlist)):
+            same_cat = shortlist[i]["cat_kr"] == shortlist[j]["cat_kr"]
+            shared_kw = bool(title_tokens[i] & title_tokens[j])
+            if same_cat or shared_kw:
+                dup_pairs.append((i, j))
+                if len(dup_pairs) >= 120:
+                    return dup_pairs
+    return dup_pairs
+
+
 def _select_articles_with_decision(
     candidates: list[ArticleCandidate],
     client_pool: GeminiClientPool,
@@ -217,6 +278,7 @@ def _select_articles_with_decision(
     model: str = DEFAULT_DECISION_MODEL,
     target_count: int = 11,
     max_per_source: int = 5,
+    recent_covered_stories: list[dict[str, str]] | None = None,
 ) -> list[tuple[ArticleCandidate, str]]:
     """Decisions API(`gemini-decision-1`) 2패스 평가로 노이즈 필터·중요도 점수·카테고리·중복 제거를 수행합니다."""
     pool = candidates[:120]
@@ -277,37 +339,58 @@ def _select_articles_with_decision(
 
     shortlist = kept[: min(len(kept), 28)]
 
-    # 2패스: 상위 후보 풀 내 동일/타 매체 불문 동일 핵심 스토리·해설·후속기사 중복 판별
-    dup_pairs: list[tuple[int, int]] = []
-    title_tokens = [_title_overlap_tokens(item["art"].title) for item in shortlist]
-    for i in range(len(shortlist)):
-        for j in range(i + 1, len(shortlist)):
-            same_cat = shortlist[i]["cat_kr"] == shortlist[j]["cat_kr"]
-            shared_kw = bool(title_tokens[i] & title_tokens[j])
-            if same_cat or shared_kw:
-                dup_pairs.append((i, j))
-                if len(dup_pairs) >= 120:
-                    break
-        if len(dup_pairs) >= 120:
-            break
+    # 2패스: 상위 후보 풀 내 당일 중복 + 최근 3회차 기출 기사 재탕 여부를 Decisions 1회 호출로 판별
+    dup_pairs = _build_same_day_dup_pairs(
+        shortlist=shortlist,
+        client_pool=client_pool,
+        usage_tracker=usage_tracker,
+    )
+    recent_stories = [s for s in (recent_covered_stories or []) if isinstance(s, dict)][:36]
 
-    duplicate_loser_positions: set[int] = set()
-    if dup_pairs:
-        shortlist_input = (
-            DECISION_DEDUP_RUBRIC
-            + "\n\n"
-            + "\n".join(
+    same_day_losers: set[int] = set()
+    cross_day_losers: set[int] = set()
+    if dup_pairs or recent_stories:
+        input_sections = [
+            DECISION_DEDUP_RUBRIC,
+            "\n".join(
                 _format_candidate_block(pos + 1, item["art"])
                 for pos, item in enumerate(shortlist)
-            )
-        )
-        dup_questions = {
+            ),
+        ]
+        dup_questions: dict[str, dict[str, Any]] = {
             f"dup_{i}_{j}": {
                 "type": "noul",
                 "instructions": f"Are [{i + 1}] and [{j + 1}] the same core story per rubric?",
             }
             for i, j in dup_pairs
         }
+
+        if recent_stories:
+            recent_lines: list[str] = []
+            for r_idx, st in enumerate(recent_stories, start=1):
+                r_date = st.get("date_slug") or ""
+                r_src = st.get("source") or ""
+                r_title = st.get("title_en") or st.get("title_kr") or ""
+                r_sum = (st.get("summary") or "")[:180]
+                recent_lines.append(
+                    f"[P{r_idx}] ({r_date} | {r_src}) {r_title}"
+                    + (f" — {r_sum}" if r_sum else "")
+                )
+            input_sections.append(
+                DECISION_REPEAT_RUBRIC
+                + "\n\n[Recent Covered Stories P1..PM]\n"
+                + "\n".join(recent_lines)
+            )
+            for pos in range(len(shortlist)):
+                dup_questions[f"rep_{pos}"] = {
+                    "type": "noul",
+                    "instructions": (
+                        f"Is today's [{pos + 1}] merely repeating one of [P1..P{len(recent_stories)}] "
+                        "without materially new developments per rubric?"
+                    ),
+                }
+
+        shortlist_input = "\n\n".join(input_sections)
         try:
             resp2, _ = client_pool.create_decision(
                 model=model,
@@ -318,10 +401,18 @@ def _select_articles_with_decision(
             )
             answers2 = getattr(resp2, "answers", None) or {}
             for i, j in dup_pairs:
-                if i in duplicate_loser_positions or j in duplicate_loser_positions:
+                if i in same_day_losers or j in same_day_losers:
                     continue
                 if read_decision_noul(answers2.get(f"dup_{i}_{j}"), default=0.0) >= 0.62:
-                    duplicate_loser_positions.add(j)
+                    same_day_losers.add(j)
+            if recent_stories:
+                for pos in range(len(shortlist)):
+                    if read_decision_noul(answers2.get(f"rep_{pos}"), default=0.0) >= MORNING_REPEAT_THRESHOLD:
+                        cross_day_losers.add(pos)
+                if cross_day_losers:
+                    print(
+                        f"      [Dedup] 최근 회차 단순 재탕 의심 {len(cross_day_losers)}건 제외 대상 반영"
+                    )
         except Exception as exc:
             print(f"      [WARN] Stage 1 duplicate check skipped ({exc}).")
 
@@ -333,7 +424,7 @@ def _select_articles_with_decision(
     for pos, item in enumerate(shortlist):
         if len(chosen_positions) >= desired_total:
             break
-        if pos in duplicate_loser_positions:
+        if pos in same_day_losers or pos in cross_day_losers:
             continue
         src = item["art"].source
         if source_counts.get(src, 0) >= max_per_source:
@@ -342,12 +433,22 @@ def _select_articles_with_decision(
         chosen_set.add(pos)
         source_counts[src] = source_counts.get(src, 0) + 1
 
-    # 매체 상한으로 인해 최소 10건에 미달할 경우 상한 완화 보충
+    # 매체 상한으로 인해 최소 10건에 미달할 경우 상한 완화 보충 (당일·다일 중복 제외 유지)
     if len(chosen_positions) < min(10, len(pool)):
         for pos, item in enumerate(shortlist):
             if len(chosen_positions) >= desired_total:
                 break
-            if pos in chosen_set or pos in duplicate_loser_positions:
+            if pos in chosen_set or pos in same_day_losers or pos in cross_day_losers:
+                continue
+            chosen_positions.append(pos)
+            chosen_set.add(pos)
+
+    # 여전히 최소 10건 미달 시, 당일 중복은 엄격히 제외하되 다일 재탕 제외만 완화해 편수 확보
+    if len(chosen_positions) < min(10, len(pool)) and cross_day_losers:
+        for pos, item in enumerate(shortlist):
+            if len(chosen_positions) >= desired_total:
+                break
+            if pos in chosen_set or pos in same_day_losers:
                 continue
             chosen_positions.append(pos)
             chosen_set.add(pos)
@@ -375,6 +476,7 @@ def select_articles(
     model: str | None = None,
     usage_tracker: RunUsageTracker | None = None,
     gemini_pool: GeminiClientPool | None = None,
+    recent_covered_stories: list[dict[str, str]] | None = None,
 ) -> list[tuple[ArticleCandidate, str]]:
     """1단계: Guardian + BBC + CNBC + NPR 후보 목록에서 10~12개 글로벌 기사를 선별합니다."""
     if not candidates:
@@ -406,6 +508,7 @@ def select_articles(
                 client_pool=client_pool,
                 usage_tracker=usage_tracker,
                 model=decision_model,
+                recent_covered_stories=recent_covered_stories,
             )
         except Exception as exc:
             print(

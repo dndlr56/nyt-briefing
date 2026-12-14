@@ -41,7 +41,7 @@ flowchart LR
         D6 --> D7["2인 대화 TTS: gemini-3.8-flash-tts"]
     end
 
-    Pool["공통 코어: GeminiClientPool (무료 -> 유료 자동 전환, text/decision/tts 독립 관리)"] -.-> M3
+    Pool["공통 코어: GeminiClientPool (무료 -> 유료 자동 전환, text/decision/embedding/tts 독립 관리)"] -.-> M3
     Pool -.-> M4
     Pool -.-> D2
     Pool -.-> D3
@@ -64,7 +64,7 @@ flowchart LR
 - **4개 매체 균형 수집 & 전문 확보** ([`src/guardian_fetcher.py`](src/guardian_fetcher.py), [`src/rss_news_fetcher.py`](src/rss_news_fetcher.py)): **The Guardian**(Open Platform API) + **BBC · CNBC · NPR**(공식 RSS + 본문 전문 추출)에서 최근 24시간 후보를 수집하고(후보 18건 미만 시 36시간으로 자동 확장), 교차 매체 동일 속보 및 최근 3회차 기출 URL 중복을 제거합니다.
 - **Decision 1 기반 2-Pass 선별** ([`src/curator.py`](src/curator.py)):
   - **Pass 1**: `gemini-decision-1`으로 각 후보의 노이즈 여부(지엽적 내부 정쟁·연예·스포츠 제외), 중요도(`0~4`), 6개 카테고리(`테크·AI`, `경제·투자`, `글로벌 기업`, `인프라·에너지`, `건강·과학`, `글로벌 시사`)를 평가합니다.
-  - **Pass 2**: 상위 후보 쌍을 `gemini-decision-1`으로 재검사해 동일 사건·후속 해설 클러스터를 1건만 남기고 매체 균형 및 전반/후반 흐름에 맞춰 **10~12건**을 최종 확정합니다. (Decisions API 오류 시 `gemini-4-hydrogen` / `gemini-3.5-flash-lite`(`thinking=medium`)로 자동 폴백)
+  - **Pass 2**: `gemini-embedding-2` 일회성 유사도(`≥0.70`)로 표현·카테고리가 다른 동일 속보 의심 쌍을 추려내고, 최근 3회차 기출 기사 목록과 함께 `gemini-decision-1`으로 **당일 중복 및 진전 없는 단순 재탕**만 정밀 제거한 뒤 매체 균형에 맞춰 **10~12건**을 최종 확정합니다. (Decisions API 오류 시 `gemini-4-hydrogen` / `gemini-3.5-flash-lite`(`thinking=medium`)로 자동 폴백)
 - **1인 앵커 해설 대본 & 쇼노트** ([`src/script_writer.py`](src/script_writer.py)): `gemini-4-hydrogen`이 15~18분 분량(공백 포함 약 6,500~7,600자)의 구어체 해설 대본과 AntennaPod 설명란용 핵심 요약 쇼노트를 한 번에 생성합니다.
 - **TTS 합성 & 자동 폴백** ([`src/audio_generator.py`](src/audio_generator.py)): 기본 `gemini_tts`(`gemini-3.8-flash-lite-tts`, 10종의 공식 여성 보이스 매일 자동 순환 `auto_rotate`)를 사용하며, 필요 시 `google_cloud_tts`(Chirp3-HD/Neural2) 또는 `edge_tts`(`ko-KR-HyunsuMultilingualNeural`)로 전환·폴백합니다.
 
@@ -90,7 +90,7 @@ flowchart LR
 | 단계 | 기본 모델 / 엔진 | 추론 수준 (`thinking`) | 역할 ([코드](src/deep_dive/)) |
 | :--- | :--- | :--- | :--- |
 | **1. 문헌 수집 & 검증** | 학술 API + WoS 인덱스 | — | OpenAlex·S2·Europe PMC·CORE v3·arXiv·Unpaywall·RSS 결합 및 오프라인 WoS(`SCIE`/`SSCI`/`AHCI`/`ESCI`) 검증 ([`sources.py`](src/deep_dive/sources.py), [`wos_index.py`](src/deep_dive/wos_index.py)) |
-| **2. 1차 사전 선별** | `gemini-decision-1` | — | 최대 120건 후보를 테마 적합도·심층성·제외 기준으로 평가해 정예 **Top 20** 풀로 압축 ([`curator.py`](src/deep_dive/curator.py)) |
+| **2. 1차 사전 선별** | `gemini-decision-1` + `gemini-embedding-2` | — | 영속 이력(`history_embeddings.json`, 최대 365편)으로 미러 중복(≥0.92) 차단·주제 피로도 감점 후 최대 120건 후보를 정예 **Top 20** 풀로 압축 ([`curator.py`](src/deep_dive/curator.py), [`embedding_store.py`](src/deep_dive/embedding_store.py)) |
 | **3. 문헌·백업 선별** | `gemini-4-hydrogen` | `low` | `single_deep_dive`(1편) vs `multi_synthesis`(2~3편) 모드 판단 및 2~3순위 `backup_picks` 지정 ([`curator.py`](src/deep_dive/curator.py)) |
 | **4. 본문 품질 게이트** | `gemini-decision-1` | — | 추출 본문의 도입·중간·결말 발췌를 검사해 페이월·깨진 인코딩·정오표/스텁 문헌 차단 후 백업 문헌으로 자동 전환 ([`curator.py`](src/deep_dive/curator.py)) |
 | **5. Stage 1 연구 노트** | `gemini-4-hydrogen` | `medium` | 원문 충실 구조화 요약 노트, 5대 핵심 탭 분류, 담백한 2인(기본) 대화 캐스팅 설계 ([`writer.py`](src/deep_dive/writer.py)) |
@@ -109,7 +109,7 @@ flowchart LR
 
 - **통합 `GeminiClientPool` 무료 → 유료 자동 전환** ([`src/deep_dive/gemini_pool.py`](src/deep_dive/gemini_pool.py)):
   - 모닝·Deep Dive 양쪽 파이프라인에 공통 적용되며, `api_tier=auto` 기본값으로 `GEMINI_FREE_API_KEY`를 먼저 호출하다가 일일 할당량(RPD) 소진 시 실행 중간에 즉시 `GEMINI_API_KEY`(유료)로 무중단 전환합니다.
-  - `text` · `decision` · `tts` 모델 그룹의 할당량을 **독립적으로 추적**해 한 그룹이 소진되어도 다른 그룹의 무료 티어를 계속 활용합니다.
+  - `text` · `decision` · `embedding` · `tts` 모델 그룹의 할당량을 **독립적으로 추적**해 한 그룹이 소진되어도 다른 그룹의 무료 티어를 계속 활용합니다.
   - 1.5초 이내에 떨어지는 **Fast-fail 503**이 연속 발생하면 180초 쿨다운을 걸어 무료 RPD가 무의미하게 소모되는 현상을 방지하고, [`src/usage_tracker.py`](src/usage_tracker.py)로 티어별 토큰·예상 비용을 분리 기록합니다.
 - **Stage 1 Structured Output 붕괴 감지 & 재시도** ([`src/deep_dive/writer.py`](src/deep_dive/writer.py)):
   - `find_study_note_corruption_issues()`가 더미 토큰(`"a"`, `"b"` 등), 비정상 단문, 요약 표 라벨 폭주를 감지하면 추론 강도를 한 단계 낮춰 자동 재시도합니다.
@@ -250,6 +250,7 @@ nyt-briefing/
 │       ├── sources.py              # 다중 학술 DB/RSS 수집 & 전문 추출
 │       ├── wos_index.py            # 오프라인 WoS Core 저널 검증기
 │       ├── curator.py              # Decision 1 사전 선별·품질 게이트 & 큐레이션
+│       ├── embedding_store.py      # gemini-embedding-2 장기 이력 저장·백필·미러/피로도 평가
 │       ├── writer.py               # Stage 1 연구 노트(품질 가드) & Stage 2 대화 대본
 │       ├── gemini_pool.py          # 무료->유료 Failover & 503 쿨다운 클라이언트 풀
 │       ├── web_publisher.py        # 웹 리더 HTML & Deep Dive RSS 발행

@@ -67,6 +67,7 @@ class PublishedDeepDive:
     feed_url: str
     mp3_url: str | None
     slug: str
+    guid: str = ""
 
 
 def _format_itunes_duration(seconds: int) -> str:
@@ -1631,4 +1632,5 @@ def publish_deep_dive(
         feed_url=unified_feed_url,
         mp3_url=mp3_url,
         slug=slug,
+        guid=guid,
     )

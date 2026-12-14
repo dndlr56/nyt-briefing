@@ -19,6 +19,8 @@ MODEL_PRICING_PER_1M: dict[str, tuple[float, float, float]] = {
     "gemini-3.8-flash-tts": (0.50, 0.125, 9.00),
     "gemini-3.8-flash-lite-tts": (0.50, 0.125, 6.00),
     "gemini-decision-1": (0.10, 0.10, 0.0),
+    "gemini-embedding-2": (0.20, 0.20, 0.0),
+    "gemini-embedding-001": (0.15, 0.15, 0.0),
 }
 DEFAULT_PRICING_PER_1M: tuple[float, float, float] = (1.50, 0.075, 7.50)
 KRW_PER_USD = 1400
@@ -140,6 +142,65 @@ def extract_decision_usage(
     )
 
 
+def extract_embedding_usage(
+    embed_resp: Any,
+    stage: str,
+    model: str,
+    tier: str = "",
+    fallback_texts: list[str] | None = None,
+) -> GeminiCallUsage:
+    """Gemini Embedding API 응답에서 입력 토큰 통계를 안전하게 추출합니다 (출력 토큰은 항상 0)."""
+    usage_meta = getattr(embed_resp, "usage_metadata", None)
+    if usage_meta is None and isinstance(embed_resp, dict):
+        usage_meta = embed_resp.get("usage_metadata")
+
+    input_tokens = _read_int(
+        usage_meta,
+        "prompt_token_count",
+        "total_token_count",
+        "input_tokens",
+        "total_input_tokens",
+    )
+
+    if input_tokens == 0:
+        embeddings = (
+            embed_resp.get("embeddings")
+            if isinstance(embed_resp, dict)
+            else getattr(embed_resp, "embeddings", None)
+        )
+        if isinstance(embeddings, (list, tuple)):
+            stat_sum = 0
+            for emb in embeddings:
+                stats = emb.get("statistics") if isinstance(emb, dict) else getattr(emb, "statistics", None)
+                stat_sum += _read_int(stats, "token_count")
+            input_tokens = stat_sum
+
+    if input_tokens == 0:
+        resp_meta = (
+            embed_resp.get("metadata")
+            if isinstance(embed_resp, dict)
+            else getattr(embed_resp, "metadata", None)
+        )
+        billable_chars = _read_int(resp_meta, "billable_character_count")
+        if billable_chars > 0:
+            input_tokens = max(1, billable_chars // 4)
+        elif fallback_texts:
+            total_chars = sum(len(t or "") for t in fallback_texts)
+            if total_chars > 0:
+                input_tokens = max(1, total_chars // 4)
+
+    return GeminiCallUsage(
+        stage=stage,
+        model=model,
+        input_tokens=input_tokens,
+        cached_input_tokens=0,
+        output_tokens=0,
+        thought_tokens=0,
+        total_tokens=input_tokens,
+        tier=tier,
+    )
+
+
 def is_rate_limit_error(exc: Exception) -> bool:
     """Gemini API 429 / 할당량(quota) 초과 오류인지 판별합니다."""
     msg = str(exc).lower()
@@ -246,6 +307,26 @@ class RunUsageTracker:
         resolved_tier = (tier or self.api_tier or "paid").strip().lower()
         record = extract_decision_usage(
             decision_resp, stage=stage, model=model, tier=resolved_tier
+        )
+        self.calls.append(record)
+        return record
+
+    def add_embedding(
+        self,
+        embed_resp: Any,
+        stage: str,
+        model: str,
+        tier: str | None = None,
+        fallback_texts: list[str] | None = None,
+    ) -> GeminiCallUsage:
+        self.refresh_tier_from_env()
+        resolved_tier = (tier or self.api_tier or "paid").strip().lower()
+        record = extract_embedding_usage(
+            embed_resp,
+            stage=stage,
+            model=model,
+            tier=resolved_tier,
+            fallback_texts=fallback_texts,
         )
         self.calls.append(record)
         return record

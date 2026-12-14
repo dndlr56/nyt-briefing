@@ -28,6 +28,11 @@ from deep_dive.curator import (
     validate_fetched_document_with_decision,
 )
 from deep_dive.drive_archiver import archive_to_google_drive, is_drive_configured
+from deep_dive.embedding_store import (
+    HistoryMatch,
+    append_episode_embedding,
+    sync_history_store_with_metadata,
+)
 from deep_dive.gemini_pool import GeminiClientPool
 from deep_dive.models import CurationDecision, CuratedPick, FetchedDocument
 from deep_dive.notifier import build_deep_dive_telegram_message, notify_deep_dive_telegram
@@ -259,6 +264,16 @@ def main() -> int:
             return 0
 
         print("\n[2/6] 문헌 선별 및 전문(Full-text) 추출 중...")
+        history_entries: list[dict] = []
+        if args.podcast_dir is not None:
+            history_store = sync_history_store_with_metadata(
+                args.podcast_dir,
+                gemini_pool=gemini_pool,
+                usage_tracker=usage_tracker,
+            )
+            history_entries = history_store.get("entries", [])
+
+        history_matches: dict[int, HistoryMatch] = {}
         pool = prescreen_curator_pool(
             candidates=candidates,
             theme=theme,
@@ -266,6 +281,9 @@ def main() -> int:
             gemini_pool=gemini_pool,
             usage_tracker=usage_tracker,
             max_pool=20,
+            history_entries=history_entries,
+            history_matches_out=history_matches,
+            today_kst=now_kst,
         )
         decision = curate_candidates(
             candidates=candidates,
@@ -275,6 +293,7 @@ def main() -> int:
             usage_tracker=usage_tracker,
             gemini_pool=gemini_pool,
             preselected_pool=pool,
+            history_matches=history_matches,
         )
 
         print(
@@ -507,6 +526,18 @@ def main() -> int:
         )
         print(f"   -> 웹 리더 발행: {published.article_url}")
         print(f"   -> 독립 RSS 갱신: {published.feed_url}")
+        if append_episode_embedding(
+            args.podcast_dir,
+            guid=published.guid,
+            date_slug=date_slug,
+            theme_id=display_theme.theme_id,
+            note=note,
+            docs=selected_docs,
+            decision=decision,
+            gemini_pool=gemini_pool,
+            usage_tracker=usage_tracker,
+        ):
+            print("   -> [Embedding] 신규 에피소드 임베딩 이력 저장 완료")
 
     if not args.skip_drive and is_drive_configured():
         try:

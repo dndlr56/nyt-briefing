@@ -2522,6 +2522,418 @@ class DeepDivePipelineTests(unittest.TestCase):
             self.assertTrue(ok_manual)
             mock_cd.assert_not_called()
 
+    def test_gemini_pool_embed_contents_failover_and_usage(self) -> None:
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from deep_dive.gemini_pool import GeminiClientPool
+        from usage_tracker import RunUsageTracker
+
+        class _FakeModels:
+            def __init__(self, tier: str, log: list[dict]) -> None:
+                self.tier = tier
+                self.log = log
+
+            def embed_content(self, *, model: str, contents: list, config: object) -> object:
+                self.log.append({"tier": self.tier, "model": model, "contents": contents, "config": config})
+                if self.tier == "free":
+                    raise RuntimeError("429 RESOURCE_EXHAUSTED quota exceeded")
+                embs = [
+                    SimpleNamespace(
+                        values=[3.0, 4.0] + [0.0] * 766,
+                        statistics=SimpleNamespace(token_count=12),
+                    )
+                    for _ in contents
+                ]
+                return SimpleNamespace(
+                    embeddings=embs,
+                    usage_metadata=SimpleNamespace(prompt_token_count=len(contents) * 12),
+                )
+
+        call_log: list[dict] = []
+        pool = GeminiClientPool(free_api_key="free-k", paid_api_key="paid-k", mode="auto")
+        self.assertEqual(pool.active_tier_for("gemini-embedding-2"), "free")
+        fake_free = SimpleNamespace(models=_FakeModels("free", call_log))
+        fake_paid = SimpleNamespace(models=_FakeModels("paid", call_log))
+        tracker = RunUsageTracker(api_tier="free")
+
+        with mock.patch.object(
+            pool,
+            "_get_client",
+            side_effect=lambda tier: fake_free if tier == "free" else fake_paid,
+        ):
+            vecs, used_tier = pool.embed_contents(
+                texts=["First paper abstract", "Second paper abstract"],
+                stage="테스트 임베딩",
+                usage_tracker=tracker,
+            )
+
+        self.assertEqual(used_tier, "paid")
+        self.assertEqual(pool.active_tier_for("gemini-embedding-2"), "paid")
+        self.assertTrue(tracker.fallback_to_paid)
+        self.assertEqual(len(vecs), 2)
+        self.assertEqual(len(vecs[0]), 768)
+        self.assertAlmostEqual(vecs[0][0], 0.6, places=5)
+        self.assertAlmostEqual(vecs[0][1], 0.8, places=5)
+        # gemini-embedding-2 단일 벡터 합산 방지를 위해 항목별 types.Content로 래핑되었는지 확인
+        paid_call = [c for c in call_log if c["tier"] == "paid"][0]
+        self.assertEqual(len(paid_call["contents"]), 2)
+        self.assertTrue(hasattr(paid_call["contents"][0], "parts"))
+        self.assertEqual(tracker.total_input_tokens, 24)
+        self.assertAlmostEqual(tracker.actual_paid_usd(), 24 / 1_000_000 * 0.20, places=8)
+
+    def test_morning_embedding_recall_and_cross_day_repeat_dedup(self) -> None:
+        from datetime import datetime, timezone
+        import json
+        import os
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from curator import DailyBriefing, CuratedArticle, select_articles
+        from guardian_fetcher import ArticleCandidate
+        from main import load_recent_covered_stories
+        from podcast_feed import build_episode_show_notes_html
+
+        # 1) HTML 쇼노트에서 최근 회차 기사 목록 파싱 검증
+        briefing = DailyBriefing(
+            morning_intro_kr="오늘의 글로벌 요약입니다.",
+            articles=[
+                CuratedArticle(
+                    category_kr="테크·AI",
+                    source="CNBC",
+                    title_kr="오픈AI, 차세대 추론 모델 공개",
+                    title_en="OpenAI launches next-gen reasoning model",
+                    summary_bullets=["성능이 향상됐습니다.", "기업용 API 가격을 낮췄습니다."],
+                    url="https://example.com/past-1",
+                )
+            ]
+            + [
+                CuratedArticle(
+                    category_kr="글로벌 시사",
+                    source="BBC",
+                    title_kr=f"과거 기사 {k}",
+                    title_en=f"Past Story {k}",
+                    summary_bullets=["요약 문장 A.", "요약 문장 B."],
+                    url=f"https://example.com/past-{k}",
+                )
+                for k in range(2, 11)
+            ],
+        )
+        desc_html = build_episode_show_notes_html(briefing)
+        with tempfile.TemporaryDirectory() as tmp:
+            pages_dir = Path(tmp)
+            ep_dir = pages_dir / "episodes"
+            ep_dir.mkdir(parents=True, exist_ok=True)
+            (ep_dir / "metadata.json").write_text(
+                json.dumps([{"date_slug": "20261213", "description_html": desc_html}], ensure_ascii=False),
+                encoding="utf-8",
+            )
+            recent_stories = load_recent_covered_stories(pages_dir, max_episodes=3)
+            self.assertEqual(len(recent_stories), 10)
+            self.assertEqual(recent_stories[0]["title_en"], "OpenAI launches next-gen reasoning model")
+            self.assertEqual(recent_stories[0]["source"], "CNBC")
+
+        # 2) 당일 교차 카테고리 무겹침 키워드 쌍 + 다일 단순 재탕 제외 + 새 진전 보호 검증
+        now = datetime(2026, 12, 14, 0, 0, tzinfo=timezone.utc)
+        candidates = [
+            ArticleCandidate("a1", "Technology", "Jensen Huang unveils Rubin GPU architecture", "New chip platform.", "https://cnbc.com/a1", now, 700, "CNBC"),
+            ArticleCandidate("a2", "World", "Nvidia reveals next generation silicon roadmap", "Semiconductor shift.", "https://guardian.com/a2", now, 700, "The Guardian"),
+            ArticleCandidate("a3", "Technology", "Echo recap of OpenAI model launch", "Delayed summary without news.", "https://bbc.com/a3", now, 600, "BBC"),
+            ArticleCandidate("a4", "Technology", "OpenAI signs Pentagon safety pact after model launch", "New defense contract.", "https://npr.org/a4", now, 650, "NPR"),
+        ] + [
+            ArticleCandidate(
+                f"k{i}",
+                "Business",
+                f"Distinct macro development topic {i} alpha beta",
+                "Detailed macro report.",
+                f"https://example.com/k{i}",
+                now,
+                600,
+                ["The Guardian", "BBC", "CNBC", "NPR"][i % 4],
+            )
+            for i in range(5, 16)
+        ]
+
+        class _FakeMorningPool:
+            def __init__(self, fail_embed: bool = False) -> None:
+                self.fail_embed = fail_embed
+                self.decision_calls: list[dict] = []
+
+            def embed_contents(self, *, texts: list[str], **kwargs: object) -> tuple[list[list[float]], str]:
+                if self.fail_embed:
+                    raise RuntimeError("Embedding unavailable")
+                vecs: list[list[float]] = []
+                for idx, t in enumerate(texts):
+                    v = [0.0] * 16
+                    if "Rubin GPU" in t or "next generation silicon" in t:
+                        v[0] = 1.0  # a1, a2는 카테고리와 단어가 달라도 임베딩 유사도 1.0
+                    else:
+                        v[(idx % 14) + 1] = 1.0
+                    vecs.append(v)
+                return vecs, "free"
+
+            def create_decision(self, **kwargs: object) -> tuple[object, str]:
+                self.decision_calls.append(dict(kwargs))
+                questions = kwargs["questions"]
+                assert isinstance(questions, dict)
+                answers: dict[str, object] = {}
+                if any(k.startswith("n_") for k in questions):
+                    for i, cand in enumerate(candidates, start=1):
+                        cat = "global_affairs" if cand.article_id == "a2" else "tech_ai"
+                        answers[f"n_{i}"] = SimpleNamespace(noul=0.05)
+                        answers[f"s_{i}"] = SimpleNamespace(score=4.0 - i * 0.05)
+                        answers[f"c_{i}"] = SimpleNamespace(choice=cat)
+                else:
+                    for qk in questions:
+                        if qk == "dup_0_1":
+                            answers[qk] = SimpleNamespace(noul=0.85)  # a1 vs a2 동일 속보 판정
+                        elif qk == "rep_2":
+                            answers[qk] = SimpleNamespace(noul=0.88)  # a3는 단순 재탕
+                        elif qk == "rep_3":
+                            answers[qk] = SimpleNamespace(noul=0.15)  # a4는 새 진전이므로 유지
+                        else:
+                            answers[qk] = SimpleNamespace(noul=0.05)
+                return SimpleNamespace(answers=answers, usage=None), "paid"
+
+        clean_env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in ("GEMINI_SELECTION_MODEL", "GEMINI_MODEL", "GEMINI_USE_DECISION_SELECTION", "GEMINI_USE_EMBEDDING_DEDUP")
+        }
+        with mock.patch.dict(os.environ, clean_env, clear=True):
+            pool = _FakeMorningPool(fail_embed=False)
+            picked = select_articles(
+                candidates,
+                gemini_pool=pool,  # type: ignore[arg-type]
+                recent_covered_stories=recent_stories,
+            )
+            picked_ids = [art.article_id for art, _ in picked]
+            self.assertEqual(len(picked), 11)
+            self.assertIn("dup_0_1", pool.decision_calls[1]["questions"])
+            self.assertIn("rep_2", pool.decision_calls[1]["questions"])
+            self.assertIn("a1", picked_ids)
+            self.assertNotIn("a2", picked_ids)  # 당일 임베딩 리콜 + Decision 판별로 제거
+            self.assertNotIn("a3", picked_ids)  # 최근 회차 단순 재탕 제거
+            self.assertIn("a4", picked_ids)     # 새 진전 포함 후속 보도는 유지
+
+            # 임베딩 오류 시에도 기존 휴리스틱으로 fail-open 정상 동작
+            fail_pool = _FakeMorningPool(fail_embed=True)
+            picked_fb = select_articles(
+                candidates,
+                gemini_pool=fail_pool,  # type: ignore[arg-type]
+                recent_covered_stories=recent_stories,
+            )
+            self.assertEqual(len(picked_fb), 11)
+
+    def test_deep_dive_embedding_history_backfill_mirror_and_fatigue(self) -> None:
+        import json
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from deep_dive.curator import curate_candidates, prescreen_curator_pool
+        from deep_dive.embedding_store import (
+            append_episode_embedding,
+            load_history_store,
+            sync_history_store_with_metadata,
+        )
+        from deep_dive.models import (
+            CurationDecision,
+            CuratedPick,
+            FetchedDocument,
+            SourceCandidate,
+        )
+        from deep_dive.themes import resolve_theme_slot
+
+        theme = resolve_theme_slot("science_mind")
+
+        class _FakeEmbedDecisionPool:
+            def __init__(self, fail_embed: bool = False) -> None:
+                self.fail_embed = fail_embed
+                self.embed_calls: list[list[str]] = []
+                self.interaction_calls: list[dict] = []
+
+            def embed_contents(self, *, texts: list[str], **kwargs: object) -> tuple[list[list[float]], str]:
+                if self.fail_embed:
+                    raise RuntimeError("Embedding 503")
+                self.embed_calls.append(list(texts))
+                vecs: list[list[float]] = []
+                for t in texts:
+                    v = [0.0] * 768
+                    low = t.lower()
+                    if "sleep consolidation" in low or "수면과 기억 공고화" in low:
+                        v[0] = 1.0
+                    elif "circadian memory" in low:
+                        # cos sim = 0.85 (>= 0.76 fatigue, < 0.92 mirror)
+                        v[0] = 0.85
+                        v[1] = (1.0 - 0.85 ** 2) ** 0.5
+                    elif "mirror twin paper" in low:
+                        # cos sim = 0.96 (>= 0.92 mirror)
+                        v[0] = 0.96
+                        v[2] = (1.0 - 0.96 ** 2) ** 0.5
+                    else:
+                        v[3] = 1.0
+                    vecs.append(v)
+                return vecs, "free"
+
+            def create_decision(self, **kwargs: object) -> tuple[object, str]:
+                questions = kwargs["questions"]
+                assert isinstance(questions, dict)
+                answers: dict[str, object] = {}
+                for qk in questions:
+                    if qk.startswith("fit_") or qk.startswith("dep_"):
+                        answers[qk] = SimpleNamespace(score=3.0)
+                    elif qk.startswith("exc_"):
+                        answers[qk] = SimpleNamespace(noul=0.05)
+                return SimpleNamespace(answers=answers, usage=None), "paid"
+
+            def create_interaction(self, **kwargs: object) -> tuple[object, str]:
+                self.interaction_calls.append(dict(kwargs))
+                payload = (
+                    '{"mode":"single_deep_dive","unifying_angle_kr":"테스트 관통 질문",'
+                    '"sub_subject_kr":"신경과학","picks":[{"candidate_index":1,"why_selected_kr":"신선한 주제"}],'
+                    '"backup_picks":[]}'
+                )
+                return SimpleNamespace(output_text=payload), "free"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            deep_dir = Path(tmp)
+            ep_dir = deep_dir / "episodes"
+            ep_dir.mkdir(parents=True, exist_ok=True)
+            (ep_dir / "metadata.json").write_text(
+                json.dumps(
+                    [
+                        {
+                            "guid": "deep-dive-2026-12-10-science_mind-120000",
+                            "date_slug": "2026-12-10",
+                            "theme_id": "science_mind",
+                            "title": "[종합과학·뇌인지] 수면과 기억 공고화 메커니즘 | 2026.12.10",
+                            "subtitle_kr": "서파 수면이 해마 기억을 공고화하는 과정",
+                            "sub_subject_kr": "수면 신경과학",
+                            "source_urls": ["https://example.org/orig-sleep"],
+                            "description_html": (
+                                "<section id='sec-sources'><ul>"
+                                "<li><strong>Sleep Consolidation in Hippocampal Networks</strong> "
+                                "<a href='https://example.org/orig-sleep'>원문 보기</a></li>"
+                                "</ul></section>"
+                            ),
+                        }
+                    ],
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+
+            pool = _FakeEmbedDecisionPool()
+            store1 = sync_history_store_with_metadata(deep_dir, gemini_pool=pool)  # type: ignore[arg-type]
+            self.assertEqual(len(store1["entries"]), 1)
+            self.assertEqual(len(pool.embed_calls), 1)
+            # 2회차 호출은 멱등성(추가 임베딩 호출 0회)
+            store2 = sync_history_store_with_metadata(deep_dir, gemini_pool=pool)  # type: ignore[arg-type]
+            self.assertEqual(len(store2["entries"]), 1)
+            self.assertEqual(len(pool.embed_calls), 1)
+
+            # 모델/차원 불일치 시 빈 스토어로 간주 후 재백필
+            hist_path = ep_dir / "history_embeddings.json"
+            bad_store = json.loads(hist_path.read_text(encoding="utf-8"))
+            bad_store["model"] = "legacy-model"
+            hist_path.write_text(json.dumps(bad_store), encoding="utf-8")
+            store3 = sync_history_store_with_metadata(deep_dir, gemini_pool=pool)  # type: ignore[arg-type]
+            self.assertEqual(store3["model"], "gemini-embedding-2")
+            self.assertEqual(len(pool.embed_calls), 2)
+
+            # 미러 차단(>=0.92), 유사 주제 감점(0.76~0.92), 프롬프트 힌트 검증
+            mirror_cand = SourceCandidate(
+                title="Mirror Twin Paper on Sleep",
+                url="https://arxiv.org/abs/9999.0001",
+                source_name="arXiv",
+                theme_id="science_mind",
+                abstract="Mirror twin paper.",
+            )
+            fatigue_cand = SourceCandidate(
+                title="Circadian Memory Study",
+                url="https://example.org/circadian",
+                source_name="Nature",
+                theme_id="science_mind",
+                abstract="Circadian memory interactions.",
+            )
+            fresh_cands = [
+                SourceCandidate(
+                    title=f"Fresh Neuroplasticity Topic {i}",
+                    url=f"https://example.org/fresh/{i}",
+                    source_name="Neuron",
+                    theme_id="science_mind",
+                    abstract="Novel neuroplasticity findings.",
+                )
+                for i in range(1, 23)
+            ]
+            all_cands = [mirror_cand, fatigue_cand] + fresh_cands
+            matches_out: dict = {}
+            screened = prescreen_curator_pool(
+                candidates=all_cands,
+                theme=theme,
+                gemini_pool=pool,  # type: ignore[arg-type]
+                max_pool=20,
+                history_entries=store3["entries"],
+                history_matches_out=matches_out,
+                today_kst=datetime(2026, 12, 14, 18, 0, tzinfo=KST),
+            )
+            screened_titles = [c.title for c in screened]
+            self.assertNotIn("Mirror Twin Paper on Sleep", screened_titles)
+            # 동일 점수의 fresh 후보보다 fatigue 감점을 받은 fatigue_cand가 순위에서 밀려야 함
+            self.assertIn(id(fatigue_cand), matches_out)
+            self.assertGreater(matches_out[id(fatigue_cand)].fatigue_penalty, 0.5)
+            self.assertNotEqual(screened[0].title, "Circadian Memory Study")
+
+            # curate_candidates 프롬프트에 [기출 유사: ...] 주석 포함 확인
+            curate_candidates(
+                candidates=all_cands,
+                theme=theme,
+                gemini_pool=pool,  # type: ignore[arg-type]
+                preselected_pool=[fatigue_cand] + fresh_cands[:5],
+                history_matches=matches_out,
+            )
+            self.assertIn("[기출 유사: 2026-12-10", str(pool.interaction_calls[0]["input"]))
+
+            # 신규 발행분 append + max_entries 상한 트리밍 검증
+            new_doc = FetchedDocument(
+                candidate=fresh_cands[0],
+                full_text="Full neuroplasticity paper body. " * 40,
+                text_source="html",
+                char_count=1200,
+            )
+            ok_append = append_episode_embedding(
+                deep_dir,
+                guid="deep-dive-2026-12-14-science_mind-181700",
+                date_slug="2026-12-14",
+                theme_id="science_mind",
+                note=_sample_note(),
+                docs=[new_doc],
+                decision=CurationDecision(
+                    mode="single_deep_dive",
+                    unifying_angle_kr="신규 주제",
+                    sub_subject_kr="신경가소성",
+                    picks=[CuratedPick(candidate_index=1, why_selected_kr="신선")],
+                ),
+                gemini_pool=pool,  # type: ignore[arg-type]
+                max_entries=1,
+            )
+            self.assertTrue(ok_append)
+            trimmed = load_history_store(deep_dir)
+            self.assertEqual(len(trimmed["entries"]), 1)
+            self.assertEqual(trimmed["entries"][0]["date_slug"], "2026-12-14")
+
+            # 임베딩 API 오류 시 fail-open 정상 동작
+            fail_pool = _FakeEmbedDecisionPool(fail_embed=True)
+            screened_fb = prescreen_curator_pool(
+                candidates=all_cands,
+                theme=theme,
+                gemini_pool=fail_pool,  # type: ignore[arg-type]
+                max_pool=20,
+                history_entries=store3["entries"],
+                today_kst=datetime(2026, 12, 14, 18, 0, tzinfo=KST),
+            )
+            self.assertEqual(len(screened_fb), 20)
+
 
 if __name__ == "__main__":
     unittest.main()
