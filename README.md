@@ -51,7 +51,7 @@ flowchart LR
 
     M5 --> Pub["GitHub Pages (index.html · feed.xml · deep/ 웹 리더 · deep/feed.xml)"]
     D7 --> Pub
-    M5 -.->|선택| TG["Telegram 알림 · 오디오"]
+    M5 -.->|선택| TG["Telegram 완료·실패 알림"]
     D7 -.->|선택| Drive["Google Drive (Markdown/Obsidian · PDF · Master_Index)"]
     D7 -.->|선택| TG
 ```
@@ -143,7 +143,7 @@ flowchart LR
 #### 선택 (권장 및 확장 기능)
 - `GEMINI_FREE_API_KEY`: 무료 티어 Gemini API 키 (`api_tier=auto`일 때 무료 우선 사용 후 한도 초과 시 `GEMINI_API_KEY`로 자동 전환)
 - `GOOGLE_CLOUD_TTS_CREDENTIALS_JSON`: Google Cloud TTS 서비스 계정 JSON (폴백 또는 Chirp3-HD 사용 시)
-- `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`: 브리핑 전송 및 워크플로우 실패·취소 알림용
+- `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`: 워크플로우 완료(상태 + 페이지 링크)·실패·취소 알림용
 - `PODCAST_OWNER_EMAIL`: RSS `<itunes:owner>` 이메일 메타데이터용
 - `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN`, `GOOGLE_DRIVE_ROOT_FOLDER_ID`: Deep Dive Google Drive / Sheets 아카이빙용 ([`scripts/get_drive_refresh_token.py`](scripts/get_drive_refresh_token.py)로 발급)
 - `SEMANTIC_SCHOLAR_API_KEY`, `CORE_API_KEY`: Deep Dive 학술 DB 전용 한도 및 Green OA 전문 회수 보강용

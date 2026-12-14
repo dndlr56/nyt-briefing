@@ -27,6 +27,7 @@ from script_writer import (
 )
 from telegram_sender import (
     build_messages,
+    build_morning_completion_message,
     send_telegram_audio,
     send_telegram_messages,
 )
@@ -438,6 +439,19 @@ def main() -> int:
                 usage_footer_html=usage_tracker.format_show_notes_html(),
             )
             print(f"      Updated AntennaPod RSS feed: {feed_path}")
+
+        page_url = f"{args.podcast_base_url.rstrip('/')}/" if args.podcast_base_url else ""
+        completion_msg = build_morning_completion_message(
+            date_slug=date_slug,
+            episode_title=script.episode_title,
+            story_count=len(script.stories),
+            duration_seconds=generated_audio.duration_seconds,
+            page_url=page_url,
+            usage_line=usage_tracker.format_telegram_compact_summary(),
+        )
+        (args.output_dir / "telegram_notify.html").write_text(
+            completion_msg, encoding="utf-8"
+        )
     else:
         if need_text_summary:
             print("[4/5] Writing reading-friendly summary (text-only mode)...")

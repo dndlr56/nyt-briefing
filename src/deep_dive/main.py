@@ -567,19 +567,21 @@ def main() -> int:
     print("\n[6/6] 텔레그램 알림 및 사용량 리포트 출력...")
     print(usage_console_text)
 
+    tg_msg = build_deep_dive_telegram_message(
+        date_slug=date_slug,
+        theme=display_theme,
+        decision=decision,
+        note=note,
+        docs=selected_docs,
+        published=published,
+        drive_result=drive_result,
+        duration_seconds=duration_seconds,
+        usage_summary_text=usage_tracker.format_telegram_compact_summary(),
+    )
+    (args.output_dir / "telegram_notify.html").write_text(tg_msg, encoding="utf-8")
+
     if not args.skip_telegram:
         if os.getenv("TELEGRAM_BOT_TOKEN") and os.getenv("TELEGRAM_CHAT_ID"):
-            tg_msg = build_deep_dive_telegram_message(
-                date_slug=date_slug,
-                theme=display_theme,
-                decision=decision,
-                note=note,
-                docs=selected_docs,
-                published=published,
-                drive_result=drive_result,
-                duration_seconds=duration_seconds,
-                usage_summary_text=usage_console_text,
-            )
             notify_deep_dive_telegram(tg_msg)
         else:
             print("   -> TELEGRAM_BOT_TOKEN/CHAT_ID 미설정으로 알림 생략")

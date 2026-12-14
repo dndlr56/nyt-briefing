@@ -555,3 +555,27 @@ class RunUsageTracker:
             "<hr/>"
             f"<p><small><strong>📊 이번 회차 생성 리포트</strong><br/>{body}</small></p>"
         )
+
+    def format_telegram_compact_summary(self) -> str:
+        """텔레그램 완료 알림용 1줄 티어(무료/유료 횟수)·비용·토큰 요약을 생성합니다."""
+        self.refresh_tier_from_env()
+        if not self.calls:
+            return ""
+        paid_usd = self.actual_paid_usd()
+        paid_krw = round(paid_usd * KRW_PER_USD)
+        equiv_usd = self.estimate_usd()
+        equiv_krw = round(equiv_usd * KRW_PER_USD)
+        if self.is_mixed_tier:
+            return (
+                f"무료 {self.free_call_count}회 + 유료 {self.paid_call_count}회 · "
+                f"유료 ${paid_usd:.4f} (~{paid_krw:,}원) · 총 {self.total_tokens:,}토큰"
+            )
+        if self.is_free_tier:
+            return (
+                f"무료 {self.free_call_count}회 ($0 · 환산 ${equiv_usd:.4f}, ~{equiv_krw:,}원) · "
+                f"총 {self.total_tokens:,}토큰"
+            )
+        return (
+            f"유료 {self.paid_call_count}회 · ${paid_usd:.4f} (~{paid_krw:,}원) · "
+            f"총 {self.total_tokens:,}토큰"
+        )

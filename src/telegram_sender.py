@@ -68,6 +68,49 @@ def build_messages(briefing: DailyBriefing) -> list[str]:
     return messages
 
 
+def build_morning_completion_message(
+    *,
+    date_slug: str,
+    episode_title: str,
+    story_count: int = 0,
+    duration_seconds: int = 0,
+    page_url: str | None = None,
+    usage_line: str | None = None,
+) -> str:
+    """모닝 브리핑 워크플로우 완료 시 발송할 간결한 텔레그램 알림 HTML을 생성합니다."""
+    raw_ds = (date_slug or "").strip()
+    if len(raw_ds) == 8 and raw_ds.isdigit():
+        date_label = f"{raw_ds[:4]}.{raw_ds[4:6]}.{raw_ds[6:]}"
+    else:
+        date_label = raw_ds.replace("-", ".") or datetime.now(KST).strftime("%Y.%m.%d")
+
+    lines = [
+        f"✅ <b>글로벌 모닝 브리핑 완료</b> ({_escape(date_label)})",
+        "",
+        f"• 제목: {_escape(episode_title)}",
+    ]
+
+    meta_parts: list[str] = []
+    if duration_seconds > 0:
+        minutes, seconds = divmod(int(duration_seconds), 60)
+        meta_parts.append(f"약 {minutes}분 {seconds:02d}초")
+    if story_count > 0:
+        meta_parts.append(f"기사 {story_count}건")
+    if meta_parts:
+        lines.append(f"• 분량: {' · '.join(meta_parts)}")
+
+    clean_usage = (usage_line or "").strip()
+    if clean_usage:
+        lines.append(f"• 사용량: {_escape(clean_usage)}")
+
+    clean_url = (page_url or "").strip()
+    if clean_url:
+        esc_url = _escape(clean_url)
+        lines.append(f"• 페이지: <a href=\"{esc_url}\">웹 아카이브에서 보기</a>")
+
+    return "\n".join(lines)
+
+
 def send_telegram_messages(
     messages: list[str],
     bot_token: str | None = None,

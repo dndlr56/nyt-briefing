@@ -3073,6 +3073,110 @@ class DeepDivePipelineTests(unittest.TestCase):
             fallback_xml = rebuild_unified_root_feed(pages_dir=pages_dir, base_url=base_url).read_text(encoding="utf-8")
             self.assertIn("상세 요약 문장 A-1", fallback_xml)
 
+    def test_compact_telegram_completion_notifications(self) -> None:
+        from bs4 import BeautifulSoup
+        from deep_dive.models import CurationDecision, CuratedPick, FetchedDocument, SourceCandidate
+        from deep_dive.notifier import build_deep_dive_telegram_message
+        from deep_dive.themes import resolve_theme_slot
+        from deep_dive.web_publisher import PublishedDeepDive
+        from telegram_sender import build_morning_completion_message
+        from usage_tracker import GeminiCallUsage, RunUsageTracker
+
+        # 1) 티어별 1줄 사용량 요약 검증 (무료 전용 / 무료+유료 혼합 / 유료 전용)
+        free_tracker = RunUsageTracker(api_tier="free")
+        free_tracker.calls.append(
+            GeminiCallUsage(stage="대본", model="gemini-4-hydrogen", input_tokens=10_000, output_tokens=2_000, total_tokens=12_000, tier="free")
+        )
+        free_line = free_tracker.format_telegram_compact_summary()
+        self.assertIn("무료 1회 ($0", free_line)
+        self.assertIn("총 12,000토큰", free_line)
+
+        mixed_tracker = RunUsageTracker(api_tier="free")
+        mixed_tracker.calls.extend([
+            GeminiCallUsage(stage="대본", model="gemini-4-hydrogen", input_tokens=20_000, output_tokens=3_000, total_tokens=23_000, tier="free"),
+            GeminiCallUsage(stage="선별", model="gemini-decision-1", input_tokens=10_000, output_tokens=0, total_tokens=10_000, tier="paid"),
+        ])
+        mixed_line = mixed_tracker.format_telegram_compact_summary()
+        self.assertIn("무료 1회 + 유료 1회", mixed_line)
+        self.assertIn("총 33,000토큰", mixed_line)
+
+        paid_tracker = RunUsageTracker(api_tier="paid")
+        paid_tracker.calls.append(
+            GeminiCallUsage(stage="요약", model="gemini-4-hydrogen", input_tokens=10_000, output_tokens=2_000, total_tokens=12_000, tier="paid")
+        )
+        paid_line = paid_tracker.format_telegram_compact_summary()
+        self.assertIn("유료 1회 · $", paid_line)
+        self.assertIn("총 12,000토큰", paid_line)
+
+        # 2) 모닝 브리핑 완료 알림 검증
+        morning_msg = build_morning_completion_message(
+            date_slug="20261214",
+            episode_title="[모닝 브리핑] AI 인프라 투자와 글로벌 통화정책 | 2026.12.14",
+            story_count=11,
+            duration_seconds=975,
+            page_url="https://dndlr56.github.io/nyt-briefing/",
+            usage_line=mixed_line,
+        )
+        morning_plain = BeautifulSoup(morning_msg, "html.parser").get_text("\n", strip=True)
+        self.assertLess(len(morning_plain), 400)
+        self.assertIn("글로벌 모닝 브리핑 완료", morning_plain)
+        self.assertIn("2026.12.14", morning_plain)
+        self.assertIn("약 16분 15초 · 기사 11건", morning_plain)
+        self.assertIn("• 사용량: 무료 1회 + 유료 1회", morning_plain)
+        self.assertIn("https://dndlr56.github.io/nyt-briefing/", morning_msg)
+
+        # 3) Deep Dive 완료 알림 검증
+        theme = resolve_theme_slot("science_mind")
+        note = _sample_note()
+        decision = CurationDecision(
+            mode="single_deep_dive",
+            unifying_angle_kr="능동 인출의 기억 공고화",
+            sub_subject_kr="학습·메타인지",
+            picks=[CuratedPick(candidate_index=1, why_selected_kr="대표 메타분석")],
+        )
+        doc = FetchedDocument(
+            candidate=SourceCandidate(
+                title="Retrieval Practice Review",
+                url="https://pmc.ncbi.nlm.nih.gov/articles/PMC999999/",
+                source_name="Trends in Cognitive Sciences",
+                theme_id="science_mind",
+                wos_editions=["SSCI"],
+            ),
+            full_text="Full text " * 100,
+            text_source="pmc_xml",
+        )
+        pub = PublishedDeepDive(
+            feed_path=Path("deep/feed.xml"),
+            article_path=Path("deep/posts/2026-12-14_science_mind_retrieval.html"),
+            article_url="https://dndlr56.github.io/nyt-briefing/deep/posts/2026-12-14_science_mind_retrieval.html",
+            feed_url="https://dndlr56.github.io/nyt-briefing/feed.xml",
+            mp3_url="https://dndlr56.github.io/nyt-briefing/deep/episodes/ep.mp3",
+            slug="2026-12-14_science_mind_retrieval",
+            guid="guid-1",
+        )
+        deep_msg = build_deep_dive_telegram_message(
+            date_slug="2026-12-14",
+            theme=theme,
+            decision=decision,
+            note=note,
+            docs=[doc],
+            published=pub,
+            duration_seconds=1840,
+            usage_summary_text=free_line,
+        )
+        deep_plain = BeautifulSoup(deep_msg, "html.parser").get_text("\n", strip=True)
+        self.assertLess(len(deep_plain), 600)
+        self.assertIn("Deep Dive 브리핑 완료", deep_plain)
+        self.assertIn("[SSCI]", deep_plain)
+        self.assertIn("2인 대화 약 31분 (1편 심층)", deep_plain)
+        self.assertIn("• 사용량: 무료 1회 ($0", deep_plain)
+        self.assertIn(pub.article_url, deep_msg)
+        self.assertIn("https://dndlr56.github.io/nyt-briefing/deep/", deep_msg)
+        # 상세 요약·원문 목록·<pre> 상세 리포트는 포함되지 않아야 함
+        self.assertNotIn("인출 연습은 단순 재독 대비", deep_plain)
+        self.assertNotIn("원문 출처", deep_plain)
+        self.assertNotIn("<pre>", deep_msg)
+
 
 if __name__ == "__main__":
     unittest.main()

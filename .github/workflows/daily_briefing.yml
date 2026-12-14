@@ -212,6 +212,23 @@ jobs:
           git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
           git push --force origin gh-pages
 
+      - name: Notify Telegram on completion
+        if: success() && (github.event_name == 'schedule' || inputs.mode == 'podcast_only')
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Telegram secrets not configured; skipping completion alert."
+            exit 0
+          fi
+          if [ ! -f output/telegram_notify.html ]; then
+            echo "telegram_notify.html not found; skipping completion alert."
+            exit 0
+          fi
+          python -c "import sys; from pathlib import Path; sys.path.insert(0, 'src'); from telegram_sender import send_telegram_messages; send_telegram_messages([Path('output/telegram_notify.html').read_text(encoding='utf-8')])" \
+            || echo "[WARN] Telegram completion notification failed."
+
       - name: Upload generated script and MP3 artifact
         if: always()
         uses: actions/upload-artifact@v4

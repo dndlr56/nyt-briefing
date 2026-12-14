@@ -1,4 +1,4 @@
-"""Deep Dive 브리핑 완료 시 텔레그램으로 핵심 요약·웹 리더·Drive 링크 알림을 발송합니다."""
+"""Deep Dive 브리핑 완료 시 텔레그램으로 간결한 완료 상태 및 페이지 링크 알림을 발송합니다."""
 
 from __future__ import annotations
 
@@ -23,45 +23,44 @@ def build_deep_dive_telegram_message(
     usage_summary_text: str | None = None,
 ) -> str:
     esc = html.escape
-    mode_label = "1편 충실 요약" if decision.mode == "single_deep_dive" else f"{len(docs)}편 종합 요약"
+    mode_label = "1편 심층" if decision.mode == "single_deep_dive" else f"{len(docs)}편 종합"
     dur_min = round(duration_seconds / 60) if duration_seconds > 0 else 0
     speakers_n = len(note.dialogue_cast.speakers)
-    dur_str = f" · 🎧 {speakers_n}인 대화 약 {dur_min}분" if dur_min > 0 else ""
+    if dur_min > 0:
+        comp_str = f"{speakers_n}인 대화 약 {dur_min}분 ({mode_label})"
+    else:
+        comp_str = f"텍스트 노트 ({mode_label})"
 
-    bullets = "\n".join(f"• {esc(b)}" for b in note.tldr_bullets)
-    sources = "\n".join(
-        f"  - {'[' + esc(d.candidate.wos_badge) + '] ' if d.candidate.wos_badge else ''}"
-        f"{esc(d.candidate.source_name)}: <a href=\"{esc(d.candidate.url, quote=True)}\">{esc(d.candidate.title[:70])}</a>"
-        for d in docs
-    )
+    wos_editions: list[str] = []
+    for d in docs:
+        for ed in d.candidate.wos_editions:
+            if ed and ed not in wos_editions:
+                wos_editions.append(ed)
+    wos_suffix = f" [{esc(' · '.join(wos_editions))}]" if wos_editions else ""
 
     links: list[str] = []
     if published is not None:
-        links.append(f"📖 <a href=\"{esc(published.article_url, quote=True)}\">웹 리더에서 정독하기</a>")
-        if published.mp3_url:
-            links.append(f"🎧 <a href=\"{esc(published.feed_url, quote=True)}\">팟캐스트 RSS</a>")
+        links.append(f"<a href=\"{esc(published.article_url, quote=True)}\">연구 노트 보기</a>")
+        base_deep = published.article_url.split("/posts/")[0].rstrip("/")
+        if base_deep:
+            links.append(f"<a href=\"{esc(base_deep + '/', quote=True)}\">아카이브</a>")
     if drive_result is not None:
-        links.append(f"📝 <a href=\"{esc(drive_result.doc_url, quote=True)}\">요약 노트(.md)</a>")
-        links.append(f"📁 <a href=\"{esc(drive_result.folder_url, quote=True)}\">Drive 폴더</a>")
-    links_line = " | ".join(links)
+        links.append(f"<a href=\"{esc(drive_result.folder_url, quote=True)}\">Drive</a>")
 
-    parts = [
-        f"{esc(theme.emoji)} <b>Deep Dive 브리핑 | {esc(date_slug)}</b>",
-        f"<i>{esc(theme.label_kr)} · {esc(decision.sub_subject_kr)} · {esc(mode_label)}{esc(dur_str)}</i>",
+    lines = [
+        f"✅ <b>Deep Dive 브리핑 완료</b> ({esc(date_slug)})",
         "",
-        f"<b>{esc(note.episode_title_kr)}</b>",
-        f"{esc(note.subtitle_kr)}",
-        "",
-        f"{bullets}",
-        "",
-        f"<b>📚 원문 출처</b>\n{sources}",
+        f"• 분야: {esc(theme.emoji)} {esc(theme.label_kr)} · {esc(decision.sub_subject_kr)}{wos_suffix}",
+        f"• 제목: {esc(note.episode_title_kr)}",
+        f"• 구성: {esc(comp_str)}",
     ]
-    if links_line:
-        parts.extend(["", links_line])
-    if usage_summary_text:
-        parts.extend(["", f"<pre>{esc(usage_summary_text)}</pre>"])
+    clean_usage = (usage_summary_text or "").strip()
+    if clean_usage:
+        lines.append(f"• 사용량: {esc(clean_usage)}")
+    if links:
+        lines.append(f"• 페이지: {' | '.join(links)}")
 
-    return "\n".join(parts)
+    return "\n".join(lines)
 
 
 def notify_deep_dive_telegram(message: str) -> None:

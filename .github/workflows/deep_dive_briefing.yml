@@ -217,6 +217,7 @@ jobs:
             --podcast-dir _gh_pages/deep \
             --podcast-base-url "$DEEP_BASE_URL" \
             --output-dir output/deep_dive \
+            --skip-telegram \
             "${EXTRA_ARGS[@]}"
 
       - name: Publish Deep Dive Web Reader & Unified RSS to gh-pages
@@ -248,6 +249,23 @@ jobs:
           git commit -m "Publish Deep Dive Knowledge Briefing ($(date -u +%Y-%m-%d))"
           git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
           git push --force origin gh-pages
+
+      - name: Notify Telegram on completion
+        if: success()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Telegram secrets not configured; skipping completion alert."
+            exit 0
+          fi
+          if [ ! -f output/deep_dive/telegram_notify.html ]; then
+            echo "telegram_notify.html not found; skipping completion alert."
+            exit 0
+          fi
+          python -c "import sys; from pathlib import Path; sys.path.insert(0, 'src'); from telegram_sender import send_telegram_messages; send_telegram_messages([Path('output/deep_dive/telegram_notify.html').read_text(encoding='utf-8')])" \
+            || echo "[WARN] Telegram completion notification failed."
 
       - name: Upload Deep Dive artifacts (notes, script, MP3, benchmark summary)
         if: always()
