@@ -16,6 +16,7 @@ SRC_DIR = Path(__file__).resolve().parent.parent
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from audit_report import write_deep_dive_audit_files
 from audio_generator import (
     DEFAULT_DEEP_GEMINI_TTS_MODEL,
     DEFAULT_EDGE_TTS_VOICE,
@@ -274,6 +275,7 @@ def main() -> int:
             history_entries = history_store.get("entries", [])
 
         history_matches: dict[int, HistoryMatch] = {}
+        prescreen_audit: dict[str, object] = {}
         pool = prescreen_curator_pool(
             candidates=candidates,
             theme=theme,
@@ -284,6 +286,7 @@ def main() -> int:
             history_entries=history_entries,
             history_matches_out=history_matches,
             today_kst=now_kst,
+            audit_out=prescreen_audit,
         )
         decision = curate_candidates(
             candidates=candidates,
@@ -301,15 +304,39 @@ def main() -> int:
             f"   -> 관통 질문: {decision.unifying_angle_kr}"
         )
 
-        def _fetch_and_validate(cand_item):
+        doc_quality_gates: list[dict[str, object]] = []
+
+        def _fetch_and_validate(cand_item, role: str = "primary"):
             fetched = fetch_full_document(cand_item)
             if fetched is None:
+                doc_quality_gates.append(
+                    {
+                        "role": role,
+                        "stage": "fetch_failed",
+                        "title": cand_item.title,
+                        "source_name": cand_item.source_name,
+                        "url": cand_item.url,
+                        "text_source": "",
+                        "char_count": 0,
+                        "p_body": None,
+                        "p_clean": None,
+                        "p_real": None,
+                        "passed": False,
+                        "reason": "fetch_full_document returned None",
+                    }
+                )
                 return None
+            gate_audit: dict[str, object] = {
+                "role": role,
+                "stage": "decision_gate",
+            }
             ok, reason = validate_fetched_document_with_decision(
                 fetched,
                 gemini_pool=gemini_pool,
                 usage_tracker=usage_tracker,
+                audit_out=gate_audit,
             )
+            doc_quality_gates.append(gate_audit)
             if not ok:
                 print(f"     ✗ [Decisions 품질 게이트 제외] {reason}")
                 return None
@@ -321,7 +348,7 @@ def main() -> int:
             tried_indices.add(pick.candidate_index)
             cand = pool[pick.candidate_index - 1]
             print(f"   • 전문 추출 시도: [{cand.source_name}] {cand.title[:70]}")
-            doc = _fetch_and_validate(cand)
+            doc = _fetch_and_validate(cand, role="primary")
             if doc is not None:
                 selected_docs.append(doc)
                 print(
@@ -341,7 +368,7 @@ def main() -> int:
                 tried_indices.add(bp.candidate_index)
                 cand = pool[bp.candidate_index - 1]
                 print(f"   • {rank}순위 백업 시도: [{cand.source_name}] {cand.title[:70]}")
-                doc = _fetch_and_validate(cand)
+                doc = _fetch_and_validate(cand, role=f"backup_{rank}")
                 if doc is not None:
                     selected_docs.append(doc)
                     decision.mode = "single_deep_dive"
@@ -372,7 +399,7 @@ def main() -> int:
                 ),
             )
             for _, cand in prioritized[:10]:
-                doc = _fetch_and_validate(cand)
+                doc = _fetch_and_validate(cand, role="auto_backup")
                 if doc is not None:
                     selected_docs.append(doc)
                     decision.mode = "single_deep_dive"
@@ -383,6 +410,64 @@ def main() -> int:
                         f"(세부주제 재설정: {decision.sub_subject_kr})"
                     )
                     break
+
+        try:
+            deep_audit = {
+                "date_slug": date_slug,
+                "theme_id": theme.theme_id,
+                "raw_candidates_count": len(candidates),
+                "covered_urls_count": len(covered_urls),
+                "prescreen": prescreen_audit,
+                "curator_decision": {
+                    "mode": decision.mode,
+                    "sub_subject_kr": decision.sub_subject_kr,
+                    "unifying_angle_kr": decision.unifying_angle_kr,
+                    "picks": [
+                        {
+                            "candidate_index": p.candidate_index,
+                            "title": pool[p.candidate_index - 1].title
+                            if 1 <= p.candidate_index <= len(pool)
+                            else "",
+                            "source_name": pool[p.candidate_index - 1].source_name
+                            if 1 <= p.candidate_index <= len(pool)
+                            else "",
+                            "why_selected_kr": p.why_selected_kr,
+                        }
+                        for p in decision.picks
+                    ],
+                    "backup_picks": [
+                        {
+                            "candidate_index": bp.candidate_index,
+                            "title": pool[bp.candidate_index - 1].title
+                            if 1 <= bp.candidate_index <= len(pool)
+                            else "",
+                            "source_name": pool[bp.candidate_index - 1].source_name
+                            if 1 <= bp.candidate_index <= len(pool)
+                            else "",
+                            "sub_subject_kr": bp.sub_subject_kr,
+                            "why_selected_kr": bp.why_selected_kr,
+                        }
+                        for bp in decision.backup_picks
+                    ],
+                },
+                "doc_quality_gates": doc_quality_gates,
+                "final_selected_docs": [
+                    {
+                        "title": d.candidate.title,
+                        "source_name": d.candidate.source_name,
+                        "url": d.candidate.url,
+                        "text_source": d.text_source,
+                        "char_count": d.char_count,
+                    }
+                    for d in selected_docs
+                ],
+            }
+            _, deep_audit_md = write_deep_dive_audit_files(
+                args.output_dir, date_slug, theme.theme_id, deep_audit
+            )
+            print(f"   -> Decision/Embedding 감사 리포트 저장: {deep_audit_md}")
+        except Exception as exc:
+            print(f"   [WARN] Decision/Embedding 감사 리포트 저장 생략 ({exc})")
 
         if not selected_docs:
             raise RuntimeError("전문(Full-text)을 확보할 수 있는 문헌을 찾지 못했습니다.")

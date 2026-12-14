@@ -3214,6 +3214,281 @@ class DeepDivePipelineTests(unittest.TestCase):
         self.assertIn("Briefing", deep_html)
         self.assertIn(expected_url, deep_html)
 
+    def test_morning_recent_covered_urls_unescapes_html_entities(self) -> None:
+        import json
+        from main import _load_recent_covered_urls
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pages_dir = Path(tmp)
+            ep_dir = pages_dir / "episodes"
+            ep_dir.mkdir(parents=True, exist_ok=True)
+            (ep_dir / "metadata.json").write_text(
+                json.dumps(
+                    [
+                        {
+                            "date_slug": "20261213",
+                            "description_html": (
+                                '<p><a href="https://www.bbc.co.uk/news/articles/c6y80m73jd1go?at_medium=RSS&amp;at_campaign=rss">원문 기사 보기</a></p>'
+                            ),
+                        },
+                        {
+                            "date_slug": "20261212",
+                            "stories": [
+                                {
+                                    "url": "https://www.cnbc.com/2026/12/12/sample.html?foo=1&amp;bar=2/",
+                                }
+                            ],
+                        },
+                    ],
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            urls = _load_recent_covered_urls(pages_dir, max_episodes=3)
+            self.assertIn(
+                "https://www.bbc.co.uk/news/articles/c6y80m73jd1go?at_medium=RSS&at_campaign=rss",
+                urls,
+            )
+            self.assertIn(
+                "https://www.cnbc.com/2026/12/12/sample.html?foo=1&bar=2",
+                urls,
+            )
+
+    def test_morning_and_deep_dive_audit_reports(self) -> None:
+        from datetime import datetime, timezone
+        import os
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from audit_report import write_deep_dive_audit_files, write_morning_audit_files
+        from curator import select_articles
+        from deep_dive.curator import (
+            prescreen_curator_pool,
+            validate_fetched_document_with_decision,
+        )
+        from deep_dive.models import FetchedDocument, SourceCandidate
+        from deep_dive.themes import resolve_theme_slot
+        from guardian_fetcher import ArticleCandidate
+
+        # 1) Morning Briefing 감사 데이터 + 리포트 생성 검증
+        now = datetime(2026, 12, 15, 0, 0, tzinfo=timezone.utc)
+        candidates = [
+            ArticleCandidate("m1", "Tech", "Frontier AI compute alliance forms", "Chip buildout.", "https://cnbc.com/m1", now, 700, "CNBC"),
+            ArticleCandidate("m2", "World", "Allied chipmakers expand AI infrastructure", "Datacenter expansion.", "https://guardian.com/m2", now, 700, "The Guardian"),
+            ArticleCandidate("m3", "World", "Near miss quantum optics story", "Physics update.", "https://bbc.com/m3", now, 650, "BBC"),
+            ArticleCandidate("m4", "Tech", "Recap of yesterday tariff news", "No new figures.", "https://npr.org/m4", now, 600, "NPR"),
+            ArticleCandidate("m5", "Sport", "Premier League match gossip", "Local football.", "https://bbc.com/m5", now, 400, "BBC"),
+        ] + [
+            ArticleCandidate(
+                f"k{i}",
+                "Business",
+                f"Distinct global macro policy event {i}",
+                "Macro report.",
+                f"https://example.com/k{i}",
+                now,
+                600,
+                ["The Guardian", "BBC", "CNBC", "NPR"][i % 4],
+            )
+            for i in range(6, 17)
+        ]
+
+        class _FakeMorningAuditPool:
+            def embed_contents(self, *, texts: list[str], **kwargs: object) -> tuple[list[list[float]], str]:
+                vecs: list[list[float]] = []
+                for idx, t in enumerate(texts):
+                    v = [0.0] * 16
+                    if "compute alliance" in t or "Allied chipmakers" in t:
+                        v[0] = 1.0  # m1 vs m2 sim = 1.0 (>= 0.70)
+                    elif "Near miss quantum" in t:
+                        v[0] = 0.58
+                        v[1] = (1.0 - 0.58 ** 2) ** 0.5  # m1 vs m3 near-miss sim = 0.58
+                    else:
+                        v[(idx % 13) + 2] = 1.0
+                    vecs.append(v)
+                return vecs, "free"
+
+            def create_decision(self, **kwargs: object) -> tuple[object, str]:
+                questions = kwargs["questions"]
+                assert isinstance(questions, dict)
+                answers: dict[str, object] = {}
+                if any(k.startswith("n_") for k in questions):
+                    for i, cand in enumerate(candidates, start=1):
+                        if cand.article_id == "m5":
+                            answers[f"n_{i}"] = SimpleNamespace(noul=0.92)
+                            answers[f"s_{i}"] = SimpleNamespace(score=0.5)
+                        else:
+                            answers[f"n_{i}"] = SimpleNamespace(noul=0.05)
+                            answers[f"s_{i}"] = SimpleNamespace(score=4.0 - i * 0.05)
+                        answers[f"c_{i}"] = SimpleNamespace(choice="tech_ai" if i <= 4 else "econ_invest")
+                else:
+                    for qk in questions:
+                        if qk == "dup_0_1":
+                            answers[qk] = SimpleNamespace(noul=0.88)
+                        elif qk == "rep_3":
+                            answers[qk] = SimpleNamespace(noul=0.85)
+                        else:
+                            answers[qk] = SimpleNamespace(noul=0.04)
+                return SimpleNamespace(answers=answers, usage=None), "paid"
+
+        clean_env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in ("GEMINI_SELECTION_MODEL", "GEMINI_MODEL", "GEMINI_USE_DECISION_SELECTION", "GEMINI_USE_EMBEDDING_DEDUP")
+        }
+        selection_audit: dict = {}
+        with mock.patch.dict(os.environ, clean_env, clear=True):
+            picked = select_articles(
+                candidates,
+                gemini_pool=_FakeMorningAuditPool(),  # type: ignore[arg-type]
+                recent_covered_stories=[{"date_slug": "20261214", "source": "CNBC", "title_en": "Yesterday tariff news"}],
+                audit_out=selection_audit,
+            )
+        self.assertEqual(len(picked), 11)
+        self.assertEqual(selection_audit["engine"], "gemini-decision-1")
+        self.assertEqual(selection_audit["pass2_embedding"]["mode"], "embedding+keyword")
+        self.assertTrue(selection_audit["pass2_embedding"]["near_miss_pairs"])
+        self.assertEqual(selection_audit["pass2_embedding"]["near_miss_pairs"][0]["sim"], 0.58)
+        self.assertTrue(any(d["triggered"] for d in selection_audit["pass2_same_day_dups"]))
+        self.assertTrue(any(r["triggered"] for r in selection_audit["pass2_cross_day_repeats"]))
+        statuses = {c["title"]: c["final_status"] for c in selection_audit["pass1_candidates"]}
+        self.assertEqual(statuses["Premier League match gossip"], "dropped_noise")
+        self.assertEqual(statuses["Allied chipmakers expand AI infrastructure"], "dropped_same_day_dup")
+        self.assertEqual(statuses["Recap of yesterday tariff news"], "dropped_cross_day_repeat")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp)
+            m_json, m_md = write_morning_audit_files(
+                out_dir,
+                "20261215",
+                {
+                    "date_slug": "20261215",
+                    "hours": 24,
+                    "prefilter": {"fetched_total": 17, "covered_urls_count": 30, "excluded_by_recent_urls": []},
+                    "selection": selection_audit,
+                },
+            )
+            self.assertTrue(m_json.exists())
+            self.assertTrue(m_md.exists())
+            md_text = m_md.read_text(encoding="utf-8")
+            self.assertIn("Embedding Near-Misses", md_text)
+            self.assertIn("0.580", md_text)
+            self.assertIn("Premier League match gossip", md_text)
+
+        # 2) Deep Dive 감사 데이터 + 리포트 생성 검증
+        theme = resolve_theme_slot("ai_tech")
+        deep_cands = [
+            SourceCandidate(
+                title=f"Candidate Paper {i}",
+                url=f"https://example.org/deep/{i}",
+                source_name="Nature" if i <= 20 else "Noise Blog",
+                theme_id="ai_tech",
+                abstract=f"Abstract {i}",
+            )
+            for i in range(1, 25)
+        ]
+        history_entries = [
+            {
+                "guid": "old-1",
+                "date_slug": "2026-12-01",
+                "title_kr": "과거 에이전트 논문",
+                "source_titles": ["Past Agent Paper"],
+                "source_urls": ["https://example.org/old-agent"],
+                "source_dois": [],
+                "vector": [1.0] + [0.0] * 767,
+            }
+        ]
+
+        class _FakeDeepAuditPool:
+            def embed_contents(self, *, texts: list[str], **kwargs: object) -> tuple[list[list[float]], str]:
+                vecs: list[list[float]] = []
+                for idx, _t in enumerate(texts):
+                    v = [0.0] * 768
+                    if idx == 0:
+                        v[0] = 0.82
+                        v[1] = (1.0 - 0.82 ** 2) ** 0.5
+                    else:
+                        v[(idx % 700) + 2] = 1.0
+                    vecs.append(v)
+                return vecs, "free"
+
+            def create_decision(self, **kwargs: object) -> tuple[object, str]:
+                questions = kwargs["questions"]
+                assert isinstance(questions, dict)
+                answers: dict[str, object] = {}
+                if "is_substantive_body" in questions:
+                    answers["is_substantive_body"] = SimpleNamespace(noul=0.91)
+                    answers["is_clean_text"] = SimpleNamespace(noul=0.95)
+                    answers["is_not_stub_or_notice"] = SimpleNamespace(noul=0.89)
+                else:
+                    for qk in questions:
+                        if qk.startswith("fit_") or qk.startswith("dep_"):
+                            idx_num = int(qk.split("_")[1])
+                            answers[qk] = SimpleNamespace(score=4.0 if idx_num <= 20 else 1.0)
+                        elif qk.startswith("exc_"):
+                            idx_num = int(qk.split("_")[1])
+                            answers[qk] = SimpleNamespace(noul=0.90 if idx_num == 24 else 0.05)
+                return SimpleNamespace(answers=answers, usage=None), "paid"
+
+        pre_audit: dict = {}
+        deep_pool = _FakeDeepAuditPool()
+        selected_pool = prescreen_curator_pool(
+            candidates=deep_cands,
+            theme=theme,
+            gemini_pool=deep_pool,  # type: ignore[arg-type]
+            max_pool=20,
+            history_entries=history_entries,
+            today_kst=datetime(2026, 12, 15, 18, 0, tzinfo=KST),
+            audit_out=pre_audit,
+        )
+        self.assertEqual(len(selected_pool), 20)
+        self.assertEqual(pre_audit["engine"], "gemini-decision-1")
+        self.assertEqual(len(pre_audit["history_embedding"]["embedding_evaluations"]), 24)
+        self.assertEqual(pre_audit["history_embedding"]["embedding_evaluations"][0]["classification"], "fatigue")
+        self.assertTrue(any(c["excluded_by_exc"] for c in pre_audit["scored_candidates"]))
+
+        gate_audit: dict = {"role": "primary", "stage": "decision_gate"}
+        ok_gate, _ = validate_fetched_document_with_decision(
+            FetchedDocument(candidate=selected_pool[0], full_text="Substantive paper prose. " * 200, text_source="html", char_count=5000),
+            gemini_pool=deep_pool,  # type: ignore[arg-type]
+            audit_out=gate_audit,
+        )
+        self.assertTrue(ok_gate)
+        self.assertAlmostEqual(gate_audit["p_body"], 0.91, places=2)
+        self.assertAlmostEqual(gate_audit["p_clean"], 0.95, places=2)
+        self.assertAlmostEqual(gate_audit["p_real"], 0.89, places=2)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp)
+            d_json, d_md = write_deep_dive_audit_files(
+                out_dir,
+                "2026-12-15",
+                "ai_tech",
+                {
+                    "date_slug": "2026-12-15",
+                    "theme_id": "ai_tech",
+                    "raw_candidates_count": 24,
+                    "covered_urls_count": 25,
+                    "prescreen": pre_audit,
+                    "curator_decision": {
+                        "mode": "single_deep_dive",
+                        "sub_subject_kr": "AI 에이전트",
+                        "unifying_angle_kr": "테스트 각도",
+                        "picks": [{"candidate_index": 1}],
+                        "backup_picks": [{"candidate_index": 2}],
+                    },
+                    "doc_quality_gates": [gate_audit],
+                    "final_selected_docs": [{"title": selected_pool[0].title, "source_name": "Nature", "url": selected_pool[0].url, "text_source": "html", "char_count": 5000}],
+                },
+            )
+            self.assertTrue(d_json.exists())
+            self.assertTrue(d_md.exists())
+            d_md_text = d_md.read_text(encoding="utf-8")
+            self.assertIn("History Embedding Evaluation", d_md_text)
+            self.assertIn("Decision Prescreen Top 20", d_md_text)
+            self.assertIn("Document Quality Gate", d_md_text)
+            self.assertIn("0.820", d_md_text)
+            self.assertIn("0.91", d_md_text)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -485,16 +485,36 @@ def evaluate_candidates_against_history(
     today_kst: datetime | None = None,
     model: str = DEFAULT_EMBEDDING_MODEL,
     dim: int = DEFAULT_EMBEDDING_DIM,
+    audit_out: dict[str, Any] | None = None,
 ) -> dict[int, HistoryMatch]:
     """
     후보 목록을 과거 이력(URL/DOI/제목 정확 일치 + 임베딩 코사인 유사도)과 대조합니다.
     반환 딕셔너리는 `id(cand) -> HistoryMatch` 매핑입니다.
     """
     if not candidates or not history_entries:
+        if audit_out is not None:
+            audit_out.clear()
+            audit_out.update(
+                {
+                    "history_entry_count": len(history_entries or []),
+                    "vector_entry_count": 0,
+                    "candidate_count": len(candidates or []),
+                    "thresholds": {
+                        "mirror_sim": MIRROR_SIM_THRESHOLD,
+                        "fatigue_sim": FATIGUE_SIM_THRESHOLD,
+                    },
+                    "exact_matches": [],
+                    "embedding_evaluations": [],
+                    "error": "",
+                }
+            )
         return {}
 
     ref_now = today_kst or datetime.now(KST)
     results: dict[int, HistoryMatch] = {}
+    exact_matches_log: list[dict[str, Any]] = []
+    embed_eval_log: list[dict[str, Any]] = []
+    embed_error = ""
 
     url_map: dict[str, dict[str, Any]] = {}
     doi_map: dict[str, dict[str, Any]] = {}
@@ -553,6 +573,17 @@ def evaluate_candidates_against_history(
                 fatigue_penalty=0.0,
                 reason=match_reason,
             )
+            if audit_out is not None:
+                exact_matches_log.append(
+                    {
+                        "title": cand.title,
+                        "source_name": cand.source_name,
+                        "url": cand.url,
+                        "reason": match_reason,
+                        "matched_date": m_date,
+                        "matched_title": m_title,
+                    }
+                )
         else:
             remaining.append(cand)
 
@@ -588,7 +619,10 @@ def evaluate_candidates_against_history(
                         str((best_entry.get("source_titles") or [""])[0])
                     )
                     days_ago = _days_since(m_date, ref_now)
+                    classification = "clear"
+                    penalty = 0.0
                     if best_sim >= MIRROR_SIM_THRESHOLD:
+                        classification = "mirror"
                         results[id(cand)] = HistoryMatch(
                             is_mirror=True,
                             similarity=best_sim,
@@ -599,16 +633,51 @@ def evaluate_candidates_against_history(
                             reason=f"임베딩 미러 (sim={best_sim:.2f})",
                         )
                     elif best_sim >= FATIGUE_SIM_THRESHOLD:
+                        classification = "fatigue"
+                        penalty = _compute_fatigue_penalty(best_sim, days_ago)
                         results[id(cand)] = HistoryMatch(
                             is_mirror=False,
                             similarity=best_sim,
                             matched_date=m_date,
                             matched_title=m_title,
                             days_ago=days_ago,
-                            fatigue_penalty=_compute_fatigue_penalty(best_sim, days_ago),
+                            fatigue_penalty=penalty,
                             reason=f"유사 주제 (sim={best_sim:.2f})",
                         )
+                    if audit_out is not None:
+                        embed_eval_log.append(
+                            {
+                                "title": cand.title,
+                                "source_name": cand.source_name,
+                                "url": cand.url,
+                                "best_sim": round(float(best_sim), 4),
+                                "matched_date": m_date,
+                                "matched_title": m_title,
+                                "days_ago": days_ago,
+                                "classification": classification,
+                                "fatigue_penalty": penalty,
+                            }
+                        )
         except Exception as exc:
+            embed_error = str(exc)
             print(f"   [WARN] 후보 이력 임베딩 유사도 비교 생략 ({exc})")
+
+    if audit_out is not None:
+        embed_eval_log.sort(key=lambda r: r["best_sim"], reverse=True)
+        audit_out.clear()
+        audit_out.update(
+            {
+                "history_entry_count": len(history_entries),
+                "vector_entry_count": len(vector_entries),
+                "candidate_count": len(candidates),
+                "thresholds": {
+                    "mirror_sim": MIRROR_SIM_THRESHOLD,
+                    "fatigue_sim": FATIGUE_SIM_THRESHOLD,
+                },
+                "exact_matches": exact_matches_log,
+                "embedding_evaluations": embed_eval_log,
+                "error": embed_error,
+            }
+        )
 
     return results

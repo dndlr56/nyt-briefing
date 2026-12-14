@@ -116,6 +116,7 @@ def prescreen_curator_pool(
     history_entries: list[dict[str, Any]] | None = None,
     history_matches_out: dict[int, HistoryMatch] | None = None,
     today_kst: datetime | None = None,
+    audit_out: dict[str, Any] | None = None,
 ) -> list[SourceCandidate]:
     """
     Decisions API(`gemini-decision-1`)로 전체 후보 풀(최대 120건)을 1차 스코어링·리랭킹해
@@ -124,12 +125,32 @@ def prescreen_curator_pool(
     """
     seen = {u.strip().rstrip("/") for u in (covered_urls or set()) if u}
     fresh = [c for c in candidates if c.url.strip().rstrip("/") not in seen]
+    after_covered_count = len(fresh)
     if not fresh:
         fresh = list(candidates)
     if not fresh:
+        if audit_out is not None:
+            audit_out.clear()
+            audit_out.update(
+                {
+                    "engine": "empty",
+                    "theme_id": theme.theme_id,
+                    "theme_label_kr": theme.label_kr,
+                    "counts": {
+                        "raw_candidates": len(candidates),
+                        "after_covered_url_filter": 0,
+                        "mirrors_excluded": 0,
+                        "screened": 0,
+                        "selected_pool": 0,
+                    },
+                    "history_embedding": {},
+                    "scored_candidates": [],
+                }
+            )
         return []
 
     history_matches: dict[int, HistoryMatch] = {}
+    hist_audit: dict[str, Any] = {}
     mirrors_excluded = 0
     if history_entries:
         history_matches = evaluate_candidates_against_history(
@@ -138,6 +159,7 @@ def prescreen_curator_pool(
             gemini_pool=gemini_pool,
             usage_tracker=usage_tracker,
             today_kst=today_kst,
+            audit_out=hist_audit if audit_out is not None else None,
         )
         non_mirrors = [
             c
@@ -171,12 +193,45 @@ def prescreen_curator_pool(
         or gemini_pool is None
         or not hasattr(gemini_pool, "create_decision")
     ):
-        return build_curator_pool(
+        static_pool = build_curator_pool(
             candidates=fresh,
             covered_urls=covered_urls,
             theme=theme,
             max_pool=35,
         )
+        if audit_out is not None:
+            reason = (
+                "prescreen_disabled"
+                if not use_prescreen
+                else ("pool_le_max_pool" if len(fresh) <= max_pool else "no_decision_api")
+            )
+            audit_out.clear()
+            audit_out.update(
+                {
+                    "engine": "static_fallback",
+                    "fallback_reason": reason,
+                    "model": model,
+                    "theme_id": theme.theme_id,
+                    "theme_label_kr": theme.label_kr,
+                    "thresholds": {
+                        "exc_max": 0.80,
+                        "editorial_quota_max": 5,
+                        "editorial_min_score": 4.0,
+                        "max_pool": max_pool,
+                        "max_screen": max_screen,
+                    },
+                    "counts": {
+                        "raw_candidates": len(candidates),
+                        "after_covered_url_filter": after_covered_count,
+                        "mirrors_excluded": mirrors_excluded,
+                        "screened": len(fresh),
+                        "selected_pool": len(static_pool),
+                    },
+                    "history_embedding": hist_audit,
+                    "scored_candidates": [],
+                }
+            )
+        return static_pool
 
     screen_list = (
         build_curator_pool(
@@ -249,9 +304,15 @@ def prescreen_curator_pool(
             total_score = fit_s + dep_s - 2.0 * exc_p + bib_b - fatigue_pen
             scored.append(
                 {
+                    "screen_idx": c_idx,
                     "cand": cand,
-                    "score": total_score,
+                    "fit_s": fit_s,
+                    "dep_s": dep_s,
                     "exc_p": exc_p,
+                    "bib_b": bib_b,
+                    "fatigue_pen": fatigue_pen,
+                    "hist_m": hist_m,
+                    "score": total_score,
                     "is_editorial": (cand.venue_type or "").strip().lower()
                     not in ("journal", "preprint", "conference", "repository"),
                 }
@@ -267,6 +328,7 @@ def prescreen_curator_pool(
         good_editorial = [
             item for item in filtered if item["is_editorial"] and item["score"] >= 4.0
         ][:5]
+        editorial_quota_ids = {id(item["cand"]) for item in good_editorial}
         selected_items: list[dict[str, Any]] = list(good_editorial)
         selected_ids = {id(item["cand"]) for item in selected_items}
         for item in filtered:
@@ -278,6 +340,73 @@ def prescreen_curator_pool(
 
         selected_items.sort(key=lambda item: item["score"], reverse=True)
         result_pool = [item["cand"] for item in selected_items[:target_n]]
+
+        if audit_out is not None:
+            pool_idx_by_id = {id(c): p_idx for p_idx, c in enumerate(result_pool, start=1)}
+            scored_records: list[dict[str, Any]] = []
+            for rank_idx, item in enumerate(scored, start=1):
+                cand = item["cand"]
+                hist_m = item["hist_m"]
+                p_idx = pool_idx_by_id.get(id(cand))
+                scored_records.append(
+                    {
+                        "screen_idx": item["screen_idx"],
+                        "rank": rank_idx,
+                        "title": cand.title,
+                        "source_name": cand.source_name,
+                        "source_kind": cand.source_kind,
+                        "venue_type": cand.venue_type,
+                        "published": cand.published,
+                        "url": cand.url,
+                        "doi": cand.doi,
+                        "wos_badge": cand.wos_badge if cand.wos_editions else "",
+                        "fwci": cand.fwci,
+                        "cited_by_count": cand.cited_by_count,
+                        "influential_citations": cand.influential_citations,
+                        "has_oa": bool(cand.pmc_id or cand.pdf_url),
+                        "fit_score": round(float(item["fit_s"]), 4),
+                        "dep_score": round(float(item["dep_s"]), 4),
+                        "exc_prob": round(float(item["exc_p"]), 4),
+                        "bib_bonus": round(float(item["bib_b"]), 4),
+                        "fatigue_penalty": round(float(item["fatigue_pen"]), 4),
+                        "total_score": round(float(item["score"]), 4),
+                        "history_sim": round(float(hist_m.similarity), 4) if hist_m else None,
+                        "history_matched_date": hist_m.matched_date if hist_m else "",
+                        "history_matched_title": hist_m.matched_title if hist_m else "",
+                        "is_editorial": item["is_editorial"],
+                        "excluded_by_exc": item["exc_p"] >= 0.80,
+                        "protected_by_editorial_quota": id(cand) in editorial_quota_ids,
+                        "selected_for_curator_pool": p_idx is not None,
+                        "curator_pool_idx": p_idx,
+                    }
+                )
+
+            audit_out.clear()
+            audit_out.update(
+                {
+                    "engine": "gemini-decision-1",
+                    "model": model,
+                    "theme_id": theme.theme_id,
+                    "theme_label_kr": theme.label_kr,
+                    "thresholds": {
+                        "exc_max": 0.80,
+                        "editorial_quota_max": 5,
+                        "editorial_min_score": 4.0,
+                        "max_pool": max_pool,
+                        "max_screen": max_screen,
+                    },
+                    "counts": {
+                        "raw_candidates": len(candidates),
+                        "after_covered_url_filter": after_covered_count,
+                        "mirrors_excluded": mirrors_excluded,
+                        "screened": len(screen_list),
+                        "selected_pool": len(result_pool),
+                    },
+                    "history_embedding": hist_audit,
+                    "scored_candidates": scored_records,
+                }
+            )
+
         print(
             f"   -> [Decisions] 전체 후보 {len(screen_list)}건 중 정예 {len(result_pool)}건 1차 리랭킹 완료"
         )
@@ -286,12 +415,40 @@ def prescreen_curator_pool(
         print(
             f"   [WARN] Decisions 1차 스크리닝 실패 ({exc}) -> 기존 정적 풀(35건)으로 폴백"
         )
-        return build_curator_pool(
+        fallback_pool = build_curator_pool(
             candidates=fresh,
             covered_urls=covered_urls,
             theme=theme,
             max_pool=35,
         )
+        if audit_out is not None:
+            audit_out.clear()
+            audit_out.update(
+                {
+                    "engine": "static_fallback",
+                    "fallback_reason": str(exc),
+                    "model": model,
+                    "theme_id": theme.theme_id,
+                    "theme_label_kr": theme.label_kr,
+                    "thresholds": {
+                        "exc_max": 0.80,
+                        "editorial_quota_max": 5,
+                        "editorial_min_score": 4.0,
+                        "max_pool": max_pool,
+                        "max_screen": max_screen,
+                    },
+                    "counts": {
+                        "raw_candidates": len(candidates),
+                        "after_covered_url_filter": after_covered_count,
+                        "mirrors_excluded": mirrors_excluded,
+                        "screened": len(screen_list),
+                        "selected_pool": len(fallback_pool),
+                    },
+                    "history_embedding": hist_audit,
+                    "scored_candidates": [],
+                }
+            )
+        return fallback_pool
 
 
 def validate_fetched_document_with_decision(
@@ -299,11 +456,13 @@ def validate_fetched_document_with_decision(
     gemini_pool: GeminiClientPool | None = None,
     usage_tracker: RunUsageTracker | None = None,
     model: str = DEFAULT_DECISION_MODEL,
+    audit_out: dict[str, Any] | None = None,
 ) -> tuple[bool, str]:
     """
     추출된 전문(앞 1,200자 + 중앙 본문 1,500자 + 뒤 800자)이 실제 연구/보고서/에세이 본문인지
     Decisions API(`gemini-decision-1`)로 빠르게 검증합니다. 오류 시 fail-open(True 반환).
     """
+    thresholds = {"body_min": 0.35, "clean_min": 0.30, "real_min": 0.25}
     use_gate = os.getenv("DEEP_USE_DECISION_DOC_GATE", "1").strip().lower() not in (
         "0",
         "false",
@@ -315,6 +474,23 @@ def validate_fetched_document_with_decision(
         or gemini_pool is None
         or not hasattr(gemini_pool, "create_decision")
     ):
+        if audit_out is not None:
+            audit_out.update(
+                {
+                    "title": doc.candidate.title,
+                    "source_name": doc.candidate.source_name,
+                    "url": doc.candidate.url,
+                    "text_source": doc.text_source,
+                    "char_count": doc.char_count,
+                    "sample_chars": 0,
+                    "thresholds": thresholds,
+                    "p_body": None,
+                    "p_clean": None,
+                    "p_real": None,
+                    "passed": True,
+                    "reason": "skipped",
+                }
+            )
         return True, "skipped"
 
     text = doc.full_text or ""
@@ -388,15 +564,57 @@ def validate_fetched_document_with_decision(
         p_clean = read_decision_noul(answers.get("is_clean_text"), default=1.0)
         p_real = read_decision_noul(answers.get("is_not_stub_or_notice"), default=1.0)
 
+        passed = True
         if p_body < 0.35:
-            return False, f"페이월/본문 누락 의심 (p={p_body:.2f})"
-        if p_clean < 0.30:
-            return False, f"추출 텍스트 훼손/잡음 의심 (p={p_clean:.2f})"
-        if p_real < 0.25:
-            return False, f"정오표/단신/스텁 의심 (p={p_real:.2f})"
-        return True, f"ok(body={p_body:.2f}, clean={p_clean:.2f}, real={p_real:.2f})"
+            passed = False
+            reason = f"페이월/본문 누락 의심 (p={p_body:.2f})"
+        elif p_clean < 0.30:
+            passed = False
+            reason = f"추출 텍스트 훼손/잡음 의심 (p={p_clean:.2f})"
+        elif p_real < 0.25:
+            passed = False
+            reason = f"정오표/단신/스텁 의심 (p={p_real:.2f})"
+        else:
+            reason = f"ok(body={p_body:.2f}, clean={p_clean:.2f}, real={p_real:.2f})"
+
+        if audit_out is not None:
+            audit_out.update(
+                {
+                    "title": doc.candidate.title,
+                    "source_name": doc.candidate.source_name,
+                    "url": doc.candidate.url,
+                    "text_source": doc.text_source,
+                    "char_count": doc.char_count,
+                    "sample_chars": len(sample_body),
+                    "thresholds": thresholds,
+                    "p_body": round(float(p_body), 4),
+                    "p_clean": round(float(p_clean), 4),
+                    "p_real": round(float(p_real), 4),
+                    "passed": passed,
+                    "reason": reason,
+                }
+            )
+        return passed, reason
     except Exception as exc:
         print(f"      [WARN] Decisions 전문 품질 검증 오류 -> 통과 처리 ({exc})")
+        if audit_out is not None:
+            audit_out.update(
+                {
+                    "title": doc.candidate.title,
+                    "source_name": doc.candidate.source_name,
+                    "url": doc.candidate.url,
+                    "text_source": doc.text_source,
+                    "char_count": doc.char_count,
+                    "sample_chars": len(sample_body),
+                    "thresholds": thresholds,
+                    "p_body": None,
+                    "p_clean": None,
+                    "p_real": None,
+                    "passed": True,
+                    "reason": "decision-gate-error",
+                    "error": str(exc),
+                }
+            )
         return True, "decision-gate-error"
 
 

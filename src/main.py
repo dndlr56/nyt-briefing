@@ -9,6 +9,7 @@ import sys
 
 from dotenv import load_dotenv
 
+from audit_report import write_morning_audit_files
 from audio_generator import generate_audio_briefing
 from curator import DEFAULT_SELECTION_MODEL, select_articles, summarize_full_articles
 from deep_dive.gemini_pool import GeminiClientPool
@@ -108,6 +109,7 @@ def _fetch_combined_candidates(hours: int) -> list[ArticleCandidate]:
 
 def _load_recent_covered_urls(podcast_dir: Path, max_episodes: int = 3) -> set[str]:
     """최근 발행된 팟캐스트 에피소드(episodes/metadata.json)에 포함된 원문 URL을 추출합니다."""
+    import html
     import json
     import re
 
@@ -125,9 +127,17 @@ def _load_recent_covered_urls(podcast_dir: Path, max_episodes: int = 3) -> set[s
     for ep in episodes[:max_episodes]:
         if not isinstance(ep, dict):
             continue
+        structured = ep.get("stories")
+        if isinstance(structured, list):
+            for item in structured:
+                if not isinstance(item, dict):
+                    continue
+                cleaned = html.unescape(str(item.get("url") or "")).strip().rstrip("/")
+                if cleaned:
+                    urls.add(cleaned)
         desc = ep.get("description_html", "") or ""
         for u in re.findall(r"href=['\"](https?://[^'\"]+)['\"]", desc):
-            cleaned = u.strip().rstrip("/")
+            cleaned = html.unescape(u).strip().rstrip("/")
             if cleaned:
                 urls.add(cleaned)
     return urls
@@ -329,16 +339,28 @@ def main() -> int:
         print("[ERROR] No candidate articles fetched.", file=sys.stderr)
         return 1
 
+    fetched_total = len(candidates)
+    covered_urls_count = 0
+    excluded_by_recent_urls: list[dict[str, str]] = []
     recent_covered_stories: list[dict[str, str]] = []
     if args.podcast_dir is not None:
         covered_urls = _load_recent_covered_urls(args.podcast_dir, max_episodes=3)
+        covered_urls_count = len(covered_urls)
         if covered_urls:
             before_cnt = len(candidates)
-            filtered = [
-                c for c in candidates if c.url.strip().rstrip("/") not in covered_urls
-            ]
-            if len(filtered) >= 12:
-                candidates = filtered
+            kept_after_url: list[ArticleCandidate] = []
+            excluded_candidates: list[ArticleCandidate] = []
+            for c in candidates:
+                if c.url.strip().rstrip("/") in covered_urls:
+                    excluded_candidates.append(c)
+                else:
+                    kept_after_url.append(c)
+            if len(kept_after_url) >= 12:
+                candidates = kept_after_url
+                excluded_by_recent_urls = [
+                    {"source": c.source, "title": c.title, "url": c.url}
+                    for c in excluded_candidates
+                ]
                 removed_cnt = before_cnt - len(candidates)
                 if removed_cnt > 0:
                     print(f"      Excluded {removed_cnt} recently covered article(s) from candidate pool.")
@@ -353,13 +375,34 @@ def main() -> int:
         f"paid_fallback={'Y' if gemini_pool.has_paid_fallback else 'N'})"
     )
 
+    date_slug = datetime.now(KST).strftime("%Y%m%d")
+    selection_audit: dict[str, object] = {}
+
     print("[2/5] Stage 1 — Selecting top 10~12 global stories with Gemini...")
     selected_pairs = select_articles(
         candidates,
         usage_tracker=usage_tracker,
         gemini_pool=gemini_pool,
         recent_covered_stories=recent_covered_stories,
+        audit_out=selection_audit,
     )
+    try:
+        morning_audit = {
+            "date_slug": date_slug,
+            "hours": args.hours,
+            "prefilter": {
+                "fetched_total": fetched_total,
+                "covered_urls_count": covered_urls_count,
+                "excluded_by_recent_urls": excluded_by_recent_urls,
+            },
+            "selection": selection_audit,
+        }
+        _, audit_md_path = write_morning_audit_files(
+            args.output_dir, date_slug, morning_audit
+        )
+        print(f"      Saved Decision/Embedding audit log: {audit_md_path}")
+    except Exception as exc:
+        print(f"      [WARN] Failed to save morning audit report ({exc}).")
     src_counts: dict[str, int] = {}
     for c, _ in selected_pairs:
         src_counts[c.source] = src_counts.get(c.source, 0) + 1
@@ -378,7 +421,6 @@ def main() -> int:
     messages: list[str] = []
     script = None
     generated_audio = None
-    date_slug = datetime.now(KST).strftime("%Y%m%d")
 
     if include_audio:
         args.output_dir.mkdir(parents=True, exist_ok=True)
