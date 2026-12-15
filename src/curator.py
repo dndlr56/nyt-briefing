@@ -105,7 +105,7 @@ SELECTION_SYSTEM_INSTRUCTION = """당신은 지적 호기심이 넓고 깊이 �
 - 한국 국내 뉴스는 다른 채널로 듣고 있으므로 글로벌 이슈에만 집중하세요.
 
 [소스 배분 및 중복 방지 규칙]
-1. **매체 간 균형**: 단일 매체가 전체의 과반(6개 이상)을 독식하지 않도록 **The Guardian(유럽·글로벌), BBC(지정학·속보), CNBC(미국 시장·거시·테크), NPR(미국 정책·과학)**을 고르게 배분하세요.
+1. **중요도·주제 다양성 우선**: 중요도와 카테고리 다양성을 우선하되, 단일 매체가 지나치게 독식(7개 초과)하지 않도록 **The Guardian(유럽·글로벌), BBC(지정학·속보), CNBC(미국 시장·거시·테크), NPR(미국 정책·과학)** 후보 중 가장 가치가 높은 기사를 선별하세요.
 2. **오늘 후보 풀 내 1사건 1기사 원칙**: 서로 다른 매체가 오늘 동시간대에 본질적으로 같은 사건을 보도한 경우, 중복 선정하지 말고 가장 분석이 깊고 팩트가 풍부한 **단 1편**만 고르세요. (단, 다른 사건이나 뚜렷한 별개 논점의 기사는 제외하지 마세요.)
 3. `candidate_index`는 입력 목록의 1-based 정수 번호만 사용하세요.
 4. 배치 순서: [테크·AI / 경제·투자 / 글로벌 기업]을 앞쪽(1~6번), [인프라·에너지 / 글로벌 시사 / 건강·과학]을 뒤쪽(7~12번)에 배치하세요.
@@ -164,17 +164,21 @@ DECISION_PASS1_RUBRIC = """[Evaluation Rubric for Articles 1..N]
    - global_affairs: Geopolitics, international security, sanctions, diplomacy, and major institutional or legal shifts."""
 
 DECISION_DEDUP_RUBRIC = """[Story-Cluster Deduplication Rubric]
-Evaluate whether two articles cover the same core story or event:
-- True: Same core story, event, or ongoing episode — including a main report paired with an explainer, key takeaways, follow-up hearing notice, interview, or reaction on the same story (whether from the same outlet or different outlets).
-- False: Clearly distinct events or unrelated topics."""
+Evaluate whether two articles cover the same specific core story or event:
+- True: Same specific core story or event — including a main report paired with an explainer, key takeaways, follow-up hearing notice, interview, or reaction on that exact same event (whether from the same outlet or different outlets).
+- False: Clearly distinct events or unrelated topics, OR distinct developments within the same broader saga (e.g., a diplomatic appointment vs. an inquiry under the same new government, or a ceasefire confirmation vs. a summit speech in the same war)."""
 
 DECISION_REPEAT_RUBRIC = """[Cross-Day Story Repeat Rubric]
-Evaluate whether today's article [i] merely repeats a story already covered in [Recent Covered Stories P1..PM]:
-- True: Today's article merely repeats, recaps, or provides delayed/echo coverage of the same fact/event already covered in [P1..PM] without materially new developments, fresh official/market reactions, or new figures.
-- False: Clearly distinct event, OR a genuinely new follow-up development, decision, or reaction with substantive new information even if on the same ongoing topic."""
+Evaluate whether today's article [i] merely repeats the specific past article [Pk] from [Recent Covered Stories]:
+- True: Today's article [i] merely repeats, recaps, or provides delayed/echo coverage of the same core fact/event already covered in [Pk] without materially new developments, fresh official/market reactions, or new figures.
+- False: Clearly distinct event or topic, OR a genuinely new follow-up development, decision, or reaction with substantive new information even if on the same ongoing topic."""
 
-MORNING_EMBED_DUP_THRESHOLD = 0.70
-MORNING_REPEAT_THRESHOLD = 0.65
+MORNING_EMBED_DUP_THRESHOLD = 0.74
+MORNING_SAME_DAY_DUP_THRESHOLD = 0.85
+MORNING_REPEAT_EMBED_THRESHOLD = 0.74
+MORNING_REPEAT_THRESHOLD = 0.80
+MORNING_MAX_REPEAT_MATCHES_PER_STORY = 2
+DEFAULT_MAX_PER_SOURCE: int | None = 7
 
 DECISION_CATEGORY_TO_KR: dict[str, str] = {
     "tech_ai": "테크·AI",
@@ -219,42 +223,62 @@ def _title_overlap_tokens(title: str) -> set[str]:
     }
 
 
-def _build_same_day_dup_pairs(
+def _build_pass2_pairs(
     shortlist: list[dict[str, Any]],
+    recent_stories: list[dict[str, str]],
     client_pool: GeminiClientPool,
     usage_tracker: RunUsageTracker | None = None,
     audit_out: dict[str, Any] | None = None,
-) -> list[tuple[int, int]]:
+) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
     """
-    상위 후보 풀의 당일 중복 의심 쌍을 생성합니다.
-    - 임베딩(`gemini-embedding-2`) 사용 가능 시 카테고리·표현을 초월한 코사인 유사도(>=0.70) + 제목 키워드 겹침을 결합.
-    - 임베딩 비활성화/오류 시 기존 `same_cat or shared_kw` 휴리스틱으로 안전 폴백.
+    상위 후보 풀의 당일 중복 의심 쌍과 다일 재탕 의심 1:1 쌍을 생성합니다.
+    - 임베딩(`gemini-embedding-2`) 사용 가능 시 배치 호출로 당일·기출 임베딩을 함께 계산해
+      코사인 유사도 + 제목 키워드 겹침을 결합.
+    - 임베딩 비활성화/오류 시 휴리스틱(당일 same_cat or shared_kw, 다일 shared_kw)으로 안전 폴백.
     """
     title_tokens = [_title_overlap_tokens(item["art"].title) for item in shortlist]
+    recent_tokens = [
+        _title_overlap_tokens(str(st.get("title_en") or st.get("title_kr") or ""))
+        for st in recent_stories
+    ]
     use_embed = os.getenv("GEMINI_USE_EMBEDDING_DEDUP", "1").strip().lower() not in (
         "0",
         "false",
         "no",
     )
     embed_error = ""
-    if use_embed and len(shortlist) >= 2 and hasattr(client_pool, "embed_contents"):
+    total_same_checked = len(shortlist) * (len(shortlist) - 1) // 2
+    total_repeat_checked = len(shortlist) * len(recent_stories)
+
+    if (
+        use_embed
+        and hasattr(client_pool, "embed_contents")
+        and (len(shortlist) >= 2 or (len(shortlist) >= 1 and len(recent_stories) >= 1))
+    ):
         try:
-            texts = [
+            shortlist_texts = [
                 f"{item['art'].title}\n{(item['art'].trail_text or '')[:300]}"
                 for item in shortlist
             ]
+            recent_texts = [
+                (st.get("title_en") or st.get("title_kr") or "").strip()
+                for st in recent_stories
+            ]
+            texts = shortlist_texts + recent_texts
             vecs, _ = client_pool.embed_contents(
                 texts=texts,
-                stage="기사 선별 (당일 유사도 임베딩)",
+                stage="기사 선별 (유사도 임베딩)",
                 usage_tracker=usage_tracker,
             )
-            if len(vecs) == len(shortlist):
+            if len(vecs) == len(texts):
+                short_vecs = vecs[: len(shortlist)]
+                recent_vecs = vecs[len(shortlist) :]
+
                 scored_pairs: list[tuple[float, bool, int, int]] = []
                 near_misses: list[tuple[float, int, int]] = []
-                total_checked = len(shortlist) * (len(shortlist) - 1) // 2
                 for i in range(len(shortlist)):
                     for j in range(i + 1, len(shortlist)):
-                        sim = cosine_similarity(vecs[i], vecs[j])
+                        sim = cosine_similarity(short_vecs[i], short_vecs[j])
                         shared_kw = bool(title_tokens[i] & title_tokens[j])
                         if sim >= MORNING_EMBED_DUP_THRESHOLD or shared_kw:
                             scored_pairs.append((sim, shared_kw, i, j))
@@ -262,21 +286,37 @@ def _build_same_day_dup_pairs(
                             near_misses.append((sim, i, j))
                 scored_pairs.sort(key=lambda item: item[0], reverse=True)
                 near_misses.sort(key=lambda item: item[0], reverse=True)
-                top_pairs = scored_pairs[:120]
+                top_same_pairs = scored_pairs[:120]
+
+                all_repeat_matches: list[tuple[float, bool, int, int]] = []
+                for pos in range(len(shortlist)):
+                    per_pos_matches: list[tuple[float, bool, int, int]] = []
+                    for r_idx in range(len(recent_stories)):
+                        sim = cosine_similarity(short_vecs[pos], recent_vecs[r_idx])
+                        shared_kw = bool(title_tokens[pos] & recent_tokens[r_idx])
+                        if sim >= MORNING_REPEAT_EMBED_THRESHOLD or shared_kw:
+                            per_pos_matches.append((sim, shared_kw, pos, r_idx))
+                    per_pos_matches.sort(key=lambda item: item[0], reverse=True)
+                    all_repeat_matches.extend(
+                        per_pos_matches[:MORNING_MAX_REPEAT_MATCHES_PER_STORY]
+                    )
+                all_repeat_matches.sort(key=lambda item: item[0], reverse=True)
+                top_repeat_pairs = all_repeat_matches[:60]
+
                 if audit_out is not None:
                     audit_out.clear()
                     audit_out.update(
                         {
                             "mode": "embedding+keyword",
                             "threshold": MORNING_EMBED_DUP_THRESHOLD,
-                            "total_pairs_checked": total_checked,
-                            "sent_pairs_count": len(top_pairs),
+                            "total_pairs_checked": total_same_checked,
+                            "sent_pairs_count": len(top_same_pairs),
                             "pair_sims": {
                                 f"{i}_{j}": {
                                     "sim": round(float(sim), 4),
                                     "shared_kw": shared_kw,
                                 }
-                                for sim, shared_kw, i, j in top_pairs
+                                for sim, shared_kw, i, j in top_same_pairs
                             },
                             "near_miss_pairs": [
                                 {
@@ -290,9 +330,22 @@ def _build_same_day_dup_pairs(
                                 }
                                 for sim, i, j in near_misses[:10]
                             ],
+                            "repeat_threshold": MORNING_REPEAT_EMBED_THRESHOLD,
+                            "repeat_pairs_checked": total_repeat_checked,
+                            "sent_repeat_pairs_count": len(top_repeat_pairs),
+                            "repeat_pair_sims": {
+                                f"{pos}_{r_idx}": {
+                                    "sim": round(float(sim), 4),
+                                    "shared_kw": shared_kw,
+                                }
+                                for sim, shared_kw, pos, r_idx in top_repeat_pairs
+                            },
                         }
                     )
-                return [(i, j) for _, _, i, j in top_pairs]
+                return (
+                    [(i, j) for _, _, i, j in top_same_pairs],
+                    [(pos, r_idx) for _, _, pos, r_idx in top_repeat_pairs],
+                )
         except Exception as exc:
             embed_error = str(exc)
             print(f"      [WARN] Stage 1 embedding recall failed ({exc}); using heuristic pairs.")
@@ -309,6 +362,20 @@ def _build_same_day_dup_pairs(
         if len(dup_pairs) >= 120:
             break
 
+    all_heuristic_repeats: list[tuple[int, int, int]] = []
+    for pos in range(len(shortlist)):
+        per_pos_hits: list[tuple[int, int, int]] = []
+        for r_idx in range(len(recent_stories)):
+            overlap = len(title_tokens[pos] & recent_tokens[r_idx])
+            if overlap >= 1:
+                per_pos_hits.append((overlap, pos, r_idx))
+        per_pos_hits.sort(key=lambda item: item[0], reverse=True)
+        all_heuristic_repeats.extend(
+            per_pos_hits[:MORNING_MAX_REPEAT_MATCHES_PER_STORY]
+        )
+    all_heuristic_repeats.sort(key=lambda item: item[0], reverse=True)
+    repeat_pairs = [(pos, r_idx) for _, pos, r_idx in all_heuristic_repeats[:60]]
+
     if audit_out is not None:
         audit_out.clear()
         audit_out.update(
@@ -316,13 +383,20 @@ def _build_same_day_dup_pairs(
                 "mode": "heuristic_fallback",
                 "error": embed_error,
                 "threshold": MORNING_EMBED_DUP_THRESHOLD,
-                "total_pairs_checked": len(shortlist) * (len(shortlist) - 1) // 2,
+                "total_pairs_checked": total_same_checked,
                 "sent_pairs_count": len(dup_pairs),
                 "pair_sims": {},
                 "near_miss_pairs": [],
+                "repeat_threshold": MORNING_REPEAT_EMBED_THRESHOLD,
+                "repeat_pairs_checked": total_repeat_checked,
+                "sent_repeat_pairs_count": len(repeat_pairs),
+                "repeat_pair_sims": {
+                    f"{pos}_{r_idx}": {"sim": None, "shared_kw": True}
+                    for pos, r_idx in repeat_pairs
+                },
             }
         )
-    return dup_pairs
+    return dup_pairs, repeat_pairs
 
 
 def _select_articles_with_decision(
@@ -331,7 +405,7 @@ def _select_articles_with_decision(
     usage_tracker: RunUsageTracker | None = None,
     model: str = DEFAULT_DECISION_MODEL,
     target_count: int = 11,
-    max_per_source: int = 5,
+    max_per_source: int | None = DEFAULT_MAX_PER_SOURCE,
     recent_covered_stories: list[dict[str, str]] | None = None,
     audit_out: dict[str, Any] | None = None,
 ) -> list[tuple[ArticleCandidate, str]]:
@@ -396,25 +470,26 @@ def _select_articles_with_decision(
 
     shortlist = kept[: min(len(kept), 28)]
 
-    # 2패스: 상위 후보 풀 내 당일 중복 + 최근 3회차 기출 기사 재탕 여부를 Decisions 1회 호출로 판별
+    # 2패스: 상위 후보 풀 내 당일 중복 + 임베딩·키워드 매칭 기반 1:1 다일 재탕 판별
+    recent_stories = [s for s in (recent_covered_stories or []) if isinstance(s, dict)][:36]
     embed_audit: dict[str, Any] = {}
-    dup_pairs = _build_same_day_dup_pairs(
+    dup_pairs, repeat_pairs = _build_pass2_pairs(
         shortlist=shortlist,
+        recent_stories=recent_stories,
         client_pool=client_pool,
         usage_tracker=usage_tracker,
-        audit_out=embed_audit if audit_out is not None else None,
+        audit_out=embed_audit,
     )
-    recent_stories = [s for s in (recent_covered_stories or []) if isinstance(s, dict)][:36]
 
     same_day_losers: set[int] = set()
     same_day_loser_reason: dict[int, str] = {}
     cross_day_losers: set[int] = set()
-    cross_day_rep_probs: dict[int, float] = {}
+    cross_day_loser_reason: dict[int, str] = {}
     same_day_dup_records: list[dict[str, Any]] = []
     cross_day_repeat_records: list[dict[str, Any]] = []
     pass2_error = ""
 
-    if dup_pairs or recent_stories:
+    if dup_pairs or repeat_pairs:
         input_sections = [
             DECISION_DEDUP_RUBRIC,
             "\n".join(
@@ -430,27 +505,29 @@ def _select_articles_with_decision(
             for i, j in dup_pairs
         }
 
-        if recent_stories:
+        if repeat_pairs:
+            matched_r_indices = sorted({r_idx for _, r_idx in repeat_pairs})
             recent_lines: list[str] = []
-            for r_idx, st in enumerate(recent_stories, start=1):
+            for r_idx in matched_r_indices:
+                st = recent_stories[r_idx]
                 r_date = st.get("date_slug") or ""
                 r_src = st.get("source") or ""
                 r_title = st.get("title_en") or st.get("title_kr") or ""
                 r_sum = (st.get("summary") or "")[:180]
                 recent_lines.append(
-                    f"[P{r_idx}] ({r_date} | {r_src}) {r_title}"
+                    f"[P{r_idx + 1}] ({r_date} | {r_src}) {r_title}"
                     + (f" — {r_sum}" if r_sum else "")
                 )
             input_sections.append(
                 DECISION_REPEAT_RUBRIC
-                + "\n\n[Recent Covered Stories P1..PM]\n"
+                + "\n\n[Recent Covered Stories]\n"
                 + "\n".join(recent_lines)
             )
-            for pos in range(len(shortlist)):
-                dup_questions[f"rep_{pos}"] = {
+            for pos, r_idx in repeat_pairs:
+                dup_questions[f"rep_{pos}_{r_idx}"] = {
                     "type": "noul",
                     "instructions": (
-                        f"Is today's [{pos + 1}] merely repeating one of [P1..P{len(recent_stories)}] "
+                        f"Is today's [{pos + 1}] merely repeating [P{r_idx + 1}] "
                         "without materially new developments per rubric?"
                     ),
                 }
@@ -466,13 +543,14 @@ def _select_articles_with_decision(
             )
             answers2 = getattr(resp2, "answers", None) or {}
             pair_sims = embed_audit.get("pair_sims", {})
+            repeat_pair_sims = embed_audit.get("repeat_pair_sims", {})
             for i, j in dup_pairs:
                 dup_prob = read_decision_noul(answers2.get(f"dup_{i}_{j}"), default=0.0)
                 pair_info = pair_sims.get(f"{i}_{j}", {}) if isinstance(pair_sims, dict) else {}
                 embed_sim = pair_info.get("sim")
                 shared_kw = bool(pair_info.get("shared_kw", False))
                 already_dropped = i in same_day_losers or j in same_day_losers
-                triggered = (not already_dropped) and dup_prob >= 0.62
+                triggered = (not already_dropped) and dup_prob >= MORNING_SAME_DAY_DUP_THRESHOLD
                 if triggered:
                     same_day_losers.add(j)
                     sim_note = f"{embed_sim:.2f}" if isinstance(embed_sim, (int, float)) else "n/a"
@@ -492,23 +570,51 @@ def _select_articles_with_decision(
                             "shared_kw": shared_kw,
                             "dup_prob": round(dup_prob, 4),
                             "triggered": triggered,
+                            "skipped_already_dropped": already_dropped,
                         }
                     )
-            if recent_stories:
-                for pos in range(len(shortlist)):
-                    rep_prob = read_decision_noul(answers2.get(f"rep_{pos}"), default=0.0)
-                    cross_day_rep_probs[pos] = rep_prob
-                    triggered = rep_prob >= MORNING_REPEAT_THRESHOLD
+            if repeat_pairs:
+                for pos, r_idx in repeat_pairs:
+                    rep_prob = read_decision_noul(
+                        answers2.get(f"rep_{pos}_{r_idx}"), default=0.0
+                    )
+                    rep_info = (
+                        repeat_pair_sims.get(f"{pos}_{r_idx}", {})
+                        if isinstance(repeat_pair_sims, dict)
+                        else {}
+                    )
+                    embed_sim = rep_info.get("sim")
+                    shared_kw = bool(rep_info.get("shared_kw", False))
+                    already_dropped = pos in cross_day_losers
+                    triggered = (not already_dropped) and rep_prob >= MORNING_REPEAT_THRESHOLD
                     if triggered:
                         cross_day_losers.add(pos)
+                        sim_note = (
+                            f"{embed_sim:.2f}"
+                            if isinstance(embed_sim, (int, float))
+                            else "n/a"
+                        )
+                        cross_day_loser_reason[pos] = (
+                            f"cross-day repeat of [P{r_idx + 1}] (rep={rep_prob:.2f}, sim={sim_note})"
+                        )
                     if audit_out is not None:
+                        st = recent_stories[r_idx]
                         cross_day_repeat_records.append(
                             {
                                 "pos": pos,
+                                "p_idx": r_idx + 1,
                                 "source": shortlist[pos]["art"].source,
                                 "title": shortlist[pos]["art"].title,
+                                "matched_date": str(st.get("date_slug") or ""),
+                                "matched_source": str(st.get("source") or ""),
+                                "matched_title": str(
+                                    st.get("title_en") or st.get("title_kr") or ""
+                                ),
+                                "embed_sim": embed_sim,
+                                "shared_kw": shared_kw,
                                 "rep_prob": round(rep_prob, 4),
                                 "triggered": triggered,
+                                "skipped_already_dropped": already_dropped,
                             }
                         )
                 if cross_day_losers:
@@ -532,7 +638,7 @@ def _select_articles_with_decision(
         if pos in same_day_losers or pos in cross_day_losers:
             continue
         src = item["art"].source
-        if source_counts.get(src, 0) >= max_per_source:
+        if max_per_source is not None and source_counts.get(src, 0) >= max_per_source:
             source_cap_dropped.add(pos)
             continue
         chosen_positions.append(pos)
@@ -541,7 +647,7 @@ def _select_articles_with_decision(
         source_counts[src] = source_counts.get(src, 0) + 1
 
     # 매체 상한으로 인해 최소 10건에 미달할 경우 상한 완화 보충 (당일·다일 중복 제외 유지)
-    if len(chosen_positions) < min(10, len(pool)):
+    if max_per_source is not None and len(chosen_positions) < min(10, len(pool)):
         for pos, item in enumerate(shortlist):
             if len(chosen_positions) >= desired_total:
                 break
@@ -587,7 +693,7 @@ def _select_articles_with_decision(
                     drop_detail = same_day_loser_reason.get(pos, "same-day dup")
                 elif pos in cross_day_losers:
                     final_status = "dropped_cross_day_repeat"
-                    drop_detail = f"cross-day repeat (rep={cross_day_rep_probs.get(pos, 0.0):.2f})"
+                    drop_detail = cross_day_loser_reason.get(pos, "cross-day repeat")
                 elif pos in source_cap_dropped:
                     final_status = "dropped_source_cap"
                     drop_detail = f"source cap ({art.source} >= {max_per_source})"
@@ -637,9 +743,10 @@ def _select_articles_with_decision(
                 "model": model,
                 "thresholds": {
                     "noise_max": 0.72,
-                    "same_day_dup_min": 0.62,
+                    "same_day_dup_min": MORNING_SAME_DAY_DUP_THRESHOLD,
                     "cross_day_repeat_min": MORNING_REPEAT_THRESHOLD,
                     "embed_dup_min": MORNING_EMBED_DUP_THRESHOLD,
+                    "embed_repeat_min": MORNING_REPEAT_EMBED_THRESHOLD,
                     "max_per_source": max_per_source,
                     "shortlist_cap": 28,
                     "target_count": target_count,

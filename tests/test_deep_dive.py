@@ -2326,10 +2326,13 @@ class DeepDivePipelineTests(unittest.TestCase):
                         )
                         answers[f"c_{i}"] = SimpleNamespace(choice=cat_map[i], confidence=0.90)
                 else:
-                    # 2패스 중복 판별: 타매체(0,1) + 동일매체 해설(0,2) 모두 중복 판정 (0.65 >= 0.62 검증)
+                    # 2패스 중복 판별: 타매체(0,1) + 동일매체 해설(0,2) 모두 중복 판정 (0.88 >= 0.85 검증)
+                    # 비핵심 경계 쌍은 0.81 (< 0.85)로 응답해 상향된 임계값에서 유지되는지 함께 검증
                     for qk in questions:
                         is_nvidia_dup = qk in ("dup_0_1", "dup_0_2")
-                        answers[qk] = SimpleNamespace(noul=0.65 if is_nvidia_dup else 0.08, confidence=0.85)
+                        answers[qk] = SimpleNamespace(
+                            noul=0.88 if is_nvidia_dup else 0.81, confidence=0.85
+                        )
                 return SimpleNamespace(answers=answers, usage=None), "paid"
 
             def create_interaction(self, **kwargs: object) -> tuple[object, str]:
@@ -2664,11 +2667,13 @@ class DeepDivePipelineTests(unittest.TestCase):
                     raise RuntimeError("Embedding unavailable")
                 vecs: list[list[float]] = []
                 for idx, t in enumerate(texts):
-                    v = [0.0] * 16
+                    v = [0.0] * 64
                     if "Rubin GPU" in t or "next generation silicon" in t:
                         v[0] = 1.0  # a1, a2는 카테고리와 단어가 달라도 임베딩 유사도 1.0
+                    elif "OpenAI" in t:
+                        v[1] = 1.0  # a3, a4와 기출 P1의 1:1 임베딩 유사도 1.0 (>= 0.76)
                     else:
-                        v[(idx % 14) + 1] = 1.0
+                        v[idx + 2] = 1.0
                     vecs.append(v)
                 return vecs, "free"
 
@@ -2687,10 +2692,10 @@ class DeepDivePipelineTests(unittest.TestCase):
                     for qk in questions:
                         if qk == "dup_0_1":
                             answers[qk] = SimpleNamespace(noul=0.85)  # a1 vs a2 동일 속보 판정
-                        elif qk == "rep_2":
-                            answers[qk] = SimpleNamespace(noul=0.88)  # a3는 단순 재탕
-                        elif qk == "rep_3":
-                            answers[qk] = SimpleNamespace(noul=0.15)  # a4는 새 진전이므로 유지
+                        elif qk == "rep_2_0":
+                            answers[qk] = SimpleNamespace(noul=0.88)  # a3는 P1의 단순 재탕
+                        elif qk == "rep_3_0":
+                            answers[qk] = SimpleNamespace(noul=0.15)  # a4는 P1 대비 새 진전
                         else:
                             answers[qk] = SimpleNamespace(noul=0.05)
                 return SimpleNamespace(answers=answers, usage=None), "paid"
@@ -2709,8 +2714,12 @@ class DeepDivePipelineTests(unittest.TestCase):
             )
             picked_ids = [art.article_id for art, _ in picked]
             self.assertEqual(len(picked), 11)
-            self.assertIn("dup_0_1", pool.decision_calls[1]["questions"])
-            self.assertIn("rep_2", pool.decision_calls[1]["questions"])
+            pass2_questions = pool.decision_calls[1]["questions"]
+            self.assertIn("dup_0_1", pass2_questions)
+            self.assertIn("rep_2_0", pass2_questions)
+            self.assertIn("rep_3_0", pass2_questions)
+            # 무관한 후보(k5 등)에는 다일 재탕 질문이 생성되지 않아야 함
+            self.assertFalse(any(qk.startswith("rep_4_") for qk in pass2_questions))
             self.assertIn("a1", picked_ids)
             self.assertNotIn("a2", picked_ids)  # 당일 임베딩 리콜 + Decision 판별로 제거
             self.assertNotIn("a3", picked_ids)  # 최근 회차 단순 재탕 제거
@@ -3296,14 +3305,16 @@ class DeepDivePipelineTests(unittest.TestCase):
             def embed_contents(self, *, texts: list[str], **kwargs: object) -> tuple[list[list[float]], str]:
                 vecs: list[list[float]] = []
                 for idx, t in enumerate(texts):
-                    v = [0.0] * 16
+                    v = [0.0] * 64
                     if "compute alliance" in t or "Allied chipmakers" in t:
-                        v[0] = 1.0  # m1 vs m2 sim = 1.0 (>= 0.70)
+                        v[0] = 1.0  # m1 vs m2 sim = 1.0 (>= 0.78)
                     elif "Near miss quantum" in t:
                         v[0] = 0.58
                         v[1] = (1.0 - 0.58 ** 2) ** 0.5  # m1 vs m3 near-miss sim = 0.58
+                    elif "tariff news" in t.lower():
+                        v[2] = 1.0  # m4 vs P1 sim = 1.0 (>= 0.76)
                     else:
-                        v[(idx % 13) + 2] = 1.0
+                        v[idx + 3] = 1.0
                     vecs.append(v)
                 return vecs, "free"
 
@@ -3324,7 +3335,7 @@ class DeepDivePipelineTests(unittest.TestCase):
                     for qk in questions:
                         if qk == "dup_0_1":
                             answers[qk] = SimpleNamespace(noul=0.88)
-                        elif qk == "rep_3":
+                        elif qk == "rep_3_0":
                             answers[qk] = SimpleNamespace(noul=0.85)
                         else:
                             answers[qk] = SimpleNamespace(noul=0.04)
@@ -3345,11 +3356,12 @@ class DeepDivePipelineTests(unittest.TestCase):
             )
         self.assertEqual(len(picked), 11)
         self.assertEqual(selection_audit["engine"], "gemini-decision-1")
+        self.assertEqual(selection_audit["thresholds"]["max_per_source"], 7)
         self.assertEqual(selection_audit["pass2_embedding"]["mode"], "embedding+keyword")
         self.assertTrue(selection_audit["pass2_embedding"]["near_miss_pairs"])
         self.assertEqual(selection_audit["pass2_embedding"]["near_miss_pairs"][0]["sim"], 0.58)
         self.assertTrue(any(d["triggered"] for d in selection_audit["pass2_same_day_dups"]))
-        self.assertTrue(any(r["triggered"] for r in selection_audit["pass2_cross_day_repeats"]))
+        self.assertTrue(any(r["triggered"] and r["p_idx"] == 1 for r in selection_audit["pass2_cross_day_repeats"]))
         statuses = {c["title"]: c["final_status"] for c in selection_audit["pass1_candidates"]}
         self.assertEqual(statuses["Premier League match gossip"], "dropped_noise")
         self.assertEqual(statuses["Allied chipmakers expand AI infrastructure"], "dropped_same_day_dup")
@@ -3373,6 +3385,8 @@ class DeepDivePipelineTests(unittest.TestCase):
             self.assertIn("Embedding Near-Misses", md_text)
             self.assertIn("0.580", md_text)
             self.assertIn("Premier League match gossip", md_text)
+            self.assertIn("P1", md_text)
+            self.assertIn("Yesterday tariff news", md_text)
 
         # 2) Deep Dive 감사 데이터 + 리포트 생성 검증
         theme = resolve_theme_slot("ai_tech")
@@ -3488,6 +3502,132 @@ class DeepDivePipelineTests(unittest.TestCase):
             self.assertIn("Document Quality Gate", d_md_text)
             self.assertIn("0.820", d_md_text)
             self.assertIn("0.91", d_md_text)
+
+    def test_morning_no_source_cap_and_calibrated_thresholds(self) -> None:
+        from datetime import datetime, timezone
+        import os
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from audit_report import write_morning_audit_files
+        from curator import _select_articles_with_decision, select_articles
+        from guardian_fetcher import ArticleCandidate
+
+        now = datetime(2026, 12, 15, 0, 0, tzinfo=timezone.utc)
+        # 1..8위 CNBC(독립 주제, 기본 cap=7에서 c8 탈락 검증), 9..10위 경계 쌍(0.81), 11..13위 3중 중복(0,1,2 -> 1-2 skipped 검증)
+        candidates = [
+            ArticleCandidate(f"c{i}", "Markets", f"CNBC macro topic alpha{i}", "Distinct CNBC story.", f"https://cnbc.com/{i}", now, 700, "CNBC")
+            for i in range(1, 9)
+        ] + [
+            ArticleCandidate("g9", "World", "Israel government launches inquiry", "Event A.", "https://guardian.com/9", now, 700, "The Guardian"),
+            ArticleCandidate("b10", "World", "Morocco names Israel envoy", "Event B.", "https://bbc.com/10", now, 700, "BBC"),
+            ArticleCandidate("b11", "World", "Earthquake strikes Gansu province", "Quake 1.", "https://bbc.com/11", now, 700, "BBC"),
+            ArticleCandidate("g12", "World", "Gansu earthquake rescue widens", "Quake 2.", "https://guardian.com/12", now, 700, "The Guardian"),
+            ArticleCandidate("n13", "World", "Northwest China earthquake toll rises", "Quake 3.", "https://npr.org/13", now, 700, "NPR"),
+            ArticleCandidate("n14", "World", "Global shipping freight outlook shifts", "Maritime trade.", "https://npr.org/14", now, 700, "NPR"),
+            ArticleCandidate("g15", "Science", "Battery chemistry achieves higher density", "Grid storage.", "https://guardian.com/15", now, 700, "The Guardian"),
+        ]
+
+        class _FakeCalibratedPool:
+            def embed_contents(self, *, texts: list[str], **kwargs: object) -> tuple[list[list[float]], str]:
+                vecs: list[list[float]] = []
+                for idx, t in enumerate(texts):
+                    v = [0.0] * 64
+                    if "Israel" in t:
+                        v[0] = 1.0  # g9 vs b10 sim = 1.0 (리콜되지만 dup=0.81 < 0.85 이므로 유지)
+                    elif "earthquake" in t.lower() or "quake" in t.lower():
+                        v[1] = 1.0  # b11, g12, n13 3중 클러스터
+                    else:
+                        v[idx + 2] = 1.0
+                    vecs.append(v)
+                return vecs, "free"
+
+            def create_decision(self, **kwargs: object) -> tuple[object, str]:
+                questions = kwargs["questions"]
+                assert isinstance(questions, dict)
+                answers: dict[str, object] = {}
+                if any(k.startswith("n_") for k in questions):
+                    for i, cand in enumerate(candidates, start=1):
+                        answers[f"n_{i}"] = SimpleNamespace(noul=0.05)
+                        answers[f"s_{i}"] = SimpleNamespace(score=4.0 - i * 0.05)
+                        answers[f"c_{i}"] = SimpleNamespace(
+                            choice="econ_invest" if cand.source == "CNBC" else "global_affairs"
+                        )
+                else:
+                    for qk in questions:
+                        if qk == "dup_8_9":
+                            answers[qk] = SimpleNamespace(noul=0.81)  # 0.81 < 0.85 -> 비종속 별개 사건 유지
+                        elif qk in ("dup_10_11", "dup_10_12"):
+                            answers[qk] = SimpleNamespace(noul=0.96)
+                        elif qk == "dup_11_12":
+                            answers[qk] = SimpleNamespace(noul=0.98)
+                        else:
+                            answers[qk] = SimpleNamespace(noul=0.05)
+                return SimpleNamespace(answers=answers, usage=None), "paid"
+
+        clean_env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in ("GEMINI_SELECTION_MODEL", "GEMINI_MODEL", "GEMINI_USE_DECISION_SELECTION", "GEMINI_USE_EMBEDDING_DEDUP")
+        }
+        audit_default: dict = {}
+        with mock.patch.dict(os.environ, clean_env, clear=True):
+            pool = _FakeCalibratedPool()
+            picked_default = select_articles(
+                candidates,
+                gemini_pool=pool,  # type: ignore[arg-type]
+                audit_out=audit_default,
+            )
+            picked_ids = [art.article_id for art, _ in picked_default]
+            self.assertEqual(len(picked_default), 11)
+            # B안 기본 매체 상한(7) 적용: CNBC는 7건까지만 선정(c8 제외)
+            self.assertEqual(sum(1 for art, _ in picked_default if art.source == "CNBC"), 7)
+            self.assertNotIn("c8", picked_ids)
+            # 0.81 경계 쌍(g9, b10) 모두 살아남아야 함
+            self.assertIn("g9", picked_ids)
+            self.assertIn("b10", picked_ids)
+            # 3중 지진 클러스터는 b11만 살아남고 g12, n13은 탈락
+            self.assertIn("b11", picked_ids)
+            self.assertNotIn("g12", picked_ids)
+            self.assertNotIn("n13", picked_ids)
+
+            # dup_11_12는 선행 쌍에서 이미 탈락해 skipped_already_dropped=True로 기록되어야 함
+            rec_11_12 = next(
+                r for r in audit_default["pass2_same_day_dups"]
+                if (r["i"], r["j"]) == (11, 12)
+            )
+            self.assertFalse(rec_11_12["triggered"])
+            self.assertTrue(rec_11_12["skipped_already_dropped"])
+
+            with tempfile.TemporaryDirectory() as tmp:
+                _, md_path = write_morning_audit_files(
+                    Path(tmp),
+                    "20261215",
+                    {
+                        "date_slug": "20261215",
+                        "hours": 24,
+                        "prefilter": {"fetched_total": 15, "covered_urls_count": 0, "excluded_by_recent_urls": []},
+                        "selection": audit_default,
+                    },
+                )
+                md_text = md_path.read_text(encoding="utf-8")
+                self.assertIn("Max Per Source: `7`", md_text)
+                self.assertIn("| skipped | 12-13 |", md_text)
+
+            # max_per_source=None(무제한) 또는 5 지정 시 즉시 전환 가능해야 함
+            picked_unlimited = _select_articles_with_decision(
+                candidates,
+                client_pool=pool,  # type: ignore[arg-type]
+                max_per_source=None,
+            )
+            self.assertEqual(sum(1 for art, _ in picked_unlimited if art.source == "CNBC"), 8)
+
+            picked_capped = _select_articles_with_decision(
+                candidates,
+                client_pool=pool,  # type: ignore[arg-type]
+                max_per_source=5,
+            )
+            self.assertEqual(sum(1 for art, _ in picked_capped if art.source == "CNBC"), 5)
 
 
 if __name__ == "__main__":

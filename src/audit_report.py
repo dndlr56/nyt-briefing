@@ -63,6 +63,9 @@ def write_morning_audit_files(
         noise_drops, key=lambda c: float(c.get("rel_score") or 0.0), reverse=True
     )
 
+    max_per_source = thresholds.get("max_per_source")
+    max_per_source_label = "unlimited" if max_per_source is None else str(max_per_source)
+
     lines: list[str] = [
         f"# Morning Briefing Decision & Embedding Audit ({date_slug})",
         "",
@@ -72,7 +75,12 @@ def write_morning_audit_files(
         f"- Recent URL Pre-filter: covered URLs={prefilter.get('covered_urls_count', 0)}, excluded={len(excluded_urls)}",
         f"- Pass 1 Evaluated Pool: **{selection.get('input_pool_count', 0)}** (total passed={selection.get('total_candidates_passed', 0)})",
         f"- Pass 1 Noise Drops (`n_i >= {thresholds.get('noise_max', 0.72)}`): **{len(noise_drops)}**",
-        f"- Pass 2 Embedding Mode: `{embed.get('mode', '-')}` (threshold=`{embed.get('threshold', '-')}`, sent_pairs={embed.get('sent_pairs_count', 0)})",
+        (
+            f"- Pass 2 Embedding Mode: `{embed.get('mode', '-')}` "
+            f"(same-day threshold=`{embed.get('threshold', '-')}`, sent_pairs={embed.get('sent_pairs_count', 0)}, "
+            f"repeat threshold=`{embed.get('repeat_threshold', '-')}`, repeat_pairs={embed.get('sent_repeat_pairs_count', 0)})"
+        ),
+        f"- Max Per Source: `{max_per_source_label}`",
         f"- Pass 2 Triggered Drops: same-day dup={sum(1 for d in same_dups if d.get('triggered'))}, cross-day repeat={sum(1 for r in cross_reps if r.get('triggered'))}",
         f"- Final Selected Count: **{len(final_selected)}**",
     ]
@@ -118,7 +126,11 @@ def write_morning_audit_files(
             ]
         )
         for d in shown_dups:
-            status = "DROPPED" if d.get("triggered") else "kept"
+            status = (
+                "DROPPED"
+                if d.get("triggered")
+                else ("skipped" if d.get("skipped_already_dropped") else "kept")
+            )
             lines.append(
                 f"| {status} | {int(d.get('i', 0)) + 1}-{int(d.get('j', 0)) + 1} | "
                 f"{_fmt_opt(d.get('embed_sim'), '.3f')} | {'Y' if d.get('shared_kw') else 'N'} | "
@@ -151,15 +163,28 @@ def write_morning_audit_files(
     if top_reps:
         lines.extend(
             [
-                "| Status | Pos | RepProb | Source | Title |",
-                "|---|---:|---:|---|---|",
+                "| Status | Pos | Match | Sim | Kw | RepProb | Today Article | Matched Recent Story |",
+                "|---|---:|---|---:|:---:|---:|---|---|",
             ]
         )
         for r in top_reps:
-            status = "DROPPED" if r.get("triggered") else "kept"
+            status = (
+                "DROPPED"
+                if r.get("triggered")
+                else ("skipped" if r.get("skipped_already_dropped") else "kept")
+            )
+            match_label = f"P{r['p_idx']}" if r.get("p_idx") is not None else "-"
+            kw_cell = "Y" if r.get("shared_kw") else ("N" if "shared_kw" in r else "-")
+            today_story = f"[{_md_cell(r.get('source'), 12)}] {_md_cell(r.get('title'), 48)}"
+            matched_story = (
+                f"[{_md_cell(r.get('matched_source'), 12)}] {_md_cell(r.get('matched_title'), 48)}"
+                if r.get("matched_title")
+                else "-"
+            )
             lines.append(
-                f"| {status} | {int(r.get('pos', 0)) + 1} | {_fmt_opt(r.get('rep_prob'), '.2f')} | "
-                f"{_md_cell(r.get('source'), 16)} | {_md_cell(r.get('title'), 85)} |"
+                f"| {status} | {int(r.get('pos', 0)) + 1} | {match_label} | "
+                f"{_fmt_opt(r.get('embed_sim'), '.3f')} | {kw_cell} | "
+                f"{_fmt_opt(r.get('rep_prob'), '.2f')} | {today_story} | {matched_story} |"
             )
     else:
         lines.append("_No cross-day repeat evaluation recorded._")

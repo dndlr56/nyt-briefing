@@ -36,7 +36,6 @@ GEMINI_TTS_ROTATION_VOICES: tuple[str, ...] = (
     "Erinome",       # Clear (맑고 명료)
     "Despina",       # Smooth (부드럽고 매끄러움)
     "Sulafat",       # Warm (따뜻한 톤)
-    "Vindemiatrix",  # Gentle (차분·온화)
     "Zephyr",        # Bright (밝고 경쾌)
     "Leda",          # Youthful (젊고 산뜻)
     "Callirrhoe",    # Easy-going (편안한 대화체)
