@@ -12,6 +12,7 @@ import io.github.dndlr56.briefing.data.model.DeepDiveDomain
 import io.github.dndlr56.briefing.data.model.DetailViewTab
 import io.github.dndlr56.briefing.data.model.Episode
 import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
+import io.github.dndlr56.briefing.data.model.LibraryTab
 import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ParsedTranscript
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
@@ -45,6 +46,8 @@ enum class MainNavTab(val label: String) {
 data class BriefingUiState(
     val selectedTab: MainNavTab = MainNavTab.MORNING,
     val selectedDeepDomain: DeepDiveDomain = DeepDiveDomain.ALL,
+    val selectedLibraryTab: LibraryTab = LibraryTab.BOOKMARKS,
+    val librarySearchQuery: String = "",
     val morningEpisodes: List<Episode> = emptyList(),
     val deepDiveEpisodes: List<Episode> = emptyList(),
     val isLoading: Boolean = false,
@@ -253,6 +256,14 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
 
   fun selectDeepDomain(domain: DeepDiveDomain) {
     _uiState.update { it.copy(selectedDeepDomain = domain) }
+  }
+
+  fun selectLibraryTab(tab: LibraryTab) {
+    _uiState.update { it.copy(selectedLibraryTab = tab) }
+  }
+
+  fun updateLibrarySearchQuery(query: String) {
+    _uiState.update { it.copy(librarySearchQuery = query) }
   }
 
   fun openSearch() {

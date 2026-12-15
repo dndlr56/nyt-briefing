@@ -55,6 +55,12 @@ enum class DetailViewTab(val label: String) {
   TRANSCRIPT("대본")
 }
 
+enum class LibraryTab(val label: String) {
+  BOOKMARKS("북마크"),
+  DOWNLOADS("다운로드"),
+  HISTORY("청취 기록")
+}
+
 data class TranscriptSegment(
     val index: Int,
     val section: String = "",

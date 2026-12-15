@@ -15,44 +15,70 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.dndlr56.briefing.data.model.Episode
+import io.github.dndlr56.briefing.data.model.LibraryTab
 import io.github.dndlr56.briefing.ui.components.ArchiveEpisodeRow
 import io.github.dndlr56.briefing.ui.components.formatFileSize
 import io.github.dndlr56.briefing.ui.theme.BriefingThemeTokens
 
-enum class LibraryTab(val label: String) {
-  BOOKMARKS("북마크"),
-  DOWNLOADS("다운로드"),
-  HISTORY("청취 기록")
+fun filterLibraryEpisodes(
+    allEpisodes: List<Episode>,
+    tab: LibraryTab,
+    query: String
+): List<Episode> {
+  val tabEpisodes =
+      when (tab) {
+        LibraryTab.BOOKMARKS -> allEpisodes.filter { it.isBookmarked }
+        LibraryTab.DOWNLOADS -> allEpisodes.filter { it.isDownloaded }
+        LibraryTab.HISTORY -> allEpisodes.filter { it.playbackPositionSec > 0 || it.isCompleted }
+      }
+  val trimmed = query.trim()
+  if (trimmed.isEmpty()) return tabEpisodes
+  return tabEpisodes.filter { ep ->
+    ep.title.contains(trimmed, ignoreCase = true) ||
+        ep.subtitle.contains(trimmed, ignoreCase = true) ||
+        ep.summaryPlain.contains(trimmed, ignoreCase = true) ||
+        ep.subSubjectKr.contains(trimmed, ignoreCase = true) ||
+        ep.themeLabel.contains(trimmed, ignoreCase = true)
+  }
 }
 
 @Composable
 fun LibraryScreen(
     allEpisodes: List<Episode>,
+    selectedTab: LibraryTab,
+    searchQuery: String,
     activeEpisodeGuid: String?,
     isPlaying: Boolean,
+    onSelectTab: (LibraryTab) -> Unit,
+    onSearchQueryChange: (String) -> Unit,
     onOpenEpisode: (Episode) -> Unit,
     onPlayEpisode: (Episode) -> Unit,
     onToggleBookmark: (Episode) -> Unit,
@@ -60,28 +86,23 @@ fun LibraryScreen(
     modifier: Modifier = Modifier
 ) {
   val colors = BriefingThemeTokens.colors
-  var selectedTab by remember { mutableStateOf(LibraryTab.BOOKMARKS) }
+  val focusManager = LocalFocusManager.current
 
   val downloadedEpisodes = allEpisodes.filter { it.isDownloaded }
   val totalDownloadedBytes = downloadedEpisodes.sumOf { it.fileSizeBytes }
-
-  val filtered =
-      when (selectedTab) {
-        LibraryTab.BOOKMARKS -> allEpisodes.filter { it.isBookmarked }
-        LibraryTab.DOWNLOADS -> downloadedEpisodes
-        LibraryTab.HISTORY -> allEpisodes.filter { it.playbackPositionSec > 0 || it.isCompleted }
-      }
+  val trimmedQuery = searchQuery.trim()
+  val filtered = filterLibraryEpisodes(allEpisodes, selectedTab, searchQuery)
 
   Column(modifier = modifier.fillMaxSize()) {
     SingleChoiceSegmentedButtonRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp)
     ) {
       LibraryTab.entries.forEachIndexed { index, tab ->
         SegmentedButton(
             selected = selectedTab == tab,
-            onClick = { selectedTab = tab },
+            onClick = { onSelectTab(tab) },
             shape = SegmentedButtonDefaults.itemShape(index = index, count = LibraryTab.entries.size),
             colors =
                 SegmentedButtonDefaults.colors(
@@ -98,7 +119,60 @@ fun LibraryScreen(
       }
     }
 
-    if (selectedTab == LibraryTab.BOOKMARKS) {
+    OutlinedTextField(
+        value = searchQuery,
+        onValueChange = onSearchQueryChange,
+        singleLine = true,
+        leadingIcon = {
+          Icon(
+              imageVector = Icons.Filled.Search,
+              contentDescription = null,
+              tint = colors.inkMuted
+          )
+        },
+        trailingIcon = {
+          if (searchQuery.isNotEmpty()) {
+            IconButton(onClick = { onSearchQueryChange("") }) {
+              Icon(
+                  imageVector = Icons.Filled.Close,
+                  contentDescription = "검색어 지우기",
+                  tint = colors.inkMuted
+              )
+            }
+          }
+        },
+        placeholder = {
+          val placeholderText =
+              when (selectedTab) {
+                LibraryTab.BOOKMARKS -> "북마크에서 제목·키워드·분야 검색"
+                LibraryTab.DOWNLOADS -> "다운로드에서 제목·키워드·분야 검색"
+                LibraryTab.HISTORY -> "청취 기록에서 제목·키워드·분야 검색"
+              }
+          Text(
+              text = placeholderText,
+              style = MaterialTheme.typography.bodyMedium,
+              color = colors.inkMuted,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+          )
+        },
+        shape = RoundedCornerShape(14.dp),
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = colors.accent,
+                unfocusedBorderColor = colors.border,
+                focusedContainerColor = colors.surfaceSheet,
+                unfocusedContainerColor = colors.surfaceSheet,
+                cursorColor = colors.accent
+            ),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp)
+    )
+
+    if (trimmedQuery.isEmpty() && selectedTab == LibraryTab.BOOKMARKS) {
       Surface(
           modifier = Modifier
               .fillMaxWidth()
@@ -127,7 +201,7 @@ fun LibraryScreen(
       }
     }
 
-    if (selectedTab == LibraryTab.DOWNLOADS) {
+    if (trimmedQuery.isEmpty() && selectedTab == LibraryTab.DOWNLOADS) {
       Surface(
           modifier = Modifier
               .fillMaxWidth()
@@ -187,10 +261,14 @@ fun LibraryScreen(
       ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
           val icon =
-              when (selectedTab) {
-                LibraryTab.BOOKMARKS -> Icons.Outlined.BookmarkBorder
-                LibraryTab.DOWNLOADS -> Icons.Outlined.DownloadForOffline
-                LibraryTab.HISTORY -> Icons.Outlined.History
+              if (trimmedQuery.isNotEmpty()) {
+                Icons.Filled.Search
+              } else {
+                when (selectedTab) {
+                  LibraryTab.BOOKMARKS -> Icons.Outlined.BookmarkBorder
+                  LibraryTab.DOWNLOADS -> Icons.Outlined.DownloadForOffline
+                  LibraryTab.HISTORY -> Icons.Outlined.History
+                }
               }
           Icon(
               imageVector = icon,
@@ -201,10 +279,14 @@ fun LibraryScreen(
           Spacer(modifier = Modifier.height(10.dp))
           Text(
               text =
-                  when (selectedTab) {
-                    LibraryTab.BOOKMARKS -> "북마크한 브리핑이 아직 없습니다."
-                    LibraryTab.DOWNLOADS -> "오프라인으로 저장된 브리핑이 없습니다."
-                    LibraryTab.HISTORY -> "아직 재생한 브리핑 기록이 없습니다."
+                  if (trimmedQuery.isNotEmpty()) {
+                    "일치하는 ${selectedTab.label} 브리핑이 없습니다."
+                  } else {
+                    when (selectedTab) {
+                      LibraryTab.BOOKMARKS -> "북마크한 브리핑이 아직 없습니다."
+                      LibraryTab.DOWNLOADS -> "오프라인으로 저장된 브리핑이 없습니다."
+                      LibraryTab.HISTORY -> "아직 재생한 브리핑 기록이 없습니다."
+                    }
                   },
               style = MaterialTheme.typography.bodyMedium,
               color = colors.inkMuted

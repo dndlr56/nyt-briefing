@@ -54,6 +54,7 @@ import io.github.dndlr56.briefing.data.model.DeepDiveDomain
 import io.github.dndlr56.briefing.data.model.DetailViewTab
 import io.github.dndlr56.briefing.data.model.Episode
 import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
+import io.github.dndlr56.briefing.data.model.LibraryTab
 import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.data.model.ThemeMode
@@ -117,6 +118,8 @@ fun BriefingApp(
         uiState = uiState,
         onSelectTab = viewModel::selectTab,
         onSelectDeepDomain = viewModel::selectDeepDomain,
+        onSelectLibraryTab = viewModel::selectLibraryTab,
+        onLibrarySearchQueryChange = viewModel::updateLibrarySearchQuery,
         onRefresh = { viewModel.refreshFeeds(manual = true) },
         onOpenSearch = viewModel::openSearch,
         onCloseSearch = viewModel::closeSearch,
@@ -191,12 +194,17 @@ fun BriefingApp(
   }
 }
 
+internal fun shouldShowTopBarSearch(tab: MainNavTab): Boolean =
+    tab == MainNavTab.MORNING || tab == MainNavTab.DEEP_DIVE
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BriefingRootScaffold(
     uiState: BriefingUiState,
     onSelectTab: (MainNavTab) -> Unit = {},
     onSelectDeepDomain: (DeepDiveDomain) -> Unit = {},
+    onSelectLibraryTab: (LibraryTab) -> Unit = {},
+    onLibrarySearchQueryChange: (String) -> Unit = {},
     onRefresh: () -> Unit = {},
     onOpenSearch: () -> Unit = {},
     onCloseSearch: () -> Unit = {},
@@ -357,12 +365,14 @@ fun BriefingRootScaffold(
                       )
                     }
                   }
-                  IconButton(onClick = onOpenSearch) {
-                    Icon(
-                        imageVector = Icons.Filled.Search,
-                        contentDescription = "검색",
-                        tint = colors.inkPrimary
-                    )
+                  if (shouldShowTopBarSearch(uiState.selectedTab)) {
+                    IconButton(onClick = onOpenSearch) {
+                      Icon(
+                          imageVector = Icons.Filled.Search,
+                          contentDescription = "검색",
+                          tint = colors.inkPrimary
+                      )
+                    }
                   }
                 },
                 colors =
@@ -459,8 +469,12 @@ fun BriefingRootScaffold(
           MainNavTab.LIBRARY -> {
             LibraryScreen(
                 allEpisodes = uiState.allEpisodes,
+                selectedTab = uiState.selectedLibraryTab,
+                searchQuery = uiState.librarySearchQuery,
                 activeEpisodeGuid = uiState.activeEpisodeGuid,
                 isPlaying = uiState.isPlaying,
+                onSelectTab = onSelectLibraryTab,
+                onSearchQueryChange = onLibrarySearchQueryChange,
                 onOpenEpisode = onOpenEpisode,
                 onPlayEpisode = onPlayEpisode,
                 onToggleBookmark = onToggleBookmark,
