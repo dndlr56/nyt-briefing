@@ -297,6 +297,7 @@ fun EpisodeDetailScreen(
               positionSec = displayedPosition,
               fontScale = readerFontScale,
               onSeekTo = onSeekTo,
+              channel = episode.channel,
               onRetry = onRetryTranscript,
               modifier = Modifier
                   .weight(1f)

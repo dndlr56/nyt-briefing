@@ -37,23 +37,82 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.dndlr56.briefing.data.model.BriefingChannel
 import io.github.dndlr56.briefing.data.model.ParsedTranscript
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.data.model.TranscriptSegment
 import io.github.dndlr56.briefing.data.remote.TranscriptParser
 import io.github.dndlr56.briefing.ui.theme.BriefingThemeTokens
-import kotlinx.coroutines.launch
+
+internal fun shouldUseTopAnchor(channel: BriefingChannel, segment: TranscriptSegment): Boolean =
+    channel == BriefingChannel.MORNING || segment.isSummaryStory || segment.headline.isNotBlank()
+
+internal fun computeTranscriptScrollOffsetPx(
+    activeIndex: Int,
+    useTopAnchor: Boolean,
+    viewportHeightPx: Int,
+    fallbackContextOffsetPx: Int
+): Int {
+  if (activeIndex <= 0 || useTopAnchor) return 0
+  val contextOffset =
+      if (viewportHeightPx > 0) {
+        (viewportHeightPx * 0.22f).toInt()
+      } else {
+        fallbackContextOffsetPx.coerceAtLeast(0)
+      }
+  return -contextOffset
+}
+
+internal fun isActiveItemMeaningfullyVisible(
+    itemOffset: Int,
+    itemSize: Int,
+    viewportStartOffset: Int,
+    viewportEndOffset: Int
+): Boolean {
+  val viewportHeight = (viewportEndOffset - viewportStartOffset).coerceAtLeast(0)
+  if (viewportHeight <= 0 || itemSize <= 0) return true
+  val visibleTop = maxOf(itemOffset, viewportStartOffset)
+  val visibleBottom = minOf(itemOffset + itemSize, viewportEndOffset)
+  val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
+  if (visibleHeight <= 0) return false
+  val itemVisibleFraction = visibleHeight.toFloat() / itemSize.toFloat()
+  val viewportVisibleFraction = visibleHeight.toFloat() / viewportHeight.toFloat()
+  return itemVisibleFraction >= 0.4f || viewportVisibleFraction >= 0.35f
+}
+
+internal fun shouldShowExternalSectionHeader(
+    segment: TranscriptSegment,
+    previousSection: String
+): Boolean =
+    segment.section.isNotBlank() &&
+        segment.section != previousSection &&
+        !segment.isSummaryStory &&
+        segment.headline.isBlank()
+
+internal fun formatTranscriptSegmentLabel(segment: TranscriptSegment): String {
+  if (segment.isSummaryStory || segment.headline.isNotBlank()) {
+    val parts = buildList {
+      val section = segment.section.trim()
+      val category = segment.category.trim()
+      if (section.isNotBlank()) add(section)
+      if (category.isNotBlank() && category != section) add(category)
+    }
+    return parts.joinToString(" · ")
+  }
+  return segment.speaker.ifBlank { "화자" }
+}
 
 @Composable
 fun TranscriptFollowView(
@@ -62,6 +121,7 @@ fun TranscriptFollowView(
     positionSec: Int,
     fontScale: ReaderFontScale,
     onSeekTo: (Int) -> Unit,
+    channel: BriefingChannel = BriefingChannel.DEEP_DIVE,
     errorMessage: String? = null,
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -123,20 +183,42 @@ fun TranscriptFollowView(
       val segments = transcript.segments
       val activeIndex = TranscriptParser.findActiveSegmentIndex(segments, positionSec)
       val listState = rememberLazyListState()
-      val coroutineScope = rememberCoroutineScope()
       var autoFollow by remember { mutableStateOf(true) }
+      var scrollRequestNonce by remember { mutableIntStateOf(0) }
+      val fallbackContextOffsetPx = with(LocalDensity.current) { 96.dp.roundToPx() }
 
       val isActiveVisible by remember(activeIndex) {
         derivedStateOf {
           if (activeIndex < 0) return@derivedStateOf true
-          listState.layoutInfo.visibleItemsInfo.any { it.index == activeIndex }
+          val layoutInfo = listState.layoutInfo
+          val activeItem =
+              layoutInfo.visibleItemsInfo.firstOrNull { it.index == activeIndex }
+                  ?: return@derivedStateOf false
+          isActiveItemMeaningfullyVisible(
+              itemOffset = activeItem.offset,
+              itemSize = activeItem.size,
+              viewportStartOffset = layoutInfo.viewportStartOffset,
+              viewportEndOffset = layoutInfo.viewportEndOffset
+          )
         }
       }
 
-      LaunchedEffect(activeIndex, autoFollow) {
-        if (autoFollow && activeIndex >= 0 && activeIndex < segments.size) {
-          val target = (activeIndex - 1).coerceAtLeast(0)
-          listState.animateScrollToItem(target)
+      LaunchedEffect(activeIndex, autoFollow, scrollRequestNonce) {
+        if (autoFollow && activeIndex in segments.indices) {
+          val layoutInfo = listState.layoutInfo
+          val viewportHeightPx =
+              (layoutInfo.viewportSize.height -
+                      layoutInfo.beforeContentPadding -
+                      layoutInfo.afterContentPadding)
+                  .coerceAtLeast(0)
+          val scrollOffset =
+              computeTranscriptScrollOffsetPx(
+                  activeIndex = activeIndex,
+                  useTopAnchor = shouldUseTopAnchor(channel, segments[activeIndex]),
+                  viewportHeightPx = viewportHeightPx,
+                  fallbackContextOffsetPx = fallbackContextOffsetPx
+              )
+          listState.animateScrollToItem(index = activeIndex, scrollOffset = scrollOffset)
         }
       }
 
@@ -179,9 +261,7 @@ fun TranscriptFollowView(
                       .clip(RoundedCornerShape(999.dp))
                       .clickable {
                         autoFollow = true
-                        coroutineScope.launch {
-                          listState.animateScrollToItem((activeIndex - 1).coerceAtLeast(0))
-                        }
+                        scrollRequestNonce++
                       }
               ) {
                 Row(
@@ -267,10 +347,7 @@ fun TranscriptFollowView(
         ) {
           itemsIndexed(items = segments, key = { idx, seg -> "${idx}_${seg.startSec}" }) { index, segment ->
             val prevSection = if (index > 0) segments[index - 1].section else ""
-            val showSectionHeader =
-                segment.section.isNotBlank() &&
-                    segment.section != prevSection &&
-                    !segment.isSummaryStory
+            val showSectionHeader = shouldShowExternalSectionHeader(segment, prevSection)
 
             Column(modifier = Modifier.fillMaxWidth()) {
               if (showSectionHeader) {
@@ -341,18 +418,7 @@ private fun TranscriptTurnRow(
           horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically
       ) {
-        val label =
-            buildString {
-              if (segment.isSummaryStory || segment.headline.isNotBlank()) {
-                if (segment.section.isNotBlank()) append(segment.section)
-                if (segment.category.isNotBlank()) {
-                  if (isNotEmpty()) append(" · ")
-                  append(segment.category)
-                }
-              } else {
-                append(segment.speaker.ifBlank { "화자" })
-              }
-            }
+        val label = formatTranscriptSegmentLabel(segment)
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
