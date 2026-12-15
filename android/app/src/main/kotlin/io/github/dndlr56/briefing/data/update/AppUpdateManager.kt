@@ -19,6 +19,25 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
+interface AppUpdateGateway {
+  fun getInstalledVersionName(): String
+
+  suspend fun checkForUpdate(
+      repoSlug: String = AppUpdateParser.DEFAULT_GITHUB_REPO
+  ): AppUpdateRelease?
+
+  suspend fun downloadAndVerifyApk(
+      release: AppUpdateRelease,
+      onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit
+  ): File
+
+  fun canRequestPackageInstalls(): Boolean
+
+  fun buildUnknownSourcesIntent(): Intent
+
+  fun buildInstallApkIntent(apkFile: File): Intent
+}
+
 class AppUpdateManager(
     context: Context,
     private val client: OkHttpClient =
@@ -27,10 +46,10 @@ class AppUpdateManager(
             .readTimeout(60, TimeUnit.SECONDS)
             .followRedirects(true)
             .build()
-) {
+) : AppUpdateGateway {
   private val appContext = context.applicationContext
 
-  fun getInstalledVersionName(): String {
+  override fun getInstalledVersionName(): String {
     val pkgInfo =
         runCatching {
           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -46,8 +65,8 @@ class AppUpdateManager(
     return pkgInfo?.versionName?.takeIf { it.isNotBlank() } ?: "1.0.0"
   }
 
-  suspend fun checkForUpdate(
-      repoSlug: String = AppUpdateParser.DEFAULT_GITHUB_REPO
+  override suspend fun checkForUpdate(
+      repoSlug: String
   ): AppUpdateRelease? {
     val url = "https://api.github.com/repos/$repoSlug/releases/latest"
     val rawJson = fetchText(url)
@@ -56,7 +75,7 @@ class AppUpdateManager(
     return if (AppUpdateParser.isNewerVersion(installed, release.tagName)) release else null
   }
 
-  suspend fun downloadAndVerifyApk(
+  override suspend fun downloadAndVerifyApk(
       release: AppUpdateRelease,
       onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit
   ): File =
@@ -142,11 +161,11 @@ class AppUpdateManager(
         }
       }
 
-  fun canRequestPackageInstalls(): Boolean {
+  override fun canRequestPackageInstalls(): Boolean {
     return appContext.packageManager.canRequestPackageInstalls()
   }
 
-  fun buildUnknownSourcesIntent(): Intent {
+  override fun buildUnknownSourcesIntent(): Intent {
     return Intent(
             Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
             Uri.parse("package:${appContext.packageName}")
@@ -154,7 +173,7 @@ class AppUpdateManager(
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
   }
 
-  fun buildInstallApkIntent(apkFile: File): Intent {
+  override fun buildInstallApkIntent(apkFile: File): Intent {
     val contentUri =
         FileProvider.getUriForFile(
             appContext,

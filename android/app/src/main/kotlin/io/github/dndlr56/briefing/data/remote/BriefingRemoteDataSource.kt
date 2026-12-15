@@ -1,5 +1,6 @@
 package io.github.dndlr56.briefing.data.remote
 
+import io.github.dndlr56.briefing.core.normalizeBaseUrl
 import io.github.dndlr56.briefing.data.model.Episode
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -15,15 +16,21 @@ data class FeedBundle(
     val deepDiveEpisodes: List<Episode>
 )
 
-class BriefingRepository(
+interface BriefingRemoteDataSource {
+  suspend fun fetchAllFeeds(baseUrl: String): FeedBundle
+
+  suspend fun fetchRawText(url: String): String
+}
+
+class HttpBriefingRemoteDataSource(
     private val client: OkHttpClient =
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(25, TimeUnit.SECONDS)
             .build()
-) {
-  suspend fun fetchAllFeeds(baseUrl: String): FeedBundle = coroutineScope {
-    val normalized = BriefingJsonParser.normalizeBaseUrl(baseUrl)
+) : BriefingRemoteDataSource {
+  override suspend fun fetchAllFeeds(baseUrl: String): FeedBundle = coroutineScope {
+    val normalized = normalizeBaseUrl(baseUrl)
     val morningDeferred = async { fetchMorningFeed(normalized) }
     val deepDeferred = async { fetchDeepDiveFeed(normalized) }
     FeedBundle(
@@ -33,18 +40,18 @@ class BriefingRepository(
   }
 
   suspend fun fetchMorningFeed(baseUrl: String): List<Episode> {
-    val normalized = BriefingJsonParser.normalizeBaseUrl(baseUrl)
+    val normalized = normalizeBaseUrl(baseUrl)
     val body = fetchText("${normalized}episodes/metadata.json")
     return BriefingJsonParser.parseMorningEpisodes(body, normalized)
   }
 
   suspend fun fetchDeepDiveFeed(baseUrl: String): List<Episode> {
-    val normalized = BriefingJsonParser.normalizeBaseUrl(baseUrl)
+    val normalized = normalizeBaseUrl(baseUrl)
     val body = fetchText("${normalized}deep/episodes/metadata.json")
     return BriefingJsonParser.parseDeepDiveEpisodes(body, normalized)
   }
 
-  suspend fun fetchRawText(url: String): String = fetchText(url)
+  override suspend fun fetchRawText(url: String): String = fetchText(url)
 
   private suspend fun fetchText(url: String): String =
       withContext(Dispatchers.IO) {

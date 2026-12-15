@@ -11,9 +11,9 @@ import androidx.media3.common.Player
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import io.github.dndlr56.briefing.core.isEpisodeCompleted
 import io.github.dndlr56.briefing.data.model.Episode
 import io.github.dndlr56.briefing.data.remote.ErrorMessageMapper
-import io.github.dndlr56.briefing.ui.components.EditorialHtmlHelper
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,11 +42,29 @@ data class PlaybackSnapshot(
     val speed: Float = 1.0f
 )
 
+interface PlaybackController {
+  val snapshot: StateFlow<PlaybackSnapshot>
+
+  fun playEpisode(episode: Episode, startPositionSec: Int, speed: Float)
+
+  fun togglePlayPause()
+
+  fun seekToSeconds(positionSec: Int)
+
+  fun skipBySeconds(deltaSec: Int)
+
+  fun setPlaybackSpeed(speed: Float)
+
+  fun stopAndClear()
+
+  fun release()
+}
+
 class BriefingPlayerController(
     context: Context,
     private val onProgressPersist: suspend (guid: String, positionSec: Int, isCompleted: Boolean) -> Unit,
     private val onPlaybackError: (String) -> Unit = {}
-) {
+) : PlaybackController {
   private val appContext = context.applicationContext
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private val controllerMutex = Mutex()
@@ -57,7 +75,7 @@ class BriefingPlayerController(
   private var knownEpisodeDurationSec: Int = 0
 
   private val _snapshot = MutableStateFlow(PlaybackSnapshot())
-  val snapshot: StateFlow<PlaybackSnapshot> = _snapshot.asStateFlow()
+  override val snapshot: StateFlow<PlaybackSnapshot> = _snapshot.asStateFlow()
 
   private val playerListener =
       object : Player.Listener {
@@ -133,7 +151,7 @@ class BriefingPlayerController(
         controller
       }
 
-  fun playEpisode(episode: Episode, startPositionSec: Int, speed: Float) {
+  override fun playEpisode(episode: Episode, startPositionSec: Int, speed: Float) {
     scope.launch {
       val uri = resolvePlayableUri(episode)
       if (uri == null) {
@@ -178,7 +196,7 @@ class BriefingPlayerController(
     }
   }
 
-  fun togglePlayPause() {
+  override fun togglePlayPause() {
     scope.launch {
       val controller = mediaController ?: return@launch
       if (controller.isPlaying) {
@@ -193,7 +211,7 @@ class BriefingPlayerController(
     }
   }
 
-  fun seekToSeconds(positionSec: Int) {
+  override fun seekToSeconds(positionSec: Int) {
     scope.launch {
       val controller = mediaController ?: return@launch
       val clampedMs = (positionSec.coerceAtLeast(0)) * 1000L
@@ -203,20 +221,20 @@ class BriefingPlayerController(
     }
   }
 
-  fun skipBySeconds(deltaSec: Int) {
+  override fun skipBySeconds(deltaSec: Int) {
     val current = _snapshot.value.positionSec
     val maxSec = resolveDurationSec().takeIf { it > 0 } ?: Int.MAX_VALUE
     seekToSeconds((current + deltaSec).coerceIn(0, maxSec))
   }
 
-  fun setPlaybackSpeed(speed: Float) {
+  override fun setPlaybackSpeed(speed: Float) {
     scope.launch {
       _snapshot.update { it.copy(speed = speed) }
       mediaController?.setPlaybackSpeed(speed)
     }
   }
 
-  fun stopAndClear() {
+  override fun stopAndClear() {
     persistCurrentPositionNow(force = true)
     pollingJob?.cancel()
     pollingJob = null
@@ -289,8 +307,7 @@ class BriefingPlayerController(
               val guid = snap.activeGuid
               if (guid != null && snap.isPlaying && kotlin.math.abs(snap.positionSec - lastPersistedSec) >= 3) {
                 lastPersistedSec = snap.positionSec
-                val completed =
-                    EditorialHtmlHelper.isEpisodeCompleted(snap.positionSec, snap.durationSec)
+                val completed = isEpisodeCompleted(snap.positionSec, snap.durationSec)
                 onProgressPersist(guid, snap.positionSec, completed)
               }
               if (!controller.isPlaying && controller.playbackState != Player.STATE_BUFFERING) {
@@ -309,11 +326,11 @@ class BriefingPlayerController(
     val guid = snap.activeGuid ?: return
     if (!force && kotlin.math.abs(snap.positionSec - lastPersistedSec) < 1) return
     lastPersistedSec = snap.positionSec
-    val completed = EditorialHtmlHelper.isEpisodeCompleted(snap.positionSec, snap.durationSec)
+    val completed = isEpisodeCompleted(snap.positionSec, snap.durationSec)
     scope.launch { onProgressPersist(guid, snap.positionSec, completed) }
   }
 
-  fun release() {
+  override fun release() {
     pollingJob?.cancel()
     mediaController?.let {
       it.removeListener(playerListener)

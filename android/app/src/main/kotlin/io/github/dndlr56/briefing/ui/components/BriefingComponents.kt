@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import io.github.dndlr56.briefing.core.formatDisplayDate
 import io.github.dndlr56.briefing.data.model.BriefingChannel
 import io.github.dndlr56.briefing.data.model.Episode
 import io.github.dndlr56.briefing.ui.theme.BriefingThemeTokens

@@ -11,6 +11,7 @@ import io.github.dndlr56.briefing.data.model.ParsedTranscript
 import io.github.dndlr56.briefing.data.model.ThemeMode
 import io.github.dndlr56.briefing.data.model.TranscriptSegment
 import io.github.dndlr56.briefing.data.update.AppUpdateRelease
+import io.github.dndlr56.briefing.ui.AppUpdateUiState
 import io.github.dndlr56.briefing.ui.BriefingRootScaffold
 import io.github.dndlr56.briefing.ui.BriefingUiState
 import io.github.dndlr56.briefing.ui.MainNavTab
@@ -376,13 +377,13 @@ fun UpdateDialogLightPreview() {
       )
   BriefingTheme(themeMode = ThemeMode.LIGHT) {
     BriefingRootScaffold(
-        uiState =
-            SampleBriefingData.baseUiState(tab = MainNavTab.MORNING, themeMode = ThemeMode.LIGHT)
-                .copy(
-                    appVersionName = "1.0.0",
-                    availableUpdate = sampleRelease,
-                    showUpdateDialog = true
-                )
+        uiState = SampleBriefingData.baseUiState(tab = MainNavTab.MORNING, themeMode = ThemeMode.LIGHT),
+        updateUiState =
+            AppUpdateUiState(
+                appVersionName = "1.0.0",
+                availableUpdate = sampleRelease,
+                showUpdateDialog = true
+            )
     )
   }
 }

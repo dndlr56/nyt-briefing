@@ -1,11 +1,11 @@
 package io.github.dndlr56.briefing.data.offline
 
 import android.content.Context
-import io.github.dndlr56.briefing.data.local.BriefingDatabase
+import io.github.dndlr56.briefing.core.sanitizeGuidForFilename
+import io.github.dndlr56.briefing.data.local.EpisodeStore
 import io.github.dndlr56.briefing.data.model.BriefingChannel
 import io.github.dndlr56.briefing.data.model.Episode
 import io.github.dndlr56.briefing.data.remote.HttpStatusException
-import io.github.dndlr56.briefing.ui.components.EditorialHtmlHelper
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -19,26 +19,38 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
+interface OfflineDownloader {
+  val downloadingProgress: StateFlow<Map<String, Float>>
+
+  suspend fun downloadEpisode(episode: Episode): Pair<String, String>
+
+  suspend fun deleteEpisodeDownload(episode: Episode)
+
+  suspend fun clearAllDownloads()
+
+  suspend fun computeTotalOfflineBytes(): Long
+}
+
 class OfflineDownloadManager(
     context: Context,
-    private val database: BriefingDatabase,
+    private val database: EpisodeStore,
     private val client: OkHttpClient =
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .build()
-) {
+) : OfflineDownloader {
   private val offlineDir = File(context.applicationContext.filesDir, "offline").apply { mkdirs() }
 
   private val _downloadingProgress = MutableStateFlow<Map<String, Float>>(emptyMap())
-  val downloadingProgress: StateFlow<Map<String, Float>> = _downloadingProgress.asStateFlow()
+  override val downloadingProgress: StateFlow<Map<String, Float>> = _downloadingProgress.asStateFlow()
 
-  suspend fun downloadEpisode(episode: Episode): Pair<String, String> =
+  override suspend fun downloadEpisode(episode: Episode): Pair<String, String> =
       withContext(Dispatchers.IO) {
         if (episode.mp3Url.isBlank()) {
           throw IOException("오디오 URL이 비어 있습니다.")
         }
-        val safeName = EditorialHtmlHelper.sanitizeGuidForFilename(episode.guid)
+        val safeName = sanitizeGuidForFilename(episode.guid)
         val mp3File = File(offlineDir, "$safeName.mp3")
         val tmpMp3File = File(offlineDir, "$safeName.mp3.tmp")
         val htmlFile = File(offlineDir, "$safeName.html")
@@ -110,9 +122,9 @@ class OfflineDownloadManager(
         }
       }
 
-  suspend fun deleteEpisodeDownload(episode: Episode) =
+  override suspend fun deleteEpisodeDownload(episode: Episode) =
       withContext(Dispatchers.IO) {
-        val safeName = EditorialHtmlHelper.sanitizeGuidForFilename(episode.guid)
+        val safeName = sanitizeGuidForFilename(episode.guid)
         File(offlineDir, "$safeName.mp3").delete()
         File(offlineDir, "$safeName.mp3.tmp").delete()
         File(offlineDir, "$safeName.html").delete()
@@ -123,13 +135,13 @@ class OfflineDownloadManager(
         database.setOfflineFiles(episode.guid, "", "", "")
       }
 
-  suspend fun clearAllDownloads() =
+  override suspend fun clearAllDownloads() =
       withContext(Dispatchers.IO) {
         offlineDir.listFiles()?.forEach { it.delete() }
         database.clearAllOfflineFiles()
       }
 
-  suspend fun computeTotalOfflineBytes(): Long =
+  override suspend fun computeTotalOfflineBytes(): Long =
       withContext(Dispatchers.IO) {
         offlineDir.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") }?.sumOf { it.length() }
             ?: 0L

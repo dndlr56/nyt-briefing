@@ -11,28 +11,6 @@ import org.junit.Test
 
 class EditorialHtmlHelperTest {
   @Test
-  fun sanitizeGuidForFilename_replacesUnsafeCharacters() {
-    assertEquals(
-        "deep-dive-2026-12-05-econ_geopolitics",
-        EditorialHtmlHelper.sanitizeGuidForFilename("deep-dive-2026-12-05-econ_geopolitics")
-    )
-    assertEquals(
-        "https___example.com_a_b",
-        EditorialHtmlHelper.sanitizeGuidForFilename("https://example.com/a?b")
-    )
-    assertEquals("episode", EditorialHtmlHelper.sanitizeGuidForFilename("   "))
-  }
-
-  @Test
-  fun isEpisodeCompleted_handlesNearEndAndThreshold() {
-    assertFalse(EditorialHtmlHelper.isEpisodeCompleted(0, 0))
-    assertFalse(EditorialHtmlHelper.isEpisodeCompleted(500, 1000))
-    assertTrue(EditorialHtmlHelper.isEpisodeCompleted(991, 1000))
-    assertTrue(EditorialHtmlHelper.isEpisodeCompleted(970, 1000))
-    assertFalse(EditorialHtmlHelper.isEpisodeCompleted(960, 1000))
-  }
-
-  @Test
   fun buildMorningReaderHtml_injectsPaletteScaleAndBody() {
     val html =
         EditorialHtmlHelper.buildMorningReaderHtml(

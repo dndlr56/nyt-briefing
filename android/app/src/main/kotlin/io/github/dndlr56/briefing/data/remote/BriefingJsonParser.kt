@@ -1,5 +1,7 @@
 package io.github.dndlr56.briefing.data.remote
 
+import io.github.dndlr56.briefing.core.DEFAULT_BASE_URL as CORE_DEFAULT_BASE_URL
+import io.github.dndlr56.briefing.core.normalizeBaseUrl as coreNormalizeBaseUrl
 import io.github.dndlr56.briefing.data.model.BriefingChannel
 import io.github.dndlr56.briefing.data.model.Episode
 import kotlinx.serialization.SerialName
@@ -7,7 +9,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 object BriefingJsonParser {
-  const val DEFAULT_BASE_URL = "https://dndlr56.github.io/nyt-briefing/"
+  const val DEFAULT_BASE_URL = CORE_DEFAULT_BASE_URL
 
   private val json = Json {
     ignoreUnknownKeys = true
@@ -15,18 +17,7 @@ object BriefingJsonParser {
     coerceInputValues = true
   }
 
-  fun normalizeBaseUrl(raw: String): String {
-    val trimmed = raw.trim()
-    if (trimmed.isEmpty()) return DEFAULT_BASE_URL
-    val withScheme =
-        if (trimmed.startsWith("http://", ignoreCase = true) ||
-            trimmed.startsWith("https://", ignoreCase = true)) {
-          trimmed
-        } else {
-          "https://$trimmed"
-        }
-    return if (withScheme.endsWith("/")) withScheme else "$withScheme/"
-  }
+  fun normalizeBaseUrl(raw: String): String = coreNormalizeBaseUrl(raw)
 
   fun parseMorningEpisodes(rawJson: String, baseUrl: String = DEFAULT_BASE_URL): List<Episode> {
     if (rawJson.isBlank()) return emptyList()

@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.dndlr56.briefing.BriefingApplication
 import io.github.dndlr56.briefing.data.model.AccentPalette
 import io.github.dndlr56.briefing.data.model.DeepDiveDomain
 import io.github.dndlr56.briefing.data.model.DetailViewTab
@@ -73,12 +74,18 @@ import io.github.dndlr56.briefing.ui.theme.BriefingThemeTokens
 
 @Composable
 fun BriefingApp(
-    viewModel: BriefingViewModel = viewModel(),
     pendingEpisodeGuid: String? = null,
     onConsumePendingEpisodeGuid: () -> Unit = {}
 ) {
-  val uiState by viewModel.uiState.collectAsState()
   val context = LocalContext.current
+  val container = remember(context) { (context.applicationContext as BriefingApplication).container }
+  val viewModel: BriefingViewModel =
+      viewModel(factory = remember(container) { container.briefingViewModelFactory() })
+  val updateViewModel: AppUpdateViewModel =
+      viewModel(factory = remember(container) { container.appUpdateViewModelFactory() })
+
+  val uiState by viewModel.uiState.collectAsState()
+  val updateUiState by updateViewModel.uiState.collectAsState()
 
   LaunchedEffect(pendingEpisodeGuid) {
     if (!pendingEpisodeGuid.isNullOrBlank()) {
@@ -96,8 +103,8 @@ fun BriefingApp(
 
   val installPermissionLauncher =
       rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        viewModel.onInstallPermissionReturned { apkFile ->
-          runCatching { context.startActivity(viewModel.buildInstallApkIntent(apkFile)) }
+        updateViewModel.onInstallPermissionReturned { apkFile ->
+          runCatching { context.startActivity(updateViewModel.buildInstallApkIntent(apkFile)) }
         }
       }
 
@@ -116,6 +123,7 @@ fun BriefingApp(
   ) {
     BriefingRootScaffold(
         uiState = uiState,
+        updateUiState = updateUiState,
         onSelectTab = viewModel::selectTab,
         onSelectDeepDomain = viewModel::selectDeepDomain,
         onSelectLibraryTab = viewModel::selectLibraryTab,
@@ -165,7 +173,7 @@ fun BriefingApp(
         onContactDeveloper = {
           val mailIntent =
               Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$DEVELOPER_EMAIL")).apply {
-                putExtra(Intent.EXTRA_SUBJECT, "[Briefing v${uiState.appVersionName}] 문의")
+                putExtra(Intent.EXTRA_SUBJECT, "[Briefing v${updateUiState.appVersionName}] 문의")
               }
           val opened = runCatching { context.startActivity(mailIntent) }.isSuccess
           if (!opened) {
@@ -174,16 +182,18 @@ fun BriefingApp(
             viewModel.showStatusBanner("메일 앱이 없어 주소를 복사했습니다: $DEVELOPER_EMAIL")
           }
         },
-        onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
+        onCheckForUpdates = {
+          updateViewModel.checkForUpdates(manual = true, onBanner = viewModel::showStatusBanner)
+        },
         onStartUpdateDownload = {
-          viewModel.startUpdateDownload { apkFile ->
-            runCatching { context.startActivity(viewModel.buildInstallApkIntent(apkFile)) }
+          updateViewModel.startUpdateDownload { apkFile ->
+            runCatching { context.startActivity(updateViewModel.buildInstallApkIntent(apkFile)) }
           }
         },
         onOpenInstallPermission = {
-          runCatching { installPermissionLauncher.launch(viewModel.buildUnknownSourcesIntent()) }
+          runCatching { installPermissionLauncher.launch(updateViewModel.buildUnknownSourcesIntent()) }
         },
-        onDismissUpdateDialog = { viewModel.dismissUpdateDialog(rememberDismissal = true) },
+        onDismissUpdateDialog = { updateViewModel.dismissUpdateDialog(rememberDismissal = true) },
         onBannerShown = viewModel::clearStatusBanner,
         onOpenInBrowser = { url ->
           runCatching {
@@ -201,6 +211,7 @@ internal fun shouldShowTopBarSearch(tab: MainNavTab): Boolean =
 @Composable
 fun BriefingRootScaffold(
     uiState: BriefingUiState,
+    updateUiState: AppUpdateUiState = AppUpdateUiState(),
     onSelectTab: (MainNavTab) -> Unit = {},
     onSelectDeepDomain: (DeepDiveDomain) -> Unit = {},
     onSelectLibraryTab: (LibraryTab) -> Unit = {},
@@ -502,9 +513,9 @@ fun BriefingRootScaffold(
                 paperTone = uiState.paperTone,
                 onChangeAccentPalette = onChangeAccentPalette,
                 onChangePaperTone = onChangePaperTone,
-                appVersionName = uiState.appVersionName,
-                availableUpdateTag = uiState.availableUpdate?.tagName,
-                isCheckingUpdate = uiState.isCheckingUpdate,
+                appVersionName = updateUiState.appVersionName,
+                availableUpdateTag = updateUiState.availableUpdate?.tagName,
+                isCheckingUpdate = updateUiState.isCheckingUpdate,
                 onCheckForUpdates = onCheckForUpdates,
                 onReopenOnboarding = onReopenOnboarding,
                 onContactDeveloper = onContactDeveloper,
@@ -516,16 +527,16 @@ fun BriefingRootScaffold(
     }
   }
 
-  val updateRelease = uiState.availableUpdate
-  if (!uiState.showOnboarding && uiState.showUpdateDialog && updateRelease != null) {
+  val updateRelease = updateUiState.availableUpdate
+  if (!uiState.showOnboarding && updateUiState.showUpdateDialog && updateRelease != null) {
     AppUpdateDialog(
-        currentVersionName = uiState.appVersionName,
+        currentVersionName = updateUiState.appVersionName,
         release = updateRelease,
-        downloadProgress = uiState.updateDownloadProgress,
-        downloadedBytes = uiState.updateDownloadedBytes,
-        totalBytes = uiState.updateTotalBytes,
-        needsInstallPermission = uiState.updateNeedsInstallPermission,
-        errorMessage = uiState.updateErrorMessage,
+        downloadProgress = updateUiState.downloadProgress,
+        downloadedBytes = updateUiState.downloadedBytes,
+        totalBytes = updateUiState.totalBytes,
+        needsInstallPermission = updateUiState.needsInstallPermission,
+        errorMessage = updateUiState.errorMessage,
         onStartUpdate = onStartUpdateDownload,
         onOpenInstallPermission = onOpenInstallPermission,
         onOpenReleasePage = onOpenInBrowser,

@@ -13,10 +13,10 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.dndlr56.briefing.MainActivity
 import io.github.dndlr56.briefing.R
+import io.github.dndlr56.briefing.core.formatDisplayDate
 import io.github.dndlr56.briefing.data.model.BriefingChannel
 import io.github.dndlr56.briefing.data.model.DeepDiveDomain
 import io.github.dndlr56.briefing.data.model.Episode
-import io.github.dndlr56.briefing.ui.components.formatDisplayDate
 
 data class NotificationContent(
     val title: String,

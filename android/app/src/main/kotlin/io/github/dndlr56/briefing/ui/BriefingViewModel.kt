@@ -1,11 +1,11 @@
 package io.github.dndlr56.briefing.ui
 
-import android.app.Application
-import android.content.Intent
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.dndlr56.briefing.data.local.BriefingDatabase
-import io.github.dndlr56.briefing.data.local.SettingsStore
+import io.github.dndlr56.briefing.core.DEFAULT_BASE_URL
+import io.github.dndlr56.briefing.data.EpisodeRepository
+import io.github.dndlr56.briefing.data.local.AppSettings
+import io.github.dndlr56.briefing.data.local.SettingsStoreApi
 import io.github.dndlr56.briefing.data.model.AccentPalette
 import io.github.dndlr56.briefing.data.model.BriefingChannel
 import io.github.dndlr56.briefing.data.model.DeepDiveDomain
@@ -17,17 +17,11 @@ import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ParsedTranscript
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.data.model.ThemeMode
-import io.github.dndlr56.briefing.data.offline.OfflineDownloadManager
-import io.github.dndlr56.briefing.data.remote.BriefingJsonParser
-import io.github.dndlr56.briefing.data.remote.BriefingRepository
+import io.github.dndlr56.briefing.data.offline.OfflineDownloader
 import io.github.dndlr56.briefing.data.remote.ErrorContext
 import io.github.dndlr56.briefing.data.remote.ErrorMessageMapper
-import io.github.dndlr56.briefing.data.remote.TranscriptParser
-import io.github.dndlr56.briefing.data.update.AppUpdateManager
-import io.github.dndlr56.briefing.data.update.AppUpdateRelease
-import io.github.dndlr56.briefing.player.BriefingPlayerController
-import io.github.dndlr56.briefing.worker.BriefingNotificationScheduler
-import java.io.File
+import io.github.dndlr56.briefing.player.PlaybackController
+import io.github.dndlr56.briefing.worker.NotificationScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,7 +47,7 @@ data class BriefingUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val statusBanner: String? = null,
-    val baseUrl: String = BriefingJsonParser.DEFAULT_BASE_URL,
+    val baseUrl: String = DEFAULT_BASE_URL,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accentPalette: AccentPalette = AccentPalette.COBALT,
     val paperTone: PaperTone = PaperTone.DEFAULT,
@@ -74,17 +68,7 @@ data class BriefingUiState(
     val playbackSpeed: Float = 1.0f,
     val downloadProgressByGuid: Map<String, Float> = emptyMap(),
     val totalOfflineBytes: Long = 0L,
-    val appVersionName: String = "1.0.0",
-    val showOnboarding: Boolean = false,
-    val availableUpdate: AppUpdateRelease? = null,
-    val showUpdateDialog: Boolean = false,
-    val isCheckingUpdate: Boolean = false,
-    val updateDownloadProgress: Float? = null,
-    val updateDownloadedBytes: Long = 0L,
-    val updateTotalBytes: Long = 0L,
-    val downloadedUpdateApkPath: String? = null,
-    val updateNeedsInstallPermission: Boolean = false,
-    val updateErrorMessage: String? = null
+    val showOnboarding: Boolean = false
 ) {
   val allEpisodes: List<Episode>
     get() = (morningEpisodes + deepDiveEpisodes).sortedByDescending { it.publishedIso }
@@ -96,56 +80,55 @@ data class BriefingUiState(
     get() = activeEpisodeGuid?.let { guid -> allEpisodes.firstOrNull { it.guid == guid } }
 }
 
-class BriefingViewModel(application: Application) : AndroidViewModel(application) {
-  private val appContext = application.applicationContext
-  private val settingsStore = SettingsStore(appContext)
-  private val database = BriefingDatabase(appContext)
-  private val repository = BriefingRepository()
-  private val downloadManager = OfflineDownloadManager(appContext, database)
-  private val updateManager = AppUpdateManager(appContext)
+class BriefingViewModel(
+    private val episodeRepository: EpisodeRepository,
+    private val settingsStore: SettingsStoreApi,
+    private val downloadManager: OfflineDownloader,
+    private val notificationScheduler: NotificationScheduler,
+    playerControllerFactory: (
+        onProgressPersist: suspend (guid: String, positionSec: Int, isCompleted: Boolean) -> Unit,
+        onPlaybackError: (String) -> Unit
+    ) -> PlaybackController,
+    autoRefreshOnInit: Boolean = true
+) : ViewModel() {
+  private val speedSteps = listOf(0.8f, 1.0f, 1.25f, 1.5f, 2.0f)
+  private var transcriptLoadJob: Job? = null
+  private var pendingOpenEpisodeGuid: String? = null
 
-  private val playerController =
-      BriefingPlayerController(
-          context = appContext,
-          onProgressPersist = { guid, positionSec, isCompleted ->
-            database.updatePlaybackProgress(
+  private val _uiState =
+      MutableStateFlow(
+          BriefingUiState(
+              showOnboarding = !settingsStore.current().hasSeenOnboarding
+          ).applySettings(settingsStore.current())
+      )
+  val uiState: StateFlow<BriefingUiState> = _uiState.asStateFlow()
+
+  private val playerController: PlaybackController =
+      playerControllerFactory(
+          { guid, positionSec, isCompleted ->
+            val now = System.currentTimeMillis()
+            episodeRepository.updatePlaybackProgress(
                 guid = guid,
                 positionSec = positionSec,
                 isCompleted = isCompleted,
-                lastPlayedAt = System.currentTimeMillis()
+                lastPlayedAt = now
             )
             _uiState.update { state ->
               state.updateEpisode(guid) {
                 it.copy(
                     playbackPositionSec = positionSec,
                     isCompleted = isCompleted || it.isCompleted,
-                    lastPlayedAt = System.currentTimeMillis()
+                    lastPlayedAt = now
                 )
               }
             }
           },
-          onPlaybackError = { message -> showBanner(message) }
+          { message -> showBanner(message) }
       )
-
-  private val speedSteps = listOf(0.8f, 1.0f, 1.25f, 1.5f, 2.0f)
-  private var transcriptLoadJob: Job? = null
-  private var updateCheckJob: Job? = null
-  private var updateDownloadJob: Job? = null
-  private var pendingOpenEpisodeGuid: String? = null
-
-  private val _uiState =
-      MutableStateFlow(
-          BriefingUiState(
-              appVersionName = updateManager.getInstalledVersionName(),
-              showOnboarding = !settingsStore.current().hasSeenOnboarding
-          ).applySettings(settingsStore.current())
-      )
-  val uiState: StateFlow<BriefingUiState> = _uiState.asStateFlow()
 
   init {
     val initialSettings = settingsStore.current()
-    BriefingNotificationScheduler.syncSchedule(
-        context = appContext,
+    notificationScheduler.syncSchedule(
         enabled = initialSettings.notificationsEnabled,
         lastMorningDateSlug = initialSettings.lastMorningDateSlug,
         lastDeepDateSlug = initialSettings.lastDeepDateSlug
@@ -179,14 +162,14 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
 
     viewModelScope.launch {
       reloadFromDatabase()
-      refreshFeeds()
+      if (autoRefreshOnInit) {
+        refreshFeeds()
+      }
     }
-
-    checkForUpdates(manual = false)
   }
 
   private suspend fun reloadFromDatabase() {
-    val all = database.getAllEpisodes()
+    val all = episodeRepository.getAllEpisodes()
     val offlineBytes = downloadManager.computeTotalOfflineBytes()
     _uiState.update { state ->
       state.copy(
@@ -210,26 +193,7 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
     viewModelScope.launch {
       _uiState.update { it.copy(isLoading = true, errorMessage = null) }
       try {
-        val bundle = repository.fetchAllFeeds(currentUrl)
-        database.upsertFeedEpisodes(BriefingChannel.MORNING, bundle.morningEpisodes)
-        database.upsertFeedEpisodes(BriefingChannel.DEEP_DIVE, bundle.deepDiveEpisodes)
-
-        val latestMorning = bundle.morningEpisodes.firstOrNull()
-        val latestDeep = bundle.deepDiveEpisodes.firstOrNull()
-        settingsStore.updateLastNotifiedEpisodes(
-            morningGuid = latestMorning?.guid,
-            morningDateSlug = latestMorning?.dateSlug,
-            deepGuid = latestDeep?.guid,
-            deepDateSlug = latestDeep?.dateSlug
-        )
-        val updatedSettings = settingsStore.current()
-        BriefingNotificationScheduler.syncSchedule(
-            context = appContext,
-            enabled = updatedSettings.notificationsEnabled,
-            lastMorningDateSlug = updatedSettings.lastMorningDateSlug,
-            lastDeepDateSlug = updatedSettings.lastDeepDateSlug
-        )
-
+        episodeRepository.syncAllFeeds(currentUrl)
         reloadFromDatabase()
         _uiState.update { it.copy(isLoading = false, errorMessage = null) }
       } catch (e: CancellationException) {
@@ -349,95 +313,17 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
     transcriptLoadJob?.cancel()
     transcriptLoadJob =
         viewModelScope.launch {
-          var parsed: ParsedTranscript? = null
-          var errorMsg: String? = null
-
-          try {
-            val localTxFile =
-                episode.localTranscriptPath.takeIf { it.isNotBlank() }?.let { File(it) }
-            when {
-              localTxFile != null && localTxFile.exists() -> {
-                parsed =
-                    TranscriptParser.parseTimedTranscriptJson(
-                        localTxFile.readText(Charsets.UTF_8)
-                    )
-              }
-              episode.transcriptUrl.isNotBlank() -> {
-                try {
-                  val rawJson = repository.fetchRawText(episode.transcriptUrl)
-                  parsed = TranscriptParser.parseTimedTranscriptJson(rawJson)
-                } catch (e: CancellationException) {
-                  throw e
-                } catch (e: Exception) {
-                  val fallback = loadFallbackTranscript(episode)
-                  if (fallback != null && fallback.segments.isNotEmpty()) {
-                    parsed = fallback
-                  } else {
-                    errorMsg = ErrorMessageMapper.toUserMessage(e, ErrorContext.TRANSCRIPT_LOAD)
-                  }
-                }
-              }
-              episode.channel == BriefingChannel.DEEP_DIVE -> {
-                val localHtmlFile =
-                    episode.localHtmlPath.takeIf { it.isNotBlank() }?.let { File(it) }
-                val html =
-                    if (localHtmlFile != null && localHtmlFile.exists()) {
-                      localHtmlFile.readText(Charsets.UTF_8)
-                    } else if (episode.articleUrl.isNotBlank()) {
-                      repository.fetchRawText(episode.articleUrl)
-                    } else {
-                      ""
-                    }
-                parsed =
-                    TranscriptParser.parseDeepDiveHtmlTranscript(html, episode.durationSeconds)
-              }
-              else -> {
-                parsed =
-                    TranscriptParser.parseMorningStoriesFromHtml(
-                        episode.descriptionHtml,
-                        episode.durationSeconds
-                    )
-              }
-            }
-          } catch (e: CancellationException) {
-            throw e
-          } catch (e: Exception) {
-            val fallback = loadFallbackTranscript(episode)
-            if (fallback != null && fallback.segments.isNotEmpty()) {
-              parsed = fallback
-            } else {
-              errorMsg = ErrorMessageMapper.toUserMessage(e, ErrorContext.TRANSCRIPT_LOAD)
-            }
-          }
-
+          val result = episodeRepository.loadTranscript(episode)
           if (_uiState.value.detailEpisodeGuid == episode.guid) {
             _uiState.update {
               it.copy(
-                  detailTranscript = parsed,
+                  detailTranscript = result.transcript,
                   isTranscriptLoading = false,
-                  transcriptErrorMessage = errorMsg
+                  transcriptErrorMessage = result.errorMessage
               )
             }
           }
         }
-  }
-
-  private fun loadFallbackTranscript(episode: Episode): ParsedTranscript? {
-    return if (episode.channel == BriefingChannel.MORNING) {
-      TranscriptParser.parseMorningStoriesFromHtml(
-          episode.descriptionHtml,
-          episode.durationSeconds
-      )
-    } else {
-      val localHtmlFile =
-          episode.localHtmlPath.takeIf { it.isNotBlank() }?.let { File(it) }
-      if (localHtmlFile != null && localHtmlFile.exists()) {
-        val html = runCatching { localHtmlFile.readText(Charsets.UTF_8) }.getOrNull().orEmpty()
-        TranscriptParser.parseDeepDiveHtmlTranscript(html, episode.durationSeconds)
-      } else {
-        null
-      }
-    }
   }
 
   fun togglePlayEpisode(episode: Episode) {
@@ -496,7 +382,11 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
       playerController.skipBySeconds(deltaSec)
     } else {
       val episode = state.allEpisodes.firstOrNull { it.guid == targetGuid } ?: return
-      val nextPos = (episode.playbackPositionSec + deltaSec).coerceIn(0, episode.durationSeconds.coerceAtLeast(0))
+      val nextPos =
+          (episode.playbackPositionSec + deltaSec).coerceIn(
+              0,
+              episode.durationSeconds.coerceAtLeast(0)
+          )
       playerController.playEpisode(
           episode = episode,
           startPositionSec = nextPos,
@@ -519,7 +409,7 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
       state.updateEpisode(episode.guid) { it.copy(isBookmarked = nextBookmarked) }
     }
     viewModelScope.launch {
-      database.setBookmarked(episode.guid, nextBookmarked)
+      episodeRepository.setBookmarked(episode.guid, nextBookmarked)
     }
   }
 
@@ -559,7 +449,7 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
   }
 
   fun resetBaseUrl() {
-    settingsStore.setBaseUrl(BriefingJsonParser.DEFAULT_BASE_URL)
+    settingsStore.setBaseUrl(DEFAULT_BASE_URL)
     refreshFeeds(manual = true)
     showBanner("기본 피드 주소로 복원했습니다.")
   }
@@ -587,8 +477,7 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
   fun toggleNotifications(enabled: Boolean) {
     settingsStore.setNotificationsEnabled(enabled)
     val current = settingsStore.current()
-    BriefingNotificationScheduler.syncSchedule(
-        context = appContext,
+    notificationScheduler.syncSchedule(
         enabled = enabled,
         lastMorningDateSlug = current.lastMorningDateSlug,
         lastDeepDateSlug = current.lastDeepDateSlug
@@ -612,159 +501,11 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
     _uiState.update { it.copy(showOnboarding = true) }
   }
 
-  fun checkForUpdates(manual: Boolean) {
-    if (updateCheckJob?.isActive == true) return
-    updateCheckJob =
-        viewModelScope.launch {
-          _uiState.update { it.copy(isCheckingUpdate = true) }
-          try {
-            val release = updateManager.checkForUpdate()
-            if (release != null) {
-              val dismissedTag = settingsStore.current().dismissedUpdateTag
-              val shouldPopup = manual || release.tagName != dismissedTag
-              _uiState.update {
-                it.copy(
-                    isCheckingUpdate = false,
-                    availableUpdate = release,
-                    showUpdateDialog = shouldPopup || it.showUpdateDialog,
-                    updateErrorMessage = null
-                )
-              }
-            } else {
-              _uiState.update {
-                it.copy(
-                    isCheckingUpdate = false,
-                    availableUpdate = null,
-                    showUpdateDialog = false
-                )
-              }
-              if (manual) {
-                showBanner("이미 최신 버전입니다 (v${updateManager.getInstalledVersionName()})")
-              }
-            }
-          } catch (e: CancellationException) {
-            throw e
-          } catch (e: Exception) {
-            _uiState.update { it.copy(isCheckingUpdate = false) }
-            if (manual) {
-              showBanner("업데이트 확인 실패: ${ErrorMessageMapper.toUserMessage(e, ErrorContext.APP_UPDATE)}")
-            }
-          }
-        }
-  }
-
-  fun dismissUpdateDialog(rememberDismissal: Boolean) {
-    updateDownloadJob?.cancel()
-    updateDownloadJob = null
-    val currentTag = _uiState.value.availableUpdate?.tagName
-    if (rememberDismissal && !currentTag.isNullOrBlank()) {
-      settingsStore.setDismissedUpdateTag(currentTag)
-    }
-    _uiState.update {
-      it.copy(
-          showUpdateDialog = false,
-          updateDownloadProgress = null,
-          updateDownloadedBytes = 0L,
-          updateTotalBytes = 0L,
-          updateNeedsInstallPermission = false,
-          updateErrorMessage = null
-      )
-    }
-  }
-
-  fun startUpdateDownload(onReadyToInstall: (File) -> Unit) {
-    val release = _uiState.value.availableUpdate ?: return
-    if (updateDownloadJob?.isActive == true) return
-
-    val existingPath = _uiState.value.downloadedUpdateApkPath
-    if (!existingPath.isNullOrBlank()) {
-      val existingFile = File(existingPath)
-      if (existingFile.exists() && existingFile.length() > 0L) {
-        if (updateManager.canRequestPackageInstalls()) {
-          _uiState.update {
-            it.copy(updateNeedsInstallPermission = false, updateErrorMessage = null)
-          }
-          onReadyToInstall(existingFile)
-        } else {
-          _uiState.update {
-            it.copy(updateNeedsInstallPermission = true, updateErrorMessage = null)
-          }
-        }
-        return
-      }
-    }
-
-    updateDownloadJob =
-        viewModelScope.launch {
-          _uiState.update {
-            it.copy(
-                updateDownloadProgress = 0f,
-                updateDownloadedBytes = 0L,
-                updateTotalBytes = release.apkSizeBytes,
-                updateNeedsInstallPermission = false,
-                updateErrorMessage = null
-            )
-          }
-          try {
-            val apkFile =
-                updateManager.downloadAndVerifyApk(release) { downloaded, total ->
-                  val progress =
-                      if (total > 0L) {
-                        (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-                      } else {
-                        0f
-                      }
-                  _uiState.update {
-                    it.copy(
-                        updateDownloadProgress = progress,
-                        updateDownloadedBytes = downloaded,
-                        updateTotalBytes = total
-                    )
-                  }
-                }
-            val canInstall = updateManager.canRequestPackageInstalls()
-            _uiState.update {
-              it.copy(
-                  updateDownloadProgress = null,
-                  downloadedUpdateApkPath = apkFile.absolutePath,
-                  updateNeedsInstallPermission = !canInstall,
-                  updateErrorMessage = null
-              )
-            }
-            if (canInstall) {
-              onReadyToInstall(apkFile)
-            }
-          } catch (e: CancellationException) {
-            throw e
-          } catch (e: Exception) {
-            _uiState.update {
-              it.copy(
-                  updateDownloadProgress = null,
-                  updateErrorMessage = ErrorMessageMapper.toUserMessage(e, ErrorContext.APP_UPDATE)
-              )
-            }
-          }
-        }
-  }
-
-  fun onInstallPermissionReturned(onReadyToInstall: (File) -> Unit) {
-    val path = _uiState.value.downloadedUpdateApkPath ?: return
-    val file = File(path)
-    if (file.exists() && updateManager.canRequestPackageInstalls()) {
-      _uiState.update { it.copy(updateNeedsInstallPermission = false, updateErrorMessage = null) }
-      onReadyToInstall(file)
-    }
-  }
-
-  fun buildUnknownSourcesIntent(): Intent = updateManager.buildUnknownSourcesIntent()
-
-  fun buildInstallApkIntent(file: File): Intent = updateManager.buildInstallApkIntent(file)
-
   private fun showBanner(message: String) {
     _uiState.update { it.copy(statusBanner = message) }
   }
 
-  private fun BriefingUiState.applySettings(settings: io.github.dndlr56.briefing.data.local.AppSettings): BriefingUiState {
+  private fun BriefingUiState.applySettings(settings: AppSettings): BriefingUiState {
     return copy(
         baseUrl = settings.baseUrl,
         themeMode = settings.themeMode,
@@ -789,7 +530,6 @@ class BriefingViewModel(application: Application) : AndroidViewModel(application
 
   override fun onCleared() {
     playerController.release()
-    database.close()
     super.onCleared()
   }
 }

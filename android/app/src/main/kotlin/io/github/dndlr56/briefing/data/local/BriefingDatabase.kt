@@ -12,8 +12,32 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
+interface EpisodeStore {
+  suspend fun getAllEpisodes(): List<Episode>
+
+  suspend fun upsertFeedEpisodes(channel: BriefingChannel, incoming: List<Episode>)
+
+  suspend fun updatePlaybackProgress(
+      guid: String,
+      positionSec: Int,
+      isCompleted: Boolean,
+      lastPlayedAt: Long
+  )
+
+  suspend fun setBookmarked(guid: String, bookmarked: Boolean)
+
+  suspend fun setOfflineFiles(
+      guid: String,
+      mp3Path: String,
+      htmlPath: String,
+      transcriptPath: String = ""
+  )
+
+  suspend fun clearAllOfflineFiles()
+}
+
 class BriefingDatabase(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
+    SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION), EpisodeStore {
 
   override fun onCreate(db: SQLiteDatabase) {
     db.execSQL(
@@ -57,7 +81,7 @@ class BriefingDatabase(context: Context) :
     }
   }
 
-  suspend fun getAllEpisodes(): List<Episode> =
+  override suspend fun getAllEpisodes(): List<Episode> =
       withContext(Dispatchers.IO) {
         val result = mutableListOf<Episode>()
         readableDatabase.rawQuery(
@@ -72,7 +96,7 @@ class BriefingDatabase(context: Context) :
         result
       }
 
-  suspend fun upsertFeedEpisodes(channel: BriefingChannel, incoming: List<Episode>) =
+  override suspend fun upsertFeedEpisodes(channel: BriefingChannel, incoming: List<Episode>) =
       withContext(Dispatchers.IO) {
         val db = writableDatabase
         val existingByGuid = mutableMapOf<String, LocalStateRow>()
@@ -144,54 +168,58 @@ class BriefingDatabase(context: Context) :
         }
       }
 
-  suspend fun updatePlaybackProgress(
+  override suspend fun updatePlaybackProgress(
       guid: String,
       positionSec: Int,
       isCompleted: Boolean,
       lastPlayedAt: Long
-  ) =
-      withContext(Dispatchers.IO) {
-        val values =
-            ContentValues().apply {
-              put("playback_position_sec", positionSec.coerceAtLeast(0))
-              put("is_completed", if (isCompleted) 1 else 0)
-              put("last_played_at", lastPlayedAt)
-            }
-        writableDatabase.update(TABLE_EPISODES, values, "guid = ?", arrayOf(guid))
-      }
+  ) {
+    withContext(Dispatchers.IO) {
+      val values =
+          ContentValues().apply {
+            put("playback_position_sec", positionSec.coerceAtLeast(0))
+            put("is_completed", if (isCompleted) 1 else 0)
+            put("last_played_at", lastPlayedAt)
+          }
+      writableDatabase.update(TABLE_EPISODES, values, "guid = ?", arrayOf(guid))
+    }
+  }
 
-  suspend fun setBookmarked(guid: String, bookmarked: Boolean) =
-      withContext(Dispatchers.IO) {
-        val values = ContentValues().apply { put("is_bookmarked", if (bookmarked) 1 else 0) }
-        writableDatabase.update(TABLE_EPISODES, values, "guid = ?", arrayOf(guid))
-      }
+  override suspend fun setBookmarked(guid: String, bookmarked: Boolean) {
+    withContext(Dispatchers.IO) {
+      val values = ContentValues().apply { put("is_bookmarked", if (bookmarked) 1 else 0) }
+      writableDatabase.update(TABLE_EPISODES, values, "guid = ?", arrayOf(guid))
+    }
+  }
 
-  suspend fun setOfflineFiles(
+  override suspend fun setOfflineFiles(
       guid: String,
       mp3Path: String,
       htmlPath: String,
-      transcriptPath: String = ""
-  ) =
-      withContext(Dispatchers.IO) {
-        val values =
-            ContentValues().apply {
-              put("local_mp3_path", mp3Path)
-              put("local_html_path", htmlPath)
-              put("local_transcript_path", transcriptPath)
-            }
-        writableDatabase.update(TABLE_EPISODES, values, "guid = ?", arrayOf(guid))
-      }
+      transcriptPath: String
+  ) {
+    withContext(Dispatchers.IO) {
+      val values =
+          ContentValues().apply {
+            put("local_mp3_path", mp3Path)
+            put("local_html_path", htmlPath)
+            put("local_transcript_path", transcriptPath)
+          }
+      writableDatabase.update(TABLE_EPISODES, values, "guid = ?", arrayOf(guid))
+    }
+  }
 
-  suspend fun clearAllOfflineFiles() =
-      withContext(Dispatchers.IO) {
-        val values =
-            ContentValues().apply {
-              put("local_mp3_path", "")
-              put("local_html_path", "")
-              put("local_transcript_path", "")
-            }
-        writableDatabase.update(TABLE_EPISODES, values, null, null)
-      }
+  override suspend fun clearAllOfflineFiles() {
+    withContext(Dispatchers.IO) {
+      val values =
+          ContentValues().apply {
+            put("local_mp3_path", "")
+            put("local_html_path", "")
+            put("local_transcript_path", "")
+          }
+      writableDatabase.update(TABLE_EPISODES, values, null, null)
+    }
+  }
 
   private fun Cursor.toEpisode(): Episode {
     val channelStr = getString(getColumnIndexOrThrow("channel"))

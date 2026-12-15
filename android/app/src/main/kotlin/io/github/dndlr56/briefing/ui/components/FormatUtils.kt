@@ -26,15 +26,6 @@ fun formatFileSize(bytes: Long): String {
   return String.format(Locale.US, "%.1f MB", mb)
 }
 
-fun formatDisplayDate(dateSlug: String): String {
-  val digits = dateSlug.filter { it.isDigit() }
-  return if (digits.length == 8) {
-    "${digits.substring(0, 4)}.${digits.substring(4, 6)}.${digits.substring(6, 8)}"
-  } else {
-    dateSlug.replace("-", ".")
-  }
-}
-
 fun stripHtmlForPreview(html: String): String {
   if (html.isBlank()) return ""
   return html

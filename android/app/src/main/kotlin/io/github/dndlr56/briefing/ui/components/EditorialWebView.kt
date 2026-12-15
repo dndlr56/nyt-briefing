@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,16 @@ import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.ui.theme.BriefingThemeTokens
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private sealed interface LocalHtmlLoadState {
+  data object None : LocalHtmlLoadState
+  data object Loading : LocalHtmlLoadState
+  data class Loaded(val html: String) : LocalHtmlLoadState
+  data object EmptyFile : LocalHtmlLoadState
+  data object Missing : LocalHtmlLoadState
+}
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -101,9 +112,51 @@ fun EditorialWebView(
   var lastLoadedKey by remember { mutableStateOf("") }
   var lastStyleKey by remember { mutableStateOf("") }
 
+  var localHtmlState by remember(episode.guid, episode.localHtmlPath, reloadNonce) {
+    mutableStateOf<LocalHtmlLoadState>(
+        if (episode.channel == BriefingChannel.DEEP_DIVE && episode.localHtmlPath.isNotBlank()) {
+          LocalHtmlLoadState.Loading
+        } else {
+          LocalHtmlLoadState.None
+        }
+    )
+  }
+
+  LaunchedEffect(episode.guid, episode.channel, episode.localHtmlPath, reloadNonce) {
+    val path = episode.localHtmlPath
+    if (episode.channel != BriefingChannel.DEEP_DIVE || path.isBlank()) {
+      localHtmlState = LocalHtmlLoadState.None
+      return@LaunchedEffect
+    }
+    localHtmlState = LocalHtmlLoadState.Loading
+    localHtmlState =
+        withContext(Dispatchers.IO) {
+          val localFile = File(path)
+          if (!localFile.exists()) {
+            LocalHtmlLoadState.Missing
+          } else {
+            val html = runCatching { localFile.readText(Charsets.UTF_8) }.getOrNull()
+            if (!html.isNullOrBlank()) {
+              LocalHtmlLoadState.Loaded(html)
+            } else {
+              LocalHtmlLoadState.EmptyFile
+            }
+          }
+        }
+  }
+
+  val localHtmlKey =
+      when (val s = localHtmlState) {
+        LocalHtmlLoadState.None -> "none"
+        LocalHtmlLoadState.Loading -> "loading"
+        is LocalHtmlLoadState.Loaded -> "loaded:${s.html.hashCode()}"
+        LocalHtmlLoadState.EmptyFile -> "empty"
+        LocalHtmlLoadState.Missing -> "missing"
+      }
+
   val useSerif = headlineFontStyle == HeadlineFontStyle.SERIF
   val targetKey =
-      "${episode.guid}|${episode.localHtmlPath}|${episode.articleUrl}|${episode.descriptionHtml.hashCode()}|$isDark|${fontScale.name}|${headlineFontStyle.name}|${accentPalette.name}|${paperTone.name}|$reloadNonce"
+      "${episode.guid}|${episode.localHtmlPath}|$localHtmlKey|${episode.articleUrl}|${episode.descriptionHtml.hashCode()}|$isDark|${fontScale.name}|${headlineFontStyle.name}|${accentPalette.name}|${paperTone.name}|$reloadNonce"
   val styleKey = "$isDark|${fontScale.name}|${headlineFontStyle.name}|${accentPalette.name}|${paperTone.name}"
 
   fun applyWebFallback(view: WebView?, errorMsg: String, bannerMsg: String) {
@@ -272,20 +325,21 @@ fun EditorialWebView(
               isUsingFallback = false
 
               if (isDeepDive) {
-                val localFile =
-                    episode.localHtmlPath.takeIf { it.isNotBlank() }?.let { File(it) }
-                if (localFile != null && localFile.exists()) {
-                  val html = runCatching { localFile.readText(Charsets.UTF_8) }.getOrNull()
-                  if (!html.isNullOrBlank()) {
+                when (val htmlState = localHtmlState) {
+                  LocalHtmlLoadState.Loading -> {
+                    isPageLoading = true
+                  }
+                  is LocalHtmlLoadState.Loaded -> {
                     isPageLoading = true
                     webView.loadDataWithBaseURL(
                         episode.articleUrl.ifBlank { baseUrl },
-                        html,
+                        htmlState.html,
                         "text/html",
                         "utf-8",
                         null
                     )
-                  } else {
+                  }
+                  LocalHtmlLoadState.EmptyFile -> {
                     val fallback =
                         EditorialHtmlHelper.buildMorningReaderHtml(
                             episode.descriptionHtml.ifBlank { "<p>${episode.summaryPlain}</p>" },
@@ -299,20 +353,23 @@ fun EditorialWebView(
                     isUsingFallback = true
                     webView.loadDataWithBaseURL(baseUrl, fallback, "text/html", "utf-8", null)
                   }
-                } else if (episode.articleUrl.isNotBlank() &&
-                    (!loadedEpisodeBefore || reloadNonce > 0)) {
-                  isPageLoading = true
-                  webView.loadUrl(episode.articleUrl)
-                } else if (episode.articleUrl.isNotBlank()) {
-                  webView.evaluateJavascript(
-                      EditorialHtmlHelper.buildDeepDiveInjectionJs(
-                          isDark,
-                          fontScale,
-                          accentPalette,
-                          paperTone
-                      ),
-                      null
-                  )
+                  LocalHtmlLoadState.Missing, LocalHtmlLoadState.None -> {
+                    if (episode.articleUrl.isNotBlank() &&
+                        (!loadedEpisodeBefore || reloadNonce > 0)) {
+                      isPageLoading = true
+                      webView.loadUrl(episode.articleUrl)
+                    } else if (episode.articleUrl.isNotBlank()) {
+                      webView.evaluateJavascript(
+                          EditorialHtmlHelper.buildDeepDiveInjectionJs(
+                              isDark,
+                              fontScale,
+                              accentPalette,
+                              paperTone
+                          ),
+                          null
+                      )
+                    }
+                  }
                 }
               } else {
                 isPageLoading = false

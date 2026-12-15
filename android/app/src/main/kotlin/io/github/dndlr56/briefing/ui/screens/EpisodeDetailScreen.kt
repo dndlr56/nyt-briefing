@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import io.github.dndlr56.briefing.core.formatDisplayDate
 import io.github.dndlr56.briefing.data.model.AccentPalette
 import io.github.dndlr56.briefing.data.model.BriefingChannel
 import io.github.dndlr56.briefing.data.model.DetailViewTab
@@ -71,7 +72,6 @@ import io.github.dndlr56.briefing.data.model.ParsedTranscript
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.ui.components.EditorialWebView
 import io.github.dndlr56.briefing.ui.components.TranscriptFollowView
-import io.github.dndlr56.briefing.ui.components.formatDisplayDate
 import io.github.dndlr56.briefing.ui.components.formatDuration
 import io.github.dndlr56.briefing.ui.components.formatFileSize
 import io.github.dndlr56.briefing.ui.theme.BriefingThemeTokens

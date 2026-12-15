@@ -1,5 +1,12 @@
 # Briefing Android 앱 변경 기록
 
+## v1.1.4
+
+- 대본 및 오프라인 본문 로딩 개선: 로컬 대본·HTML 파일 읽기와 파싱을 백그라운드 스레드(`Dispatchers.IO`)에서 처리해 화면 끊김을 방지했습니다.
+- 피드 동기화·리소스 구조 통합: `EpisodeRepository`와 `AppContainer`를 도입해 피드 동기화, 알림 스케줄링, `OkHttpClient`·DB·설정을 앱 전체에서 단일 공유하도록 정리했습니다.
+- 역방향 의존성 및 모듈 분리: 공용 순수 함수를 `core` 패키지로 분리하고, 인앱 업데이트 상태를 `AppUpdateViewModel`로 독립시켰으며, 미사용 Navigation3 의존성을 제거했습니다.
+- 핵심 로직 단위 테스트 보강: `EpisodeRepository`, `BriefingViewModel`, `AppUpdateViewModel`, `BriefingCoreUtils` 단위 테스트를 추가했습니다.
+
 ## v1.1.3
 
 - 보관함 인라인 검색 추가: 보관함의 북마크·다운로드·청취 기록 세그먼트 바로 아래에 검색창을 배치해 각 목록 안에서 바로 검색할 수 있습니다.

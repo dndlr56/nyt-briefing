@@ -43,12 +43,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import io.github.dndlr56.briefing.core.DEFAULT_BASE_URL
 import io.github.dndlr56.briefing.data.model.AccentPalette
 import io.github.dndlr56.briefing.data.model.HeadlineFontStyle
 import io.github.dndlr56.briefing.data.model.PaperTone
 import io.github.dndlr56.briefing.data.model.ReaderFontScale
 import io.github.dndlr56.briefing.data.model.ThemeMode
-import io.github.dndlr56.briefing.data.remote.BriefingJsonParser
 import io.github.dndlr56.briefing.ui.components.formatFileSize
 import io.github.dndlr56.briefing.ui.theme.BriefingThemeTokens
 import io.github.dndlr56.briefing.ui.theme.accentOnSwatchColor
@@ -102,7 +102,7 @@ fun SettingsScreen(
             onValueChange = { urlInput = it },
             singleLine = true,
             label = { Text("Base URL") },
-            placeholder = { Text(BriefingJsonParser.DEFAULT_BASE_URL) },
+            placeholder = { Text(DEFAULT_BASE_URL) },
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(modifier = Modifier.height(10.dp))
@@ -118,7 +118,7 @@ fun SettingsScreen(
           }
           OutlinedButton(
               onClick = {
-                urlInput = BriefingJsonParser.DEFAULT_BASE_URL
+                urlInput = DEFAULT_BASE_URL
                 onResetBaseUrl()
               }
           ) {

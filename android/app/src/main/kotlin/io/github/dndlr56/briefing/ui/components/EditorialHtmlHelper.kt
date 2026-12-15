@@ -167,18 +167,6 @@ object EditorialHtmlHelper {
     )
   }
 
-  fun sanitizeGuidForFilename(guid: String): String {
-    val sanitized = guid.replace(Regex("[^a-zA-Z0-9._-]"), "_").trim('_')
-    return if (sanitized.isBlank()) "episode" else sanitized.take(120)
-  }
-
-  fun isEpisodeCompleted(positionSec: Int, durationSec: Int): Boolean {
-    if (durationSec <= 0 || positionSec <= 0) return false
-    val remaining = durationSec - positionSec
-    val ratio = positionSec.toFloat() / durationSec.toFloat()
-    return remaining <= 10 || ratio >= 0.97f
-  }
-
   fun buildMorningReaderHtml(
       descriptionHtml: String,
       isDark: Boolean,
