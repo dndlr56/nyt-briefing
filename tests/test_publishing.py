@@ -765,6 +765,197 @@ class PublishingTests(unittest.TestCase):
                 )
             )
 
+    def test_publishing_rss_deterministic_last_build_and_cdata_escaping(self) -> None:
+        from publishing.rss import render_rss_xml
+
+        fixed_now = datetime(2026, 12, 16, 7, 0, 0, tzinfo=KST)
+        episodes = [
+            {
+                "guid": "ep-1",
+                "title": "Test & <Episode>",
+                "pub_date_rfc2822": "Wed, 16 Dec 2026 07:00:00 +0900",
+                "mp3_filename": "ep1.mp3",
+                "article_filename": "ep1.html",
+                "duration_seconds": 125,
+                "file_size_bytes": 1024,
+                "summary_plain": "Plain & simple",
+                "rss_description_html": "<p>Body with ]]> marker</p>",
+            }
+        ]
+        morning_xml = render_rss_xml(
+            episodes=episodes,
+            base_url="https://example.github.io/site/",
+            podcast_title="Morning",
+            podcast_description="Desc",
+            podcast_author="Author",
+            categories_xml='    <itunes:category text="News">\n      <itunes:category text="Daily News"/>\n    </itunes:category>',
+            has_cover=True,
+            owner_email="owner@example.com",
+            now_kst=fixed_now,
+        )
+        self.assertIn("<lastBuildDate>Wed, 16 Dec 2026 07:00:00 +0900</lastBuildDate>", morning_xml)
+        self.assertIn("]]]]><![CDATA[>", morning_xml)
+        self.assertIn('<itunes:category text="Daily News"/>', morning_xml)
+        self.assertNotIn("<link>https://example.github.io/site/posts/ep1.html</link>", morning_xml)
+
+        deep_xml = render_rss_xml(
+            episodes=episodes,
+            base_url="https://example.github.io/site/deep",
+            podcast_title="Deep",
+            podcast_description="Desc",
+            podcast_author="Author",
+            categories_xml='    <itunes:category text="Education"/>\n    <itunes:category text="Science"/>',
+            has_cover=False,
+            now_kst=fixed_now,
+            default_link_builder=lambda ep, cb: f"{cb}/posts/{ep['article_filename']}",
+        )
+        self.assertIn("<link>https://example.github.io/site/deep/posts/ep1.html</link>", deep_xml)
+        self.assertIn('<itunes:category text="Education"/>', deep_xml)
+        self.assertNotIn("cover.jpg", deep_xml)
+
+    def test_publishing_store_replacement_and_retention_pruning(self) -> None:
+        from publishing.store import upsert_and_prune_episodes
+
+        with tempfile.TemporaryDirectory() as tmp:
+            deep_dir = Path(tmp) / "deep"
+            episodes_dir = deep_dir / "episodes"
+            tx_dir = episodes_dir / "transcripts"
+            posts_dir = deep_dir / "posts"
+            episodes_dir.mkdir(parents=True)
+            tx_dir.mkdir(parents=True)
+            posts_dir.mkdir(parents=True)
+
+            # 기존 에피소드 파일들 생성
+            for name in ("old_replace.mp3", "oldest.mp3", "new_replace.mp3"):
+                (episodes_dir / name).write_bytes(b"MP3")
+            for name in ("old_replace.json", "oldest.json", "new_replace.json"):
+                (tx_dir / name).write_text("{}", encoding="utf-8")
+            for name in ("old_replace.html", "oldest.html", "new_replace.html"):
+                (posts_dir / name).write_text("<html></html>", encoding="utf-8")
+
+            existing = [
+                {
+                    "guid": "g-replace",
+                    "date_slug": "2026-12-16",
+                    "published_iso": "2026-12-16T18:00:00+09:00",
+                    "mp3_filename": "old_replace.mp3",
+                    "transcript_filename": "old_replace.json",
+                    "article_filename": "old_replace.html",
+                },
+                {
+                    "guid": "g-oldest",
+                    "date_slug": "2026-12-14",
+                    "published_iso": "2026-12-14T18:00:00+09:00",
+                    "mp3_filename": "oldest.mp3",
+                    "transcript_filename": "oldest.json",
+                    "article_filename": "oldest.html",
+                },
+            ]
+            new_entry = {
+                "guid": "g-replace-2",
+                "date_slug": "2026-12-16",
+                "published_iso": "2026-12-16T18:17:00+09:00",
+                "mp3_filename": "new_replace.mp3",
+                "transcript_filename": "new_replace.json",
+                "article_filename": "new_replace.html",
+            }
+            updated = upsert_and_prune_episodes(
+                episodes=existing,
+                new_entry=new_entry,
+                is_replaced=lambda ep: ep.get("date_slug") == "2026-12-16",
+                episodes_dir=episodes_dir,
+                max_episodes=1,
+                posts_dir=posts_dir,
+            )
+            self.assertEqual([e["guid"] for e in updated], ["g-replace-2"])
+            # 동일 회차 교체 시 이전 MP3/대본/HTML 모두 정리
+            self.assertFalse((episodes_dir / "old_replace.mp3").exists())
+            self.assertFalse((tx_dir / "old_replace.json").exists())
+            self.assertFalse((posts_dir / "old_replace.html").exists())
+            # 보관 한도 초과 정리는 MP3/대본만 삭제하고 Deep Dive 웹 포스트 HTML은 보존
+            self.assertFalse((episodes_dir / "oldest.mp3").exists())
+            self.assertFalse((tx_dir / "oldest.json").exists())
+            self.assertTrue((posts_dir / "oldest.html").exists())
+
+    def test_embedding_store_prefers_structured_source_titles_and_falls_back(self) -> None:
+        from deep_dive.embedding_store import build_metadata_backfill_text
+
+        ep_structured = {
+            "title": "[AI] 테스트",
+            "source_titles": ["Structured Paper Title A", "Structured Paper Title B"],
+            "description_html": "<section id='sec-sources'><strong>Fallback HTML Title</strong></section>",
+        }
+        txt_structured = build_metadata_backfill_text(ep_structured)
+        self.assertIn("Primary Source 1 Title: Structured Paper Title A", txt_structured)
+        self.assertIn("Primary Source 2 Title: Structured Paper Title B", txt_structured)
+        self.assertNotIn("Fallback HTML Title", txt_structured)
+
+        ep_legacy = {
+            "title": "[AI] 구형 에피소드",
+            "description_html": "<section id='sec-sources'><strong>Legacy HTML Title</strong></section>",
+        }
+        txt_legacy = build_metadata_backfill_text(ep_legacy)
+        self.assertIn("Primary Source 1 Title: Legacy HTML Title", txt_legacy)
+
+    def test_no_circular_import_and_rebuild_gh_pages_ui_smoke(self) -> None:
+        import json
+
+        podcast_feed_src = (SRC_DIR / "podcast_feed.py").read_text(encoding="utf-8")
+        self.assertNotIn("deep_dive.web_publisher", podcast_feed_src)
+
+        scripts_dir = REPO_ROOT / "scripts"
+        if str(scripts_dir) not in sys.path:
+            sys.path.insert(0, str(scripts_dir))
+        import rebuild_gh_pages_ui  # noqa: E402
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pages_dir = Path(tmp) / "pages"
+            (pages_dir / "episodes").mkdir(parents=True)
+            (pages_dir / "deep" / "episodes").mkdir(parents=True)
+            (pages_dir / "deep" / "posts").mkdir(parents=True)
+
+            (pages_dir / "episodes" / "metadata.json").write_text(
+                json.dumps(
+                    [
+                        {
+                            "guid": "m1",
+                            "date_slug": "2026-12-16",
+                            "title": "모닝 테스트",
+                            "mp3_filename": "m1.mp3",
+                            "duration_seconds": 60,
+                            "description_html": "<p>요약</p>",
+                        }
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            (pages_dir / "deep" / "episodes" / "metadata.json").write_text(
+                json.dumps(
+                    [
+                        {
+                            "guid": "d1",
+                            "date_slug": "2026-12-16",
+                            "theme_id": "ai_tech",
+                            "title": "[AI·기술] 테스트 | 2026.12.16",
+                            "subtitle_kr": "부제",
+                            "article_filename": "d1.html",
+                            "mp3_filename": "d1.mp3",
+                            "duration_seconds": 120,
+                            "description_html": "<section id='sec-tldr'><h2>핵심</h2></section>",
+                        }
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            stats = rebuild_gh_pages_ui.rebuild_pages(
+                pages_dir, "https://dndlr56.github.io/nyt-briefing"
+            )
+            self.assertEqual(stats["news_episodes"], 1)
+            self.assertEqual(stats["deep_posts"], 1)
+            self.assertTrue((pages_dir / "index.html").exists())
+            self.assertTrue((pages_dir / "deep" / "index.html").exists())
+            self.assertTrue((pages_dir / "deep" / "posts" / "d1.html").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -189,7 +189,14 @@ def _extract_source_titles_from_html(desc_html: str) -> list[str]:
 
 def build_metadata_backfill_text(ep: dict[str, Any]) -> str:
     parts: list[str] = []
-    source_titles = _extract_source_titles_from_html(str(ep.get("description_html") or ""))
+    raw_titles = ep.get("source_titles")
+    source_titles: list[str] = (
+        [t.strip() for t in raw_titles if isinstance(t, str) and t.strip()]
+        if isinstance(raw_titles, list)
+        else []
+    )
+    if not source_titles:
+        source_titles = _extract_source_titles_from_html(str(ep.get("description_html") or ""))
     for idx, st in enumerate(source_titles[:3], start=1):
         parts.append(f"Primary Source {idx} Title: {st}")
 

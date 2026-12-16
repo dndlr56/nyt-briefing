@@ -7,12 +7,10 @@ from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 import html
 import json
-import os
 from pathlib import Path
 import re
 import shutil
 from typing import Any
-from xml.sax.saxutils import escape as xml_escape
 
 from deep_dive.models import (
     CurationDecision,
@@ -27,6 +25,23 @@ from deep_dive.themes import (
     ThemeSlot,
     normalize_theme_id,
 )
+from publishing.chrome import (
+    DEFAULT_ANDROID_RELEASES_URL,
+    SHARED_EDITORIAL_CSS,
+    SHARED_FONTS_HEAD,
+    SHARED_UI_SCRIPT,
+    THEME_INIT_SCRIPT,
+    render_android_app_banner_html,
+    resolve_android_releases_url,
+)
+from publishing.rss import cdata, format_itunes_duration, render_rss_xml
+from publishing.store import (
+    ensure_cover_image,
+    load_metadata_list,
+    save_metadata_list,
+    upsert_and_prune_episodes,
+    write_timed_transcript_file,
+)
 
 
 KST = timezone(timedelta(hours=9))
@@ -38,25 +53,6 @@ DEFAULT_DEEP_PODCAST_DESCRIPTION = (
 DEFAULT_DEEP_PODCAST_AUTHOR = "Deep Dive Knowledge Briefing"
 DEFAULT_COVER_PATH = Path(__file__).resolve().parent.parent.parent / "assets" / "cover.jpg"
 MAX_DEEP_EPISODES = 60
-
-SHARED_FONTS_HEAD = (
-    '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />'
-    '<link rel="preconnect" href="https://fonts.googleapis.com" />'
-    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />'
-    '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />'
-    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" />'
-)
-
-THEME_INIT_SCRIPT = """<script>
-(function(){
-  try {
-    var saved = localStorage.getItem('briefing-color-mode');
-    if (saved === 'dark' || saved === 'light') {
-      document.documentElement.setAttribute('data-color-mode', saved);
-    }
-  } catch (e) {}
-})();
-</script>"""
 
 
 @dataclass
@@ -71,15 +67,11 @@ class PublishedDeepDive:
 
 
 def _format_itunes_duration(seconds: int) -> str:
-    total = max(1, int(seconds))
-    hours, rem = divmod(total, 3600)
-    minutes, secs = divmod(rem, 60)
-    return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+    return format_itunes_duration(seconds)
 
 
 def _cdata(text: str) -> str:
-    safe = text.replace("]]>", "]]]]><![CDATA[>")
-    return f"<![CDATA[{safe}]]>"
+    return cdata(text)
 
 
 def _slugify(text: str) -> str:
@@ -363,259 +355,6 @@ def _format_dialogue_cast_line(script: DeepDiveScript) -> str:
         f"{sp.name_kr}({sp.role_title_kr})" for sp in script.cast.speakers
     )
     return f"{len(script.cast.speakers)}인 대화 ({speakers_str})"
-
-
-SHARED_EDITORIAL_CSS = """
-    :root {
-      --surface-page: #F5F7FA;
-      --surface-sheet: #FFFFFF;
-      --surface-subtle: #EDF1F6;
-      --ink-primary: #0F172A;
-      --ink-secondary: #334155;
-      --ink-muted: #64748B;
-      --accent: #1E40AF;
-      --accent-hover: #1E3A8A;
-      --accent-soft: #EBF2FF;
-      --speaker-alt: #0F766E;
-      --border: #D8E0EA;
-      --border-strong: #BAC6D6;
-      --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
-      --font-serif: "Noto Serif KR", Georgia, serif;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-color-mode="light"]) {
-        --surface-page: #0B1018;
-        --surface-sheet: #121A26;
-        --surface-subtle: #1A2434;
-        --ink-primary: #E6EDF6;
-        --ink-secondary: #B4C2D4;
-        --ink-muted: #7C8FA6;
-        --accent: #7FB3FF;
-        --accent-hover: #A5C8FF;
-        --accent-soft: #172742;
-        --speaker-alt: #5EEAD4;
-        --border: #233044;
-        --border-strong: #33455F;
-      }
-    }
-    :root[data-color-mode="dark"] {
-      --surface-page: #0B1018;
-      --surface-sheet: #121A26;
-      --surface-subtle: #1A2434;
-      --ink-primary: #E6EDF6;
-      --ink-secondary: #B4C2D4;
-      --ink-muted: #7C8FA6;
-      --accent: #7FB3FF;
-      --accent-hover: #A5C8FF;
-      --accent-soft: #172742;
-      --speaker-alt: #5EEAD4;
-      --border: #233044;
-      --border-strong: #33455F;
-    }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-    body {
-      margin: 0;
-      font-family: var(--font-sans);
-      background: var(--surface-page);
-      color: var(--ink-primary);
-      line-height: 1.78;
-      word-break: keep-all;
-      overflow-wrap: break-word;
-      -webkit-font-smoothing: antialiased;
-    }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { color: var(--accent-hover); text-decoration: underline; }
-    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-    .masthead {
-      border-bottom: 1px solid var(--border);
-      background: var(--surface-sheet);
-    }
-    .masthead-inner {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 0.85rem 1.25rem;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-    }
-    .channel-tabs {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      background: var(--surface-subtle);
-      padding: 0.25rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-    }
-    .channel-tab {
-      padding: 0.38rem 0.8rem;
-      border-radius: 6px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      color: var(--ink-secondary);
-      text-decoration: none;
-    }
-    .channel-tab:hover { color: var(--ink-primary); text-decoration: none; }
-    .channel-tab.active {
-      background: var(--surface-sheet);
-      color: var(--accent);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-    }
-    .masthead-tools {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .tool-btn {
-      border: 1px solid var(--border);
-      background: var(--surface-sheet);
-      color: var(--ink-secondary);
-      font-family: inherit;
-      font-size: 0.82rem;
-      font-weight: 500;
-      padding: 0.36rem 0.72rem;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .tool-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
-    .app-banner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.85rem 1.25rem;
-      background: var(--surface-sheet);
-      border: 1px solid var(--border-strong);
-      border-left: 3.5px solid var(--accent);
-      border-radius: 10px;
-      padding: 1rem 1.2rem;
-      margin-bottom: 1.35rem;
-    }
-    .app-banner-body { flex: 1 1 320px; min-width: 0; }
-    .app-banner-eyebrow {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      color: var(--accent);
-      background: var(--accent-soft);
-      padding: 0.14rem 0.48rem;
-      border-radius: 4px;
-      margin-bottom: 0.35rem;
-    }
-    .app-banner-title {
-      margin: 0 0 0.25rem;
-      font-size: 0.98rem;
-      font-weight: 700;
-      color: var(--ink-primary);
-      letter-spacing: -0.01em;
-    }
-    .app-banner-desc {
-      margin: 0;
-      font-size: 0.85rem;
-      color: var(--ink-secondary);
-      line-height: 1.55;
-    }
-    .app-download-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      white-space: nowrap;
-      background: var(--accent);
-      color: #FFFFFF;
-      font-size: 0.85rem;
-      font-weight: 600;
-      padding: 0.52rem 0.95rem;
-      border-radius: 7px;
-      text-decoration: none;
-      transition: opacity 120ms ease;
-    }
-    .app-download-btn:hover { opacity: 0.9; text-decoration: none; }
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-color-mode="light"]) .app-download-btn { color: #0B1018; }
-    }
-    :root[data-color-mode="dark"] .app-download-btn { color: #0B1018; }
-    @media (max-width: 600px) {
-      .app-download-btn { width: 100%; justify-content: center; }
-    }
-"""
-
-
-SHARED_UI_SCRIPT = """<script>
-(function(){
-  var modeBtn = document.getElementById('color-mode-btn');
-  if (modeBtn) {
-    modeBtn.addEventListener('click', function(){
-      var root = document.documentElement;
-      var current = root.getAttribute('data-color-mode');
-      var isDark = current ? current === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-      var next = isDark ? 'light' : 'dark';
-      root.setAttribute('data-color-mode', next);
-      try { localStorage.setItem('briefing-color-mode', next); } catch (e) {}
-    });
-  }
-  document.querySelectorAll('[data-copy-rss]').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var url = btn.getAttribute('data-copy-rss');
-      if (!url || !navigator.clipboard) return;
-      var orig = btn.textContent;
-      navigator.clipboard.writeText(url).then(function(){
-        btn.textContent = 'RSS 주소 복사됨';
-        setTimeout(function(){ btn.textContent = orig; }, 1800);
-      });
-    });
-  });
-  document.querySelectorAll('[data-speed]').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var rate = parseFloat(btn.getAttribute('data-speed') || '1');
-      var container = btn.closest('.audio-deck') || document;
-      var audio = container.querySelector('audio');
-      if (audio) audio.playbackRate = rate;
-      container.querySelectorAll('[data-speed]').forEach(function(b){
-        b.classList.toggle('active', b === btn);
-      });
-    });
-  });
-})();
-</script>"""
-
-
-DEFAULT_ANDROID_RELEASES_URL = "https://github.com/dndlr56/nyt-briefing/releases/latest"
-
-
-def resolve_android_releases_url(base_url: str) -> str:
-    """GitHub Pages URL로부터 저장소의 Releases(latest) URL을 추론합니다."""
-    m = re.match(r"^https?://([^./]+)\.github\.io/([^/]+)", (base_url or "").strip())
-    if m:
-        owner, repo = m.group(1), m.group(2)
-        return f"https://github.com/{owner}/{repo}/releases/latest"
-    return DEFAULT_ANDROID_RELEASES_URL
-
-
-def render_android_app_banner_html(base_url: str) -> str:
-    """웹 아카이브 상단에 노출할 Briefing Android 앱 안내 및 APK 다운로드 배너 HTML."""
-    esc = html.escape
-    releases_url = resolve_android_releases_url(base_url)
-    return (
-        '<aside class="app-banner" aria-label="Android 앱 안내">'
-        '<div class="app-banner-body">'
-        '<span class="app-banner-eyebrow">ANDROID APP</span>'
-        '<p class="app-banner-title">전용 Android 앱 ‘Briefing’으로 더 편하게 들어보세요</p>'
-        '<p class="app-banner-desc">'
-        '모닝 브리핑과 Deep Dive를 한 앱에서 — 백그라운드 재생, 오디오 대본 실시간 팔로업, 오프라인 저장, 새 브리핑 알림을 지원합니다.'
-        '</p>'
-        '</div>'
-        f'<a class="app-download-btn" href="{esc(releases_url, quote=True)}" '
-        'target="_blank" rel="noopener noreferrer">APK 다운로드 (GitHub Releases) →</a>'
-        '</aside>'
-    )
 
 
 def render_article_page_from_parts(
@@ -1175,88 +914,28 @@ def _render_article_page_html(
     )
 
 
+_DEEP_DIVE_CATEGORIES_XML = (
+    "    <itunes:category text=\"Education\"/>\n"
+    "    <itunes:category text=\"Science\"/>"
+)
+
+
 def _render_rss_xml(
     episodes: list[dict[str, Any]],
     base_url: str,
     has_cover: bool = True,
     owner_email: str | None = None,
 ) -> str:
-    clean_base = base_url.rstrip("/")
-    feed_url = f"{clean_base}/feed.xml"
-    cover_url = f"{clean_base}/cover.jpg"
-    last_build = format_datetime(datetime.now(KST))
-
-    resolved_email = (owner_email or os.getenv("PODCAST_OWNER_EMAIL") or "").strip()
-    owner_block = ""
-    if resolved_email:
-        owner_block = (
-            "    <itunes:owner>\n"
-            f"      <itunes:name>{xml_escape(DEFAULT_DEEP_PODCAST_AUTHOR)}</itunes:name>\n"
-            f"      <itunes:email>{xml_escape(resolved_email)}</itunes:email>\n"
-            "    </itunes:owner>\n"
-        )
-
-    cover_block = ""
-    if has_cover:
-        cover_block = (
-            f"    <itunes:image href=\"{xml_escape(cover_url)}\"/>\n"
-            "    <image>\n"
-            f"      <url>{xml_escape(cover_url)}</url>\n"
-            f"      <title>{xml_escape(DEFAULT_DEEP_PODCAST_TITLE)}</title>\n"
-            f"      <link>{xml_escape(clean_base)}/</link>\n"
-            "    </image>\n"
-        )
-
-    items_xml: list[str] = []
-    for ep in episodes:
-        if not ep.get("mp3_filename"):
-            continue
-        mp3_url = f"{clean_base}/episodes/{ep['mp3_filename']}"
-        article_url = f"{clean_base}/posts/{ep['article_filename']}"
-        title = xml_escape(ep["title"])
-        guid = xml_escape(ep["guid"])
-        pub_date = xml_escape(ep["pub_date_rfc2822"])
-        duration = xml_escape(_format_itunes_duration(ep.get("duration_seconds", 1)))
-        size_bytes = int(ep.get("file_size_bytes", 0))
-        summary_plain = xml_escape(ep.get("summary_plain") or ep["title"])
-        desc_html = ep.get("rss_description_html") or ep.get("description_html") or f"<p>{title}</p>"
-
-        items_xml.append(
-            "    <item>\n"
-            f"      <title>{title}</title>\n"
-            f"      <link>{xml_escape(article_url)}</link>\n"
-            f"      <guid isPermaLink=\"false\">{guid}</guid>\n"
-            f"      <pubDate>{pub_date}</pubDate>\n"
-            f"      <description>{_cdata(desc_html)}</description>\n"
-            f"      <itunes:summary>{summary_plain}</itunes:summary>\n"
-            f"      <itunes:duration>{duration}</itunes:duration>\n"
-            f"      <itunes:explicit>false</itunes:explicit>\n"
-            f"      <enclosure url=\"{xml_escape(mp3_url)}\" length=\"{size_bytes}\" type=\"audio/mpeg\"/>\n"
-            "    </item>"
-        )
-
-    return (
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-        "<rss version=\"2.0\"\n"
-        "     xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\"\n"
-        "     xmlns:atom=\"http://www.w3.org/2005/Atom\">\n"
-        "  <channel>\n"
-        f"    <title>{xml_escape(DEFAULT_DEEP_PODCAST_TITLE)}</title>\n"
-        f"    <link>{xml_escape(clean_base)}/</link>\n"
-        f"    <atom:link href=\"{xml_escape(feed_url)}\" rel=\"self\" type=\"application/rss+xml\"/>\n"
-        "    <language>ko-kr</language>\n"
-        f"    <description>{xml_escape(DEFAULT_DEEP_PODCAST_DESCRIPTION)}</description>\n"
-        f"    <lastBuildDate>{xml_escape(last_build)}</lastBuildDate>\n"
-        f"    <itunes:author>{xml_escape(DEFAULT_DEEP_PODCAST_AUTHOR)}</itunes:author>\n"
-        f"{owner_block}"
-        f"    <itunes:summary>{xml_escape(DEFAULT_DEEP_PODCAST_DESCRIPTION)}</itunes:summary>\n"
-        "    <itunes:explicit>false</itunes:explicit>\n"
-        f"{cover_block}"
-        "    <itunes:category text=\"Education\"/>\n"
-        "    <itunes:category text=\"Science\"/>\n"
-        f"{chr(10).join(items_xml)}\n"
-        "  </channel>\n"
-        "</rss>\n"
+    return render_rss_xml(
+        episodes=episodes,
+        base_url=base_url,
+        podcast_title=DEFAULT_DEEP_PODCAST_TITLE,
+        podcast_description=DEFAULT_DEEP_PODCAST_DESCRIPTION,
+        podcast_author=DEFAULT_DEEP_PODCAST_AUTHOR,
+        categories_xml=_DEEP_DIVE_CATEGORIES_XML,
+        has_cover=has_cover,
+        owner_email=owner_email,
+        default_link_builder=lambda ep, clean_base: f"{clean_base}/posts/{ep['article_filename']}",
     )
 
 
@@ -1693,14 +1372,7 @@ def publish_deep_dive(
     article_path.write_text(article_html, encoding="utf-8")
 
     metadata_path = episodes_dir / "metadata.json"
-    episodes: list[dict[str, Any]] = []
-    if metadata_path.exists():
-        try:
-            loaded = json.loads(metadata_path.read_text(encoding="utf-8"))
-            if isinstance(loaded, list):
-                episodes = loaded
-        except (OSError, json.JSONDecodeError):
-            episodes = []
+    episodes = load_metadata_list(metadata_path)
 
     new_source_urls_norm = {
         d.candidate.url.strip().rstrip("/") for d in docs if d.candidate.url.strip()
@@ -1713,23 +1385,17 @@ def publish_deep_dive(
 
     transcript_filename = ""
     if script is not None and mp3_filename:
-        from transcript_sync import build_deep_dive_transcript_items, build_timed_transcript_payload
+        from transcript_sync import build_deep_dive_transcript_items
 
         transcript_items = build_deep_dive_transcript_items(script)
         if transcript_items:
-            transcripts_dir = episodes_dir / "transcripts"
-            transcripts_dir.mkdir(parents=True, exist_ok=True)
-            mp3_stem = Path(mp3_filename).stem
-            transcript_filename = f"{mp3_stem}.json"
-            transcript_payload = build_timed_transcript_payload(
+            transcript_filename = write_timed_transcript_file(
+                episodes_dir=episodes_dir,
+                mp3_stem=Path(mp3_filename).stem,
                 channel="deep_dive",
                 items=transcript_items,
                 part_measurements=part_measurements,
                 total_duration_seconds=float(duration_seconds),
-            )
-            (transcripts_dir / transcript_filename).write_text(
-                json.dumps(transcript_payload, ensure_ascii=False, indent=2),
-                encoding="utf-8",
             )
 
     new_entry: dict[str, Any] = {
@@ -1750,6 +1416,7 @@ def publish_deep_dive(
         "file_size_bytes": mp3_size,
         "duration_seconds": int(duration_seconds),
         "source_urls": [d.candidate.url for d in docs],
+        "source_titles": [d.candidate.title for d in docs if d.candidate.title],
         "wos_editions": merged_wos_editions,
         "summary_plain": f"{note.subtitle_kr} — " + " / ".join(note.tldr_bullets[:2]),
         "rss_description_html": rss_description_html,
@@ -1770,44 +1437,17 @@ def publish_deep_dive(
                 return True
         return False
 
-    replaced = [ep for ep in episodes if _is_replaced_entry(ep)]
-    for old_ep in replaced:
-        old_mp3 = old_ep.get("mp3_filename")
-        if old_mp3 and old_mp3 != mp3_filename:
-            (episodes_dir / old_mp3).unlink(missing_ok=True)
-        old_art = old_ep.get("article_filename")
-        if old_art and old_art != article_filename:
-            (posts_dir / old_art).unlink(missing_ok=True)
-        old_tx = old_ep.get("transcript_filename")
-        if old_tx and old_tx != transcript_filename:
-            (episodes_dir / "transcripts" / old_tx).unlink(missing_ok=True)
-
-    episodes = [ep for ep in episodes if not _is_replaced_entry(ep)]
-    episodes.insert(0, new_entry)
-    episodes.sort(key=lambda ep: ep.get("published_iso", ""), reverse=True)
-
-    if len(episodes) > max_episodes:
-        removed = episodes[max_episodes:]
-        episodes = episodes[:max_episodes]
-        for old_ep in removed:
-            if old_ep.get("mp3_filename"):
-                (episodes_dir / old_ep["mp3_filename"]).unlink(missing_ok=True)
-            if old_ep.get("transcript_filename"):
-                (episodes_dir / "transcripts" / old_ep["transcript_filename"]).unlink(missing_ok=True)
-
-    metadata_path.write_text(
-        json.dumps(episodes, ensure_ascii=False, indent=2),
-        encoding="utf-8",
+    episodes = upsert_and_prune_episodes(
+        episodes=episodes,
+        new_entry=new_entry,
+        is_replaced=_is_replaced_entry,
+        episodes_dir=episodes_dir,
+        max_episodes=max_episodes,
+        posts_dir=posts_dir,
     )
+    save_metadata_list(metadata_path, episodes)
 
-    has_cover = False
-    target_cover = deep_dir / "cover.jpg"
-    if DEFAULT_COVER_PATH.exists():
-        if DEFAULT_COVER_PATH.resolve() != target_cover.resolve():
-            shutil.copy2(DEFAULT_COVER_PATH, target_cover)
-        has_cover = True
-    elif target_cover.exists():
-        has_cover = True
+    has_cover = ensure_cover_image(DEFAULT_COVER_PATH, deep_dir / "cover.jpg")
 
     feed_xml = _render_rss_xml(episodes=episodes, base_url=clean_base, has_cover=has_cover)
     feed_path = deep_dir / "feed.xml"

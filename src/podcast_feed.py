@@ -5,15 +5,27 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 import html
-import json
-import os
 from pathlib import Path
 import shutil
 from typing import Any
-from xml.sax.saxutils import escape as xml_escape
 
 from curator import DailyBriefing
-from transcript_sync import build_morning_transcript_items, build_timed_transcript_payload
+from publishing.chrome import (
+    SHARED_EDITORIAL_CSS,
+    SHARED_FONTS_HEAD,
+    SHARED_UI_SCRIPT,
+    THEME_INIT_SCRIPT,
+    render_android_app_banner_html,
+)
+from publishing.rss import cdata, format_itunes_duration, render_rss_xml
+from publishing.store import (
+    ensure_cover_image,
+    load_metadata_list,
+    save_metadata_list,
+    upsert_and_prune_episodes,
+    write_timed_transcript_file,
+)
+from transcript_sync import build_morning_transcript_items
 
 
 KST = timezone(timedelta(hours=9))
@@ -29,10 +41,7 @@ MAX_EPISODES = 30
 
 def _format_itunes_duration(seconds: int) -> str:
     """초 단위 길이를 HH:MM:SS 형식으로 변환합니다."""
-    total = max(1, int(seconds))
-    hours, rem = divmod(total, 3600)
-    minutes, secs = divmod(rem, 60)
-    return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+    return format_itunes_duration(seconds)
 
 
 def build_episode_show_notes_html(
@@ -126,8 +135,14 @@ def build_episode_summary_plain(briefing: DailyBriefing | None, episode_title: s
 
 def _cdata(text: str) -> str:
     """XML CDATA 섹션 안전 래핑."""
-    safe = text.replace("]]>", "]]]]><![CDATA[>")
-    return f"<![CDATA[{safe}]]>"
+    return cdata(text)
+
+
+_MORNING_CATEGORIES_XML = (
+    "    <itunes:category text=\"News\">\n"
+    "      <itunes:category text=\"Daily News\"/>\n"
+    "    </itunes:category>"
+)
 
 
 def _render_rss_xml(
@@ -140,87 +155,15 @@ def _render_rss_xml(
     owner_email: str | None = None,
 ) -> str:
     """에피소드 메타데이터 목록으로 표준 RSS 2.0 + iTunes XML을 생성합니다."""
-    clean_base = base_url.rstrip("/")
-    feed_url = f"{clean_base}/feed.xml"
-    cover_url = f"{clean_base}/cover.jpg"
-    last_build = format_datetime(datetime.now(KST))
-
-    resolved_email = (owner_email or os.getenv("PODCAST_OWNER_EMAIL") or "").strip()
-    owner_block = ""
-    if resolved_email:
-        owner_block = (
-            "    <itunes:owner>\n"
-            f"      <itunes:name>{xml_escape(podcast_author)}</itunes:name>\n"
-            f"      <itunes:email>{xml_escape(resolved_email)}</itunes:email>\n"
-            "    </itunes:owner>\n"
-        )
-
-    cover_block = ""
-    if has_cover:
-        cover_block = (
-            f"    <itunes:image href=\"{xml_escape(cover_url)}\"/>\n"
-            "    <image>\n"
-            f"      <url>{xml_escape(cover_url)}</url>\n"
-            f"      <title>{xml_escape(podcast_title)}</title>\n"
-            f"      <link>{xml_escape(clean_base)}/</link>\n"
-            "    </image>\n"
-        )
-
-    items_xml: list[str] = []
-    for ep in episodes:
-        mp3_filename = (ep.get("mp3_filename") or "").strip()
-        if not mp3_filename:
-            continue
-        mp3_rel = (ep.get("mp3_rel_path") or f"episodes/{mp3_filename}").lstrip("/")
-        mp3_url = f"{clean_base}/{mp3_rel}"
-        title = xml_escape(ep["title"])
-        guid = xml_escape(ep["guid"])
-        pub_date = xml_escape(ep["pub_date_rfc2822"])
-        duration = xml_escape(_format_itunes_duration(ep.get("duration_seconds", 1)))
-        size_bytes = int(ep.get("file_size_bytes", 0))
-        summary_plain = xml_escape(ep.get("summary_plain") or ep["title"])
-        desc_html = ep.get("rss_description_html") or ep.get("description_html") or f"<p>{title}</p>"
-        link_url = (ep.get("link_url") or "").strip()
-        link_line = f"      <link>{xml_escape(link_url)}</link>\n" if link_url else ""
-
-        items_xml.append(
-            "    <item>\n"
-            f"      <title>{title}</title>\n"
-            f"{link_line}"
-            f"      <guid isPermaLink=\"false\">{guid}</guid>\n"
-            f"      <pubDate>{pub_date}</pubDate>\n"
-            f"      <description>{_cdata(desc_html)}</description>\n"
-            f"      <itunes:summary>{summary_plain}</itunes:summary>\n"
-            f"      <itunes:duration>{duration}</itunes:duration>\n"
-            f"      <itunes:explicit>false</itunes:explicit>\n"
-            f"      <enclosure url=\"{xml_escape(mp3_url)}\" length=\"{size_bytes}\" type=\"audio/mpeg\"/>\n"
-            "    </item>"
-        )
-
-    items_block = "\n".join(items_xml)
-    return (
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-        "<rss version=\"2.0\"\n"
-        "     xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\"\n"
-        "     xmlns:atom=\"http://www.w3.org/2005/Atom\">\n"
-        "  <channel>\n"
-        f"    <title>{xml_escape(podcast_title)}</title>\n"
-        f"    <link>{xml_escape(clean_base)}/</link>\n"
-        f"    <atom:link href=\"{xml_escape(feed_url)}\" rel=\"self\" type=\"application/rss+xml\"/>\n"
-        "    <language>ko-kr</language>\n"
-        f"    <description>{xml_escape(podcast_description)}</description>\n"
-        f"    <lastBuildDate>{xml_escape(last_build)}</lastBuildDate>\n"
-        f"    <itunes:author>{xml_escape(podcast_author)}</itunes:author>\n"
-        f"{owner_block}"
-        f"    <itunes:summary>{xml_escape(podcast_description)}</itunes:summary>\n"
-        "    <itunes:explicit>false</itunes:explicit>\n"
-        f"{cover_block}"
-        "    <itunes:category text=\"News\">\n"
-        "      <itunes:category text=\"Daily News\"/>\n"
-        "    </itunes:category>\n"
-        f"{items_block}\n"
-        "  </channel>\n"
-        "</rss>\n"
+    return render_rss_xml(
+        episodes=episodes,
+        base_url=base_url,
+        podcast_title=podcast_title,
+        podcast_description=podcast_description,
+        podcast_author=podcast_author,
+        categories_xml=_MORNING_CATEGORIES_XML,
+        has_cover=has_cover,
+        owner_email=owner_email,
     )
 
 
@@ -231,14 +174,6 @@ def _render_index_html(
     podcast_description: str = DEFAULT_PODCAST_DESCRIPTION,
 ) -> str:
     """글로벌 모닝 브리핑 에디토리얼 웹 아카이브 페이지."""
-    from deep_dive.web_publisher import (
-        SHARED_EDITORIAL_CSS,
-        SHARED_FONTS_HEAD,
-        SHARED_UI_SCRIPT,
-        THEME_INIT_SCRIPT,
-        render_android_app_banner_html,
-    )
-
     esc = html.escape
     clean_base = base_url.rstrip("/")
     feed_url = f"{clean_base}/feed.xml"
@@ -429,14 +364,7 @@ def publish_podcast_episode(
         shutil.copy2(mp3_path, target_mp3)
 
     metadata_path = episodes_dir / "metadata.json"
-    episodes: list[dict[str, Any]] = []
-    if metadata_path.exists():
-        try:
-            loaded = json.loads(metadata_path.read_text(encoding="utf-8"))
-            if isinstance(loaded, list):
-                episodes = loaded
-        except (OSError, json.JSONDecodeError):
-            episodes = []
+    episodes = load_metadata_list(metadata_path)
 
     clean_base = base_url.rstrip("/")
     archive_url = f"{clean_base}/" if clean_base else ""
@@ -459,18 +387,13 @@ def publish_podcast_episode(
     if script is not None:
         transcript_items = build_morning_transcript_items(script)
         if transcript_items:
-            transcripts_dir = episodes_dir / "transcripts"
-            transcripts_dir.mkdir(parents=True, exist_ok=True)
-            transcript_filename = f"{target_mp3.stem}.json"
-            transcript_payload = build_timed_transcript_payload(
+            transcript_filename = write_timed_transcript_file(
+                episodes_dir=episodes_dir,
+                mp3_stem=target_mp3.stem,
                 channel="morning",
                 items=transcript_items,
                 part_measurements=part_measurements,
                 total_duration_seconds=float(duration_seconds),
-            )
-            (transcripts_dir / transcript_filename).write_text(
-                json.dumps(transcript_payload, ensure_ascii=False, indent=2),
-                encoding="utf-8",
             )
 
     new_entry: dict[str, Any] = {
@@ -496,52 +419,16 @@ def publish_podcast_episode(
     }
 
     # 같은 날짜 에피소드가 이미 있으면 교체하고 이전 MP3/대본 파일도 정리 (CDN/안테나팟 캐시 충돌 방지)
-    replaced = [
-        ep
-        for ep in episodes
-        if ep.get("date_slug") == date_slug or ep.get("guid") == guid
-    ]
-    for old_ep in replaced:
-        old_name = old_ep.get("mp3_filename")
-        if old_name and old_name != target_mp3.name:
-            (episodes_dir / old_name).unlink(missing_ok=True)
-        old_tx = old_ep.get("transcript_filename")
-        if old_tx and old_tx != transcript_filename:
-            (episodes_dir / "transcripts" / old_tx).unlink(missing_ok=True)
-
-    episodes = [
-        ep
-        for ep in episodes
-        if ep.get("date_slug") != date_slug and ep.get("guid") != guid
-    ]
-    episodes.insert(0, new_entry)
-    episodes.sort(key=lambda ep: ep.get("published_iso", ""), reverse=True)
-
-    # 최근 max_episodes개만 유지하고 오래된 MP3 정리
-    if len(episodes) > max_episodes:
-        removed = episodes[max_episodes:]
-        episodes = episodes[:max_episodes]
-        for old_ep in removed:
-            old_name = old_ep.get("mp3_filename")
-            if old_name:
-                (episodes_dir / old_name).unlink(missing_ok=True)
-            old_tx = old_ep.get("transcript_filename")
-            if old_tx:
-                (episodes_dir / "transcripts" / old_tx).unlink(missing_ok=True)
-
-    metadata_path.write_text(
-        json.dumps(episodes, ensure_ascii=False, indent=2),
-        encoding="utf-8",
+    episodes = upsert_and_prune_episodes(
+        episodes=episodes,
+        new_entry=new_entry,
+        is_replaced=lambda ep: ep.get("date_slug") == date_slug or ep.get("guid") == guid,
+        episodes_dir=episodes_dir,
+        max_episodes=max_episodes,
     )
+    save_metadata_list(metadata_path, episodes)
 
-    has_cover = False
-    target_cover = pages_dir / "cover.jpg"
-    if DEFAULT_COVER_PATH.exists():
-        if DEFAULT_COVER_PATH.resolve() != target_cover.resolve():
-            shutil.copy2(DEFAULT_COVER_PATH, target_cover)
-        has_cover = True
-    elif target_cover.exists():
-        has_cover = True
+    has_cover = ensure_cover_image(DEFAULT_COVER_PATH, pages_dir / "cover.jpg")
 
     feed_path = rebuild_unified_root_feed(
         pages_dir=pages_dir,
@@ -556,13 +443,7 @@ def publish_podcast_episode(
 
 
 def _load_metadata_list(metadata_path: Path) -> list[dict[str, Any]]:
-    if not metadata_path.exists():
-        return []
-    try:
-        loaded = json.loads(metadata_path.read_text(encoding="utf-8"))
-        return loaded if isinstance(loaded, list) else []
-    except (OSError, json.JSONDecodeError):
-        return []
+    return load_metadata_list(metadata_path)
 
 
 def rebuild_unified_root_feed(
