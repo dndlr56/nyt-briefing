@@ -272,8 +272,15 @@ def write_deep_dive_audit_files(
 
     exact_matches = hist.get("exact_matches") or []
     embed_evals = hist.get("embedding_evaluations") or []
-    fatigue_evals = [e for e in embed_evals if e.get("classification") in ("mirror", "fatigue")]
+    fatigue_evals = [
+        e
+        for e in embed_evals
+        if e.get("classification") in ("mirror", "fatigue", "cleared_by_decision")
+    ]
     clear_evals = [e for e in embed_evals if e.get("classification") == "clear"][:10]
+    cleared_count = sum(
+        1 for e in embed_evals if e.get("classification") == "cleared_by_decision"
+    )
 
     lines: list[str] = [
         f"# Deep Dive Decision & Embedding Audit ({date_slug} / {theme_id})",
@@ -281,7 +288,7 @@ def write_deep_dive_audit_files(
         "## 1. Run Summary",
         f"- Prescreen Engine / Model: `{prescreen.get('engine', '-')}` (`{prescreen.get('model', '-')}`)",
         f"- Raw Collected: **{counts.get('raw_candidates', audit.get('raw_candidates_count', 0))}** | Covered URLs Known: **{audit.get('covered_urls_count', 0)}** | After URL Filter: **{counts.get('after_covered_url_filter', '-')}**",
-        f"- History Embeddings: entries={hist.get('history_entry_count', 0)}, vectors={hist.get('vector_entry_count', 0)}, mirrors_excluded={counts.get('mirrors_excluded', 0)}, fatigue_penalized={sum(1 for e in embed_evals if e.get('classification') == 'fatigue')}",
+        f"- History Embeddings: entries={hist.get('history_entry_count', 0)}, vectors={hist.get('vector_entry_count', 0)}, mirrors_excluded={counts.get('mirrors_excluded', 0)}, fatigue_penalized={sum(1 for e in embed_evals if e.get('classification') == 'fatigue')}, cleared_by_decision={cleared_count}",
         f"- Screened Pool: **{counts.get('screened', 0)}** -> Selected Curator Pool: **{counts.get('selected_pool', 0)}**",
         f"- Curator Mode: `{curator.get('mode', '-')}` | Sub-subject: `{curator.get('sub_subject_kr', '-')}`",
         f"- Final Selected Docs ({len(final_docs)}): "
@@ -291,6 +298,8 @@ def write_deep_dive_audit_files(
         lines.append(f"- Prescreen Fallback Reason: `{prescreen['fallback_reason']}`")
     if hist.get("error"):
         lines.append(f"- History Embedding Error: `{hist['error']}`")
+    if hist.get("fatigue_decision_error"):
+        lines.append(f"- History Fatigue Decision Error: `{hist['fatigue_decision_error']}`")
 
     lines.extend(["", "## 2. History Embedding Evaluation", ""])
     if exact_matches:
@@ -306,13 +315,14 @@ def write_deep_dive_audit_files(
     if shown_evals:
         lines.extend(
             [
-                "| Class | Sim | Penalty | DaysAgo | Matched Date | Candidate Title | Matched Title |",
-                "|---|---:|---:|---:|---|---|---|",
+                "| Class | Sim | FatProb | Penalty | DaysAgo | Matched Date | Candidate Title | Matched Title |",
+                "|---|---:|---:|---:|---:|---|---|---|",
             ]
         )
         for e in shown_evals:
             lines.append(
                 f"| `{e.get('classification')}` | {_fmt_opt(e.get('best_sim'), '.3f')} | "
+                f"{_fmt_opt(e.get('decision_fatigue_prob'), '.2f')} | "
                 f"{_fmt_opt(e.get('fatigue_penalty'), '.3f')} | {e.get('days_ago') if e.get('days_ago') is not None else '-'} | "
                 f"{e.get('matched_date') or '-'} | {_md_cell(e.get('title'), 55)} | "
                 f"{_md_cell(e.get('matched_title'), 45)} |"

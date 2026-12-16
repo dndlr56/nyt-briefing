@@ -18,6 +18,7 @@ MODEL_PRICING_PER_1M: dict[str, tuple[float, float, float]] = {
     "gemini-3.5-flash-lite": (0.30, 0.03, 2.50),
     "gemini-3.8-flash-tts": (0.50, 0.125, 9.00),
     "gemini-3.8-flash-lite-tts": (0.50, 0.125, 6.00),
+    "gemini-decision-2": (0.10, 0.10, 0.0),
     "gemini-decision-1": (0.10, 0.10, 0.0),
     "gemini-embedding-2": (0.20, 0.20, 0.0),
     "gemini-embedding-001": (0.15, 0.15, 0.0),

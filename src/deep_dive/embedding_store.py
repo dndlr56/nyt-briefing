@@ -14,9 +14,11 @@ from typing import Any
 from bs4 import BeautifulSoup
 
 from deep_dive.gemini_pool import (
+    DEFAULT_DECISION_MODEL,
     DEFAULT_EMBEDDING_DIM,
     DEFAULT_EMBEDDING_MODEL,
     GeminiClientPool,
+    read_decision_noul,
 )
 from deep_dive.models import (
     CurationDecision,
@@ -33,6 +35,13 @@ HISTORY_FILENAME = "history_embeddings.json"
 MAX_HISTORY_ENTRIES = 365
 MIRROR_SIM_THRESHOLD = 0.92
 FATIGUE_SIM_THRESHOLD = 0.76
+FATIGUE_DECISION_THRESHOLD = 0.65
+FATIGUE_DECISION_TOP_K_PER_CAND = 2
+FATIGUE_DECISION_MAX_PAIRS = 25
+DEEP_FATIGUE_DECISION_RUBRIC = """[Topic Fatigue Verification Rubric]
+Determine whether a candidate document [C_i] substantially overlaps in core topic, research question, or subject matter with a recently covered Deep Dive episode [H_j] such that listeners would experience topic repetition/fatigue:
+- True (Topic Fatigue): Same or closely adjacent core subject/phenomenon (e.g., AI personalized e-learning vs. AI adaptive learning in educational neuroscience; salience network in cognition vs. default mode network in cognition; AI solving mathematics vs. multi-agent AI co-scientist).
+- False (Distinct Topic): Clearly different domain, disease, mechanism, or core subject even if both belong to broad science/medicine/tech (e.g., Alzheimer's drug mechanisms vs. educational neuroscience; Parkinson's signaling or spinal cord injury vs. metabolic disease; explainable AI vs. e-learning pedagogy)."""
 
 
 @dataclass
@@ -44,6 +53,7 @@ class HistoryMatch:
     days_ago: int | None
     fatigue_penalty: float
     reason: str
+    decision_prob: float | None = None
 
 
 def is_embedding_history_enabled() -> bool:
@@ -119,7 +129,8 @@ def build_episode_embedding_text(
     docs: list[FetchedDocument],
     decision: CurationDecision,
 ) -> str:
-    parts: list[str] = []
+    en_parts: list[str] = []
+    has_abstract = False
     for idx, doc in enumerate(docs[:3], start=1):
         c = doc.candidate
         title = (c.title or "").strip()
@@ -129,10 +140,15 @@ def build_episode_embedding_text(
         if len(abstract) > 1200:
             abstract = abstract[:1197].rstrip() + "..."
         if title:
-            parts.append(f"Primary Source {idx} Title: {title}")
+            en_parts.append(f"Primary Source {idx} Title: {title}")
         if abstract:
-            parts.append(f"Primary Source {idx} Abstract: {abstract}")
+            en_parts.append(f"Primary Source {idx} Abstract: {abstract}")
+            has_abstract = True
 
+    if has_abstract and en_parts:
+        return "\n".join(en_parts)
+
+    parts = list(en_parts)
     if note.episode_title_kr:
         parts.append(f"Title (KR): {note.episode_title_kr.strip()}")
     if decision.sub_subject_kr:
@@ -335,7 +351,7 @@ def sync_history_store_with_metadata(
         if len(vectors) != len(missing_eps):
             return store
 
-        for ep, vec in zip(missing_eps, vectors):
+        for ep, text, vec in zip(missing_eps, texts, vectors):
             raw_title = str(ep.get("title") or "").strip()
             clean_title = re.sub(r"^\[[^\]]+\]\s*", "", raw_title)
             clean_title = re.sub(r"\s*\|\s*\d{4}\.\d{2}\.\d{2}$", "", clean_title).strip() or raw_title
@@ -354,6 +370,7 @@ def sync_history_store_with_metadata(
                     "source_titles": source_titles,
                     "source_urls": source_urls,
                     "source_dois": [],
+                    "embed_text": text[:2500],
                     "vector": round_vector(vec),
                 }
             )
@@ -435,6 +452,7 @@ def append_episode_embedding(
             "source_titles": source_titles,
             "source_urls": new_urls,
             "source_dois": new_dois,
+            "embed_text": text[:2500],
             "vector": round_vector(vectors[0]),
         }
         filtered.insert(0, new_entry)
@@ -485,10 +503,11 @@ def evaluate_candidates_against_history(
     today_kst: datetime | None = None,
     model: str = DEFAULT_EMBEDDING_MODEL,
     dim: int = DEFAULT_EMBEDDING_DIM,
+    decision_model: str = DEFAULT_DECISION_MODEL,
     audit_out: dict[str, Any] | None = None,
 ) -> dict[int, HistoryMatch]:
     """
-    후보 목록을 과거 이력(URL/DOI/제목 정확 일치 + 임베딩 코사인 유사도)과 대조합니다.
+    후보 목록을 과거 이력(URL/DOI/제목 정확 일치 + 임베딩 코사인 유사도 + Decision 2차 주제 피로도 검증)과 대조합니다.
     반환 딕셔너리는 `id(cand) -> HistoryMatch` 매핑입니다.
     """
     if not candidates or not history_entries:
@@ -502,10 +521,13 @@ def evaluate_candidates_against_history(
                     "thresholds": {
                         "mirror_sim": MIRROR_SIM_THRESHOLD,
                         "fatigue_sim": FATIGUE_SIM_THRESHOLD,
+                        "fatigue_decision_min": FATIGUE_DECISION_THRESHOLD,
+                        "decision_model": decision_model,
                     },
                     "exact_matches": [],
                     "embedding_evaluations": [],
                     "error": "",
+                    "fatigue_decision_error": "",
                 }
             )
         return {}
@@ -515,6 +537,7 @@ def evaluate_candidates_against_history(
     exact_matches_log: list[dict[str, Any]] = []
     embed_eval_log: list[dict[str, Any]] = []
     embed_error = ""
+    fatigue_decision_error = ""
 
     url_map: dict[str, dict[str, Any]] = {}
     doi_map: dict[str, dict[str, Any]] = {}
@@ -604,25 +627,70 @@ def evaluate_candidates_against_history(
                 usage_tracker=usage_tracker,
             )
             if len(cand_vecs) == len(remaining):
-                for cand, cvec in zip(remaining, cand_vecs):
-                    best_sim = -1.0
-                    best_entry: dict[str, Any] | None = None
+                def _entry_label(entry: dict[str, Any]) -> tuple[str, str]:
+                    m_date = str(entry.get("date_slug") or "")
+                    m_title = str(entry.get("title_kr") or "") or (
+                        str((entry.get("source_titles") or [""])[0])
+                    )
+                    return m_date, m_title
+
+                def _record_fatigue(
+                    cand: SourceCandidate,
+                    sim: float,
+                    entry: dict[str, Any],
+                    decision_prob: float | None = None,
+                ) -> None:
+                    m_date, m_title = _entry_label(entry)
+                    days_ago = _days_since(m_date, ref_now)
+                    penalty = _compute_fatigue_penalty(sim, days_ago)
+                    reason = (
+                        f"유사 주제 (sim={sim:.2f}, fat={decision_prob:.2f})"
+                        if decision_prob is not None
+                        else f"유사 주제 (sim={sim:.2f})"
+                    )
+                    results[id(cand)] = HistoryMatch(
+                        is_mirror=False,
+                        similarity=sim,
+                        matched_date=m_date,
+                        matched_title=m_title,
+                        days_ago=days_ago,
+                        fatigue_penalty=penalty,
+                        reason=reason,
+                        decision_prob=decision_prob,
+                    )
+                    if audit_out is not None:
+                        embed_eval_log.append(
+                            {
+                                "title": cand.title,
+                                "source_name": cand.source_name,
+                                "url": cand.url,
+                                "best_sim": round(float(sim), 4),
+                                "matched_date": m_date,
+                                "matched_title": m_title,
+                                "days_ago": days_ago,
+                                "classification": "fatigue",
+                                "fatigue_penalty": penalty,
+                                "decision_fatigue_prob": decision_prob,
+                            }
+                        )
+
+                fatigue_candidates: list[
+                    tuple[int, SourceCandidate, float, dict[str, Any], list[tuple[float, dict[str, Any]]]]
+                ] = []
+
+                for cand_pos, (cand, cvec) in enumerate(zip(remaining, cand_vecs)):
+                    scored_entries: list[tuple[float, dict[str, Any]]] = []
                     for entry, evec in vector_entries:
                         sim = cosine_similarity(cvec, evec)
-                        if sim > best_sim:
-                            best_sim = sim
-                            best_entry = entry
-                    if best_entry is None:
+                        scored_entries.append((sim, entry))
+                    if not scored_entries:
                         continue
-                    m_date = str(best_entry.get("date_slug") or "")
-                    m_title = str(best_entry.get("title_kr") or "") or (
-                        str((best_entry.get("source_titles") or [""])[0])
-                    )
-                    days_ago = _days_since(m_date, ref_now)
-                    classification = "clear"
-                    penalty = 0.0
+                    scored_entries.sort(key=lambda item: item[0], reverse=True)
+                    best_sim, best_entry = scored_entries[0]
+
                     if best_sim >= MIRROR_SIM_THRESHOLD:
-                        classification = "mirror"
+                        m_date, m_title = _entry_label(best_entry)
+                        days_ago = _days_since(m_date, ref_now)
                         results[id(cand)] = HistoryMatch(
                             is_mirror=True,
                             similarity=best_sim,
@@ -632,32 +700,175 @@ def evaluate_candidates_against_history(
                             fatigue_penalty=0.0,
                             reason=f"임베딩 미러 (sim={best_sim:.2f})",
                         )
+                        if audit_out is not None:
+                            embed_eval_log.append(
+                                {
+                                    "title": cand.title,
+                                    "source_name": cand.source_name,
+                                    "url": cand.url,
+                                    "best_sim": round(float(best_sim), 4),
+                                    "matched_date": m_date,
+                                    "matched_title": m_title,
+                                    "days_ago": days_ago,
+                                    "classification": "mirror",
+                                    "fatigue_penalty": 0.0,
+                                    "decision_fatigue_prob": None,
+                                }
+                            )
                     elif best_sim >= FATIGUE_SIM_THRESHOLD:
-                        classification = "fatigue"
-                        penalty = _compute_fatigue_penalty(best_sim, days_ago)
-                        results[id(cand)] = HistoryMatch(
-                            is_mirror=False,
-                            similarity=best_sim,
-                            matched_date=m_date,
-                            matched_title=m_title,
-                            days_ago=days_ago,
-                            fatigue_penalty=penalty,
-                            reason=f"유사 주제 (sim={best_sim:.2f})",
+                        top_hist = [
+                            (s, e)
+                            for s, e in scored_entries
+                            if s >= FATIGUE_SIM_THRESHOLD
+                        ][:FATIGUE_DECISION_TOP_K_PER_CAND]
+                        fatigue_candidates.append(
+                            (cand_pos, cand, best_sim, best_entry, top_hist)
                         )
-                    if audit_out is not None:
-                        embed_eval_log.append(
-                            {
-                                "title": cand.title,
-                                "source_name": cand.source_name,
-                                "url": cand.url,
-                                "best_sim": round(float(best_sim), 4),
-                                "matched_date": m_date,
-                                "matched_title": m_title,
-                                "days_ago": days_ago,
-                                "classification": classification,
-                                "fatigue_penalty": penalty,
-                            }
-                        )
+                    else:
+                        if audit_out is not None:
+                            m_date, m_title = _entry_label(best_entry)
+                            embed_eval_log.append(
+                                {
+                                    "title": cand.title,
+                                    "source_name": cand.source_name,
+                                    "url": cand.url,
+                                    "best_sim": round(float(best_sim), 4),
+                                    "matched_date": m_date,
+                                    "matched_title": m_title,
+                                    "days_ago": _days_since(m_date, ref_now),
+                                    "classification": "clear",
+                                    "fatigue_penalty": 0.0,
+                                    "decision_fatigue_prob": None,
+                                }
+                            )
+
+                use_decision_fatigue = os.getenv(
+                    "DEEP_USE_DECISION_FATIGUE", "1"
+                ).strip().lower() not in ("0", "false", "no")
+
+                if fatigue_candidates:
+                    verified_by_cand: dict[
+                        int, list[tuple[float, float, dict[str, Any]]]
+                    ] = {}
+                    if (
+                        use_decision_fatigue
+                        and gemini_pool is not None
+                        and hasattr(gemini_pool, "create_decision")
+                    ):
+                        raw_pairs: list[tuple[float, int, SourceCandidate, dict[str, Any]]] = []
+                        for cand_pos, cand, _best_sim, _best_entry, top_hist in fatigue_candidates:
+                            for sim, entry in top_hist:
+                                raw_pairs.append((sim, cand_pos, cand, entry))
+                        raw_pairs.sort(key=lambda item: item[0], reverse=True)
+                        selected_pairs = raw_pairs[:FATIGUE_DECISION_MAX_PAIRS]
+
+                        cand_num_by_pos: dict[int, int] = {}
+                        cand_blocks: list[str] = []
+                        hist_num_by_id: dict[int, int] = {}
+                        hist_blocks: list[str] = []
+                        fat_questions: dict[str, dict[str, Any]] = {}
+                        pair_lookup: list[tuple[str, int, float, dict[str, Any]]] = []
+
+                        for sim, cand_pos, cand, entry in selected_pairs:
+                            if cand_pos not in cand_num_by_pos:
+                                c_num = len(cand_num_by_pos) + 1
+                                cand_num_by_pos[cand_pos] = c_num
+                                abs_snip = " ".join((cand.abstract or "").split())
+                                if len(abs_snip) > 260:
+                                    abs_snip = abs_snip[:257].rstrip() + "..."
+                                c_block = f"[C{c_num}] Title: {cand.title} | Source: {cand.source_name}"
+                                if abs_snip:
+                                    c_block += f"\nAbstract: {abs_snip}"
+                                cand_blocks.append(c_block)
+
+                            e_id = id(entry)
+                            if e_id not in hist_num_by_id:
+                                h_num = len(hist_num_by_id) + 1
+                                hist_num_by_id[e_id] = h_num
+                                m_date, m_title = _entry_label(entry)
+                                h_theme = str(entry.get("theme_id") or "")
+                                src_titles = [
+                                    str(t).strip()
+                                    for t in (entry.get("source_titles") or [])[:2]
+                                    if str(t).strip()
+                                ]
+                                h_block = f"[H{h_num}] ({m_date} | {h_theme}) {m_title}"
+                                if src_titles:
+                                    h_block += f" | Sources: {', '.join(src_titles)}"
+                                hist_blocks.append(h_block)
+
+                            c_num = cand_num_by_pos[cand_pos]
+                            h_num = hist_num_by_id[e_id]
+                            qk = f"fat_{c_num}_{h_num}"
+                            if qk not in fat_questions:
+                                fat_questions[qk] = {
+                                    "type": "noul",
+                                    "instructions": (
+                                        f"Does candidate [C{c_num}] substantially overlap in core topic "
+                                        f"with past episode [H{h_num}] per rubric?"
+                                    ),
+                                }
+                                pair_lookup.append((qk, cand_pos, sim, entry))
+
+                        if fat_questions:
+                            decision_input = (
+                                DEEP_FATIGUE_DECISION_RUBRIC
+                                + "\n\n[Candidate Documents]\n"
+                                + "\n".join(cand_blocks)
+                                + "\n\n[Past Episodes]\n"
+                                + "\n".join(hist_blocks)
+                            )
+                            try:
+                                resp_fat, _ = gemini_pool.create_decision(
+                                    model=decision_model,
+                                    stage="이력 주제 피로도 판별",
+                                    input=decision_input,
+                                    questions=fat_questions,
+                                    usage_tracker=usage_tracker,
+                                )
+                                answers_fat = getattr(resp_fat, "answers", None) or {}
+                                for qk, cand_pos, sim, entry in pair_lookup:
+                                    raw_ans = answers_fat.get(qk)
+                                    if raw_ans is None:
+                                        continue
+                                    fat_prob = read_decision_noul(raw_ans, default=0.0)
+                                    verified_by_cand.setdefault(cand_pos, []).append(
+                                        (fat_prob, sim, entry)
+                                    )
+                            except Exception as exc:
+                                fatigue_decision_error = str(exc)
+                                print(
+                                    f"   [WARN] 이력 주제 피로도 Decision 검증 생략 ({exc}); 임베딩 단독 기준 적용"
+                                )
+
+                    for cand_pos, cand, best_sim, best_entry, _top_hist in fatigue_candidates:
+                        cand_answers = verified_by_cand.get(cand_pos)
+                        if not cand_answers:
+                            _record_fatigue(cand, best_sim, best_entry, decision_prob=None)
+                            continue
+                        cand_answers.sort(key=lambda item: (item[0], item[1]), reverse=True)
+                        best_fat_prob, pair_sim, pair_entry = cand_answers[0]
+                        rounded_prob = round(float(best_fat_prob), 4)
+                        if best_fat_prob >= FATIGUE_DECISION_THRESHOLD:
+                            _record_fatigue(
+                                cand, pair_sim, pair_entry, decision_prob=rounded_prob
+                            )
+                        elif audit_out is not None:
+                            m_date, m_title = _entry_label(pair_entry)
+                            embed_eval_log.append(
+                                {
+                                    "title": cand.title,
+                                    "source_name": cand.source_name,
+                                    "url": cand.url,
+                                    "best_sim": round(float(pair_sim), 4),
+                                    "matched_date": m_date,
+                                    "matched_title": m_title,
+                                    "days_ago": _days_since(m_date, ref_now),
+                                    "classification": "cleared_by_decision",
+                                    "fatigue_penalty": 0.0,
+                                    "decision_fatigue_prob": rounded_prob,
+                                }
+                            )
         except Exception as exc:
             embed_error = str(exc)
             print(f"   [WARN] 후보 이력 임베딩 유사도 비교 생략 ({exc})")
@@ -673,10 +884,13 @@ def evaluate_candidates_against_history(
                 "thresholds": {
                     "mirror_sim": MIRROR_SIM_THRESHOLD,
                     "fatigue_sim": FATIGUE_SIM_THRESHOLD,
+                    "fatigue_decision_min": FATIGUE_DECISION_THRESHOLD,
+                    "decision_model": decision_model,
                 },
                 "exact_matches": exact_matches_log,
                 "embedding_evaluations": embed_eval_log,
                 "error": embed_error,
+                "fatigue_decision_error": fatigue_decision_error,
             }
         )
 

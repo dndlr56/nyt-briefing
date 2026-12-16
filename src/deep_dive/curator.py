@@ -26,7 +26,7 @@ from usage_tracker import RunUsageTracker
 
 
 DEFAULT_CURATOR_MODEL = "gemini-4-hydrogen"
-DEFAULT_DECISION_MODEL = "gemini-decision-1"
+DEFAULT_DECISION_MODEL = "gemini-decision-2"
 DEFAULT_CURATOR_THINKING = "low"  # 후보 35건 메타데이터 스캔·적응형 모드 및 백업 순위 판단에 적합한 경량 추론
 
 
@@ -159,7 +159,8 @@ def prescreen_curator_pool(
             gemini_pool=gemini_pool,
             usage_tracker=usage_tracker,
             today_kst=today_kst,
-            audit_out=hist_audit if audit_out is not None else None,
+            decision_model=model,
+            audit_out=hist_audit,
         )
         non_mirrors = [
             c
@@ -176,10 +177,18 @@ def prescreen_curator_pool(
         fatigue_cnt = sum(
             1 for m in history_matches.values() if (not m.is_mirror and m.fatigue_penalty > 0)
         )
-        if mirrors_excluded > 0 or fatigue_cnt > 0:
+        cleared_cnt = sum(
+            1
+            for e in hist_audit.get("embedding_evaluations", [])
+            if e.get("classification") == "cleared_by_decision"
+        )
+        if mirrors_excluded > 0 or fatigue_cnt > 0 or cleared_cnt > 0:
+            cleared_note = (
+                f" (Decision 오탐 해제 {cleared_cnt}건)" if cleared_cnt > 0 else ""
+            )
             print(
                 f"   -> [Embedding] 과거 이력 대조: 미러 중복 {mirrors_excluded}건 제외, "
-                f"유사 주제 피로도 감점 {fatigue_cnt}건 반영"
+                f"유사 주제 피로도 감점 {fatigue_cnt}건 반영{cleared_note}"
             )
 
     use_prescreen = os.getenv("DEEP_USE_DECISION_PRESCREEN", "1").strip().lower() not in (
@@ -384,7 +393,7 @@ def prescreen_curator_pool(
             audit_out.clear()
             audit_out.update(
                 {
-                    "engine": "gemini-decision-1",
+                    "engine": model,
                     "model": model,
                     "theme_id": theme.theme_id,
                     "theme_label_kr": theme.label_kr,

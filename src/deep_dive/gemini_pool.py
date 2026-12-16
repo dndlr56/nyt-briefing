@@ -15,6 +15,7 @@ from usage_tracker import RunUsageTracker
 
 DEFAULT_EMBEDDING_MODEL = "gemini-embedding-2"
 DEFAULT_EMBEDDING_DIM = 768
+DEFAULT_DECISION_MODEL = "gemini-decision-2"
 
 
 def _is_quota_or_rate_error(exc: Exception) -> bool:
@@ -531,7 +532,7 @@ class GeminiClientPool:
         input: Any,
         questions: dict[str, dict[str, Any]],
         stage: str,
-        model: str = "gemini-decision-1",
+        model: str = DEFAULT_DECISION_MODEL,
         usage_tracker: RunUsageTracker | None = None,
         max_retries: int = 2,
     ) -> tuple[Any, str]:

@@ -2227,14 +2227,14 @@ class DeepDivePipelineTests(unittest.TestCase):
         # 1) auto 모드에서 유료 키가 있으면 decision 그룹은 기본 유료 티어를 선택하고 text 그룹과 독립
         pool = GeminiClientPool(free_api_key="free-key", paid_api_key="paid-key", mode="auto")
         self.assertEqual(pool.active_tier_for("gemini-4-hydrogen"), "free")
-        self.assertEqual(pool.active_tier_for("gemini-decision-1"), "paid")
+        self.assertEqual(pool.active_tier_for("gemini-decision-2"), "paid")
 
         # 2) mode="free" 또는 GEMINI_DECISION_TIER=free이면 무료 키 사용
         pool_free = GeminiClientPool(free_api_key="free-key", paid_api_key="paid-key", mode="free")
-        self.assertEqual(pool_free.active_tier_for("gemini-decision-1"), "free")
+        self.assertEqual(pool_free.active_tier_for("gemini-decision-2"), "free")
         with mock.patch.dict("os.environ", {"GEMINI_DECISION_TIER": "free"}):
             pool_env_free = GeminiClientPool(free_api_key="free-key", paid_api_key="paid-key", mode="auto")
-            self.assertEqual(pool_env_free.active_tier_for("gemini-decision-1"), "free")
+            self.assertEqual(pool_env_free.active_tier_for("gemini-decision-2"), "free")
 
         # 3) create_decision 호출 + UsageTracker 과금 검증 ($0.10/1M input, $0 output)
         recorded: list[dict] = []
@@ -2260,7 +2260,7 @@ class DeepDivePipelineTests(unittest.TestCase):
             usage_tracker=tracker,
         )
         self.assertEqual(used_tier, "paid")
-        self.assertEqual(recorded[0]["model"], "gemini-decision-1")
+        self.assertEqual(recorded[0]["model"], "gemini-decision-2")
         self.assertAlmostEqual(resp.answers["q1"].noul, 0.92)
         self.assertEqual(tracker.total_input_tokens, 10_000)
         self.assertEqual(tracker.total_billable_output_tokens, 0)
@@ -2775,6 +2775,10 @@ class DeepDivePipelineTests(unittest.TestCase):
                         # cos sim = 0.85 (>= 0.76 fatigue, < 0.92 mirror)
                         v[0] = 0.85
                         v[1] = (1.0 - 0.85 ** 2) ** 0.5
+                    elif "alzheimer molecular" in low:
+                        # cos sim = 0.80 (>= 0.76 recall, Decision에서 오탐 해제)
+                        v[0] = 0.80
+                        v[4] = (1.0 - 0.80 ** 2) ** 0.5
                     elif "mirror twin paper" in low:
                         # cos sim = 0.96 (>= 0.92 mirror)
                         v[0] = 0.96
@@ -2787,12 +2791,27 @@ class DeepDivePipelineTests(unittest.TestCase):
             def create_decision(self, **kwargs: object) -> tuple[object, str]:
                 questions = kwargs["questions"]
                 assert isinstance(questions, dict)
+                raw_input = str(kwargs.get("input") or "")
+                c_title_by_num: dict[str, str] = {}
+                for line in raw_input.splitlines():
+                    if line.startswith("[C") and "]" in line:
+                        tag = line[2 : line.index("]")]
+                        c_title_by_num[tag] = line.lower()
                 answers: dict[str, object] = {}
                 for qk in questions:
                     if qk.startswith("fit_") or qk.startswith("dep_"):
                         answers[qk] = SimpleNamespace(score=3.0)
                     elif qk.startswith("exc_"):
                         answers[qk] = SimpleNamespace(noul=0.05)
+                    elif qk.startswith("fat_"):
+                        c_num = qk.split("_")[1]
+                        c_line = c_title_by_num.get(c_num, "")
+                        if "circadian memory" in c_line:
+                            answers[qk] = SimpleNamespace(noul=0.88)
+                        elif "alzheimer molecular" in c_line:
+                            answers[qk] = SimpleNamespace(noul=0.12)
+                        else:
+                            answers[qk] = SimpleNamespace(noul=0.10)
                 return SimpleNamespace(answers=answers, usage=None), "paid"
 
             def create_interaction(self, **kwargs: object) -> tuple[object, str]:
@@ -2835,6 +2854,7 @@ class DeepDivePipelineTests(unittest.TestCase):
             pool = _FakeEmbedDecisionPool()
             store1 = sync_history_store_with_metadata(deep_dir, gemini_pool=pool)  # type: ignore[arg-type]
             self.assertEqual(len(store1["entries"]), 1)
+            self.assertTrue(store1["entries"][0].get("embed_text"))
             self.assertEqual(len(pool.embed_calls), 1)
             # 2회차 호출은 멱등성(추가 임베딩 호출 0회)
             store2 = sync_history_store_with_metadata(deep_dir, gemini_pool=pool)  # type: ignore[arg-type]
@@ -2865,6 +2885,13 @@ class DeepDivePipelineTests(unittest.TestCase):
                 theme_id="science_mind",
                 abstract="Circadian memory interactions.",
             )
+            false_pos_cand = SourceCandidate(
+                title="Alzheimer Molecular Drug Trial",
+                url="https://example.org/alzheimer",
+                source_name="Nature",
+                theme_id="science_mind",
+                abstract="Tau phosphorylation pathway inhibition in Alzheimer models.",
+            )
             fresh_cands = [
                 SourceCandidate(
                     title=f"Fresh Neuroplasticity Topic {i}",
@@ -2875,8 +2902,9 @@ class DeepDivePipelineTests(unittest.TestCase):
                 )
                 for i in range(1, 23)
             ]
-            all_cands = [mirror_cand, fatigue_cand] + fresh_cands
+            all_cands = [mirror_cand, fatigue_cand, false_pos_cand] + fresh_cands
             matches_out: dict = {}
+            pre_audit: dict = {}
             screened = prescreen_curator_pool(
                 candidates=all_cands,
                 theme=theme,
@@ -2885,25 +2913,37 @@ class DeepDivePipelineTests(unittest.TestCase):
                 history_entries=store3["entries"],
                 history_matches_out=matches_out,
                 today_kst=datetime(2026, 12, 14, 18, 0, tzinfo=KST),
+                audit_out=pre_audit,
             )
             screened_titles = [c.title for c in screened]
             self.assertNotIn("Mirror Twin Paper on Sleep", screened_titles)
-            # 동일 점수의 fresh 후보보다 fatigue 감점을 받은 fatigue_cand가 순위에서 밀려야 함
+            # 진짜 주제 중복(fatigue_cand)은 Decision 검증 후 감점, 무관한 임베딩 오탐(false_pos_cand)은 감점 해제
             self.assertIn(id(fatigue_cand), matches_out)
             self.assertGreater(matches_out[id(fatigue_cand)].fatigue_penalty, 0.5)
+            self.assertAlmostEqual(matches_out[id(fatigue_cand)].decision_prob or 0.0, 0.88, places=2)
+            self.assertNotIn(id(false_pos_cand), matches_out)
             self.assertNotEqual(screened[0].title, "Circadian Memory Study")
+            evals_by_title = {
+                e["title"]: e for e in pre_audit["history_embedding"]["embedding_evaluations"]
+            }
+            self.assertEqual(evals_by_title["Circadian Memory Study"]["classification"], "fatigue")
+            self.assertEqual(
+                evals_by_title["Alzheimer Molecular Drug Trial"]["classification"],
+                "cleared_by_decision",
+            )
 
-            # curate_candidates 프롬프트에 [기출 유사: ...] 주석 포함 확인
+            # curate_candidates 프롬프트에 fatigue_cand만 [기출 유사: ...] 주석 포함 확인
             curate_candidates(
                 candidates=all_cands,
                 theme=theme,
                 gemini_pool=pool,  # type: ignore[arg-type]
-                preselected_pool=[fatigue_cand] + fresh_cands[:5],
+                preselected_pool=[fatigue_cand, false_pos_cand] + fresh_cands[:4],
                 history_matches=matches_out,
             )
-            self.assertIn("[기출 유사: 2026-12-10", str(pool.interaction_calls[0]["input"]))
+            curator_input = str(pool.interaction_calls[0]["input"])
+            self.assertEqual(curator_input.count("[기출 유사: 2026-12-10"), 1)
 
-            # 신규 발행분 append + max_entries 상한 트리밍 검증
+            # 신규 발행분 append + 순수 영어 embed_text 저장 + max_entries 상한 트리밍 검증
             new_doc = FetchedDocument(
                 candidate=fresh_cands[0],
                 full_text="Full neuroplasticity paper body. " * 40,
@@ -2930,6 +2970,9 @@ class DeepDivePipelineTests(unittest.TestCase):
             trimmed = load_history_store(deep_dir)
             self.assertEqual(len(trimmed["entries"]), 1)
             self.assertEqual(trimmed["entries"][0]["date_slug"], "2026-12-14")
+            saved_embed_text = trimmed["entries"][0].get("embed_text", "")
+            self.assertIn("Primary Source 1 Title:", saved_embed_text)
+            self.assertNotIn("Title (KR):", saved_embed_text)
 
             # 임베딩 API 오류 시 fail-open 정상 동작
             fail_pool = _FakeEmbedDecisionPool(fail_embed=True)
@@ -3103,7 +3146,7 @@ class DeepDivePipelineTests(unittest.TestCase):
         mixed_tracker = RunUsageTracker(api_tier="free")
         mixed_tracker.calls.extend([
             GeminiCallUsage(stage="대본", model="gemini-4-hydrogen", input_tokens=20_000, output_tokens=3_000, total_tokens=23_000, tier="free"),
-            GeminiCallUsage(stage="선별", model="gemini-decision-1", input_tokens=10_000, output_tokens=0, total_tokens=10_000, tier="paid"),
+            GeminiCallUsage(stage="선별", model="gemini-decision-2", input_tokens=10_000, output_tokens=0, total_tokens=10_000, tier="paid"),
         ])
         mixed_line = mixed_tracker.format_telegram_compact_summary()
         self.assertIn("무료 1회 + 유료 1회", mixed_line)
@@ -3355,7 +3398,7 @@ class DeepDivePipelineTests(unittest.TestCase):
                 audit_out=selection_audit,
             )
         self.assertEqual(len(picked), 11)
-        self.assertEqual(selection_audit["engine"], "gemini-decision-1")
+        self.assertEqual(selection_audit["engine"], "gemini-decision-2")
         self.assertEqual(selection_audit["thresholds"]["max_per_source"], 7)
         self.assertEqual(selection_audit["pass2_embedding"]["mode"], "embedding+keyword")
         self.assertTrue(selection_audit["pass2_embedding"]["near_miss_pairs"])
@@ -3441,6 +3484,8 @@ class DeepDivePipelineTests(unittest.TestCase):
                         elif qk.startswith("exc_"):
                             idx_num = int(qk.split("_")[1])
                             answers[qk] = SimpleNamespace(noul=0.90 if idx_num == 24 else 0.05)
+                        elif qk.startswith("fat_"):
+                            answers[qk] = SimpleNamespace(noul=0.86)
                 return SimpleNamespace(answers=answers, usage=None), "paid"
 
         pre_audit: dict = {}
@@ -3455,9 +3500,14 @@ class DeepDivePipelineTests(unittest.TestCase):
             audit_out=pre_audit,
         )
         self.assertEqual(len(selected_pool), 20)
-        self.assertEqual(pre_audit["engine"], "gemini-decision-1")
+        self.assertEqual(pre_audit["engine"], "gemini-decision-2")
         self.assertEqual(len(pre_audit["history_embedding"]["embedding_evaluations"]), 24)
         self.assertEqual(pre_audit["history_embedding"]["embedding_evaluations"][0]["classification"], "fatigue")
+        self.assertAlmostEqual(
+            pre_audit["history_embedding"]["embedding_evaluations"][0]["decision_fatigue_prob"],
+            0.86,
+            places=2,
+        )
         self.assertTrue(any(c["excluded_by_exc"] for c in pre_audit["scored_candidates"]))
 
         gate_audit: dict = {"role": "primary", "stage": "decision_gate"}
@@ -3501,6 +3551,7 @@ class DeepDivePipelineTests(unittest.TestCase):
             self.assertIn("Decision Prescreen Top 20", d_md_text)
             self.assertIn("Document Quality Gate", d_md_text)
             self.assertIn("0.820", d_md_text)
+            self.assertIn("0.86", d_md_text)
             self.assertIn("0.91", d_md_text)
 
     def test_morning_no_source_cap_and_calibrated_thresholds(self) -> None:
@@ -3628,6 +3679,60 @@ class DeepDivePipelineTests(unittest.TestCase):
                 max_per_source=5,
             )
             self.assertEqual(sum(1 for art, _ in picked_capped if art.source == "CNBC"), 5)
+            self.assertEqual(audit_default["thresholds"]["noise_penalty_weight"], 0.5)
+
+            # 노이즈 감점 계수(0.5) 완화 검증: 중요도 2.72(n=0.35)가 2.45(n=0.08)보다 높은 랭크 점수 획득
+            weight_cands = [
+                ArticleCandidate("hi_imp", "World", "Trump and Xi meet at summit", "Major summit.", "https://bbc.com/w1", now, 700, "BBC"),
+                ArticleCandidate("lo_imp", "Markets", "Routine index move", "Small gain.", "https://cnbc.com/w2", now, 700, "CNBC"),
+            ] + [
+                ArticleCandidate(f"fill{i}", "Business", f"Distinct story {i}", "Body.", f"https://npr.org/f{i}", now, 600, "NPR")
+                for i in range(3, 13)
+            ]
+
+            class _FakeNoiseWeightPool:
+                def embed_contents(self, *, texts: list[str], **kwargs: object) -> tuple[list[list[float]], str]:
+                    vecs = []
+                    for idx, _ in enumerate(texts):
+                        v = [0.0] * 32
+                        v[idx] = 1.0
+                        vecs.append(v)
+                    return vecs, "free"
+
+                def create_decision(self, **kwargs: object) -> tuple[object, str]:
+                    questions = kwargs["questions"]
+                    assert isinstance(questions, dict)
+                    answers: dict[str, object] = {}
+                    if any(k.startswith("n_") for k in questions):
+                        for i, cand in enumerate(weight_cands, start=1):
+                            if cand.article_id == "hi_imp":
+                                answers[f"n_{i}"] = SimpleNamespace(noul=0.35)
+                                answers[f"s_{i}"] = SimpleNamespace(score=2.72)
+                                answers[f"c_{i}"] = SimpleNamespace(choice="global_affairs")
+                            elif cand.article_id == "lo_imp":
+                                answers[f"n_{i}"] = SimpleNamespace(noul=0.08)
+                                answers[f"s_{i}"] = SimpleNamespace(score=2.45)
+                                answers[f"c_{i}"] = SimpleNamespace(choice="econ_invest")
+                            else:
+                                answers[f"n_{i}"] = SimpleNamespace(noul=0.05)
+                                answers[f"s_{i}"] = SimpleNamespace(score=2.0)
+                                answers[f"c_{i}"] = SimpleNamespace(choice="global_affairs")
+                    else:
+                        for qk in questions:
+                            answers[qk] = SimpleNamespace(noul=0.02)
+                    return SimpleNamespace(answers=answers, usage=None), "paid"
+
+            weight_audit: dict = {}
+            select_articles(
+                weight_cands,
+                gemini_pool=_FakeNoiseWeightPool(),  # type: ignore[arg-type]
+                audit_out=weight_audit,
+            )
+            weight_ranks = {c["title"]: c["rank"] for c in weight_audit["pass1_candidates"]}
+            self.assertLess(
+                weight_ranks["Trump and Xi meet at summit"],
+                weight_ranks["Routine index move"],
+            )
 
 
 if __name__ == "__main__":

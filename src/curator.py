@@ -124,7 +124,7 @@ SUMMARY_SYSTEM_INSTRUCTION = """당신은 한국인 독자를 위한 글로벌 �
 
 
 DEFAULT_SELECTION_MODEL = "gemini-4-hydrogen"
-DEFAULT_DECISION_MODEL = "gemini-decision-1"
+DEFAULT_DECISION_MODEL = "gemini-decision-2"
 DEFAULT_SELECTION_FREE_FALLBACK_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_SELECTION_THINKING = "low"
 DEFAULT_SELECTION_FREE_FALLBACK_THINKING = "medium"
@@ -178,6 +178,7 @@ MORNING_SAME_DAY_DUP_THRESHOLD = 0.85
 MORNING_REPEAT_EMBED_THRESHOLD = 0.74
 MORNING_REPEAT_THRESHOLD = 0.80
 MORNING_MAX_REPEAT_MATCHES_PER_STORY = 2
+MORNING_NOISE_PENALTY_WEIGHT = 0.5
 DEFAULT_MAX_PER_SOURCE: int | None = 7
 
 DECISION_CATEGORY_TO_KR: dict[str, str] = {
@@ -449,7 +450,7 @@ def _select_articles_with_decision(
         rel_score = read_decision_score(answers1.get(f"s_{idx}"), default=0.0)
         cat_key = read_decision_choice(answers1.get(f"c_{idx}"), default="global_affairs")
         cat_kr = DECISION_CATEGORY_TO_KR.get(cat_key, "글로벌 시사")
-        rank_score = rel_score - 1.5 * noise_prob
+        rank_score = rel_score - MORNING_NOISE_PENALTY_WEIGHT * noise_prob
         scored_items.append(
             {
                 "idx": idx,
@@ -739,10 +740,11 @@ def _select_articles_with_decision(
         audit_out.clear()
         audit_out.update(
             {
-                "engine": "gemini-decision-1",
+                "engine": model,
                 "model": model,
                 "thresholds": {
                     "noise_max": 0.72,
+                    "noise_penalty_weight": MORNING_NOISE_PENALTY_WEIGHT,
                     "same_day_dup_min": MORNING_SAME_DAY_DUP_THRESHOLD,
                     "cross_day_repeat_min": MORNING_REPEAT_THRESHOLD,
                     "embed_dup_min": MORNING_EMBED_DUP_THRESHOLD,
