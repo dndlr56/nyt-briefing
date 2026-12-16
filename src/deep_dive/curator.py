@@ -14,7 +14,7 @@ from deep_dive.embedding_store import (
     HistoryMatch,
     evaluate_candidates_against_history,
 )
-from deep_dive.gemini_pool import (
+from gemini_pool import (
     GeminiClientPool,
     read_decision_noul,
     read_decision_score,

@@ -13,7 +13,7 @@ from typing import Any
 
 from bs4 import BeautifulSoup
 
-from deep_dive.gemini_pool import (
+from gemini_pool import (
     DEFAULT_DECISION_MODEL,
     DEFAULT_EMBEDDING_DIM,
     DEFAULT_EMBEDDING_MODEL,

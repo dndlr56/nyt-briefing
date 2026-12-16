@@ -34,7 +34,7 @@ from deep_dive.embedding_store import (
     append_episode_embedding,
     sync_history_store_with_metadata,
 )
-from deep_dive.gemini_pool import GeminiClientPool
+from gemini_pool import GeminiClientPool
 from deep_dive.models import CurationDecision, CuratedPick, FetchedDocument
 from deep_dive.notifier import build_deep_dive_telegram_message, notify_deep_dive_telegram
 from deep_dive.sources import (

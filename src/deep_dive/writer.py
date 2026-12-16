@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 import os
 import time
 
-from deep_dive.gemini_pool import GeminiClientPool
+from gemini_pool import GeminiClientPool
 from deep_dive.models import (
     CurationDecision,
     DeepDiveScript,

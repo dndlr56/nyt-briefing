@@ -202,57 +202,6 @@ def extract_embedding_usage(
     )
 
 
-def is_rate_limit_error(exc: Exception) -> bool:
-    """Gemini API 429 / 할당량(quota) 초과 오류인지 판별합니다."""
-    msg = str(exc).lower()
-    return (
-        "429" in msg
-        or "resource_exhausted" in msg
-        or "quota" in msg
-        or "rate limit" in msg
-        or "too many requests" in msg
-    )
-
-
-def is_transient_server_error(exc: Exception) -> bool:
-    """Gemini API 503 / 일시 과부하 오류인지 판별합니다."""
-    msg = str(exc).lower()
-    name = type(exc).__name__.lower()
-    return (
-        "503" in msg
-        or "unavailable" in msg
-        or "overloaded" in msg
-        or "high demand" in msg
-        or "internalservererror" in name
-    )
-
-
-def get_paid_api_key_if_available() -> str | None:
-    """무료 티어 실행 중 유료 폴백 키(GEMINI_PAID_API_KEY)가 있으면 반환합니다 (단발성 우회용)."""
-    current_tier = (os.getenv("GEMINI_API_TIER") or "paid").strip().lower()
-    paid_key = (os.getenv("GEMINI_PAID_API_KEY") or "").strip()
-    current_key = (os.getenv("GEMINI_API_KEY") or "").strip()
-    if current_tier != "free" or not paid_key or paid_key == current_key:
-        return None
-    return paid_key
-
-
-def try_switch_to_paid_key() -> str | None:
-    """무료 티어 한도 소진 시 유료 API 키(GEMINI_PAID_API_KEY)로 전환하고 새 키를 반환합니다."""
-    paid_key = get_paid_api_key_if_available()
-    if not paid_key:
-        return None
-
-    os.environ["GEMINI_API_KEY"] = paid_key
-    os.environ["GEMINI_API_TIER"] = "paid"
-    os.environ["GEMINI_FALLBACK_USED"] = "1"
-    print(
-        "      [WARN] Gemini Free Tier quota exhausted. "
-        "Switching to Paid API key (GEMINI_PAID_API_KEY)..."
-    )
-    return paid_key
-
-
 def _default_api_tier() -> str:
     raw = (os.getenv("GEMINI_API_TIER") or "paid").strip().lower()
     if raw in ("free", "paid"):
@@ -271,16 +220,7 @@ class RunUsageTracker:
     tts_chars: int = 0
     tts_tier: str = ""
     api_tier: str = field(default_factory=_default_api_tier)
-    fallback_to_paid: bool = field(
-        default_factory=lambda: os.getenv("GEMINI_FALLBACK_USED") == "1"
-    )
-
-    def refresh_tier_from_env(self) -> None:
-        env_tier = (os.getenv("GEMINI_API_TIER") or "").strip().lower()
-        if env_tier in ("free", "paid"):
-            self.api_tier = env_tier
-        if os.getenv("GEMINI_FALLBACK_USED") == "1":
-            self.fallback_to_paid = True
+    fallback_to_paid: bool = False
 
     def add_interaction(
         self,
@@ -289,7 +229,6 @@ class RunUsageTracker:
         model: str,
         tier: str | None = None,
     ) -> GeminiCallUsage:
-        self.refresh_tier_from_env()
         resolved_tier = (tier or self.api_tier or "paid").strip().lower()
         record = extract_interaction_usage(
             interaction, stage=stage, model=model, tier=resolved_tier
@@ -304,7 +243,6 @@ class RunUsageTracker:
         model: str,
         tier: str | None = None,
     ) -> GeminiCallUsage:
-        self.refresh_tier_from_env()
         resolved_tier = (tier or self.api_tier or "paid").strip().lower()
         record = extract_decision_usage(
             decision_resp, stage=stage, model=model, tier=resolved_tier
@@ -320,7 +258,6 @@ class RunUsageTracker:
         tier: str | None = None,
         fallback_texts: list[str] | None = None,
     ) -> GeminiCallUsage:
-        self.refresh_tier_from_env()
         resolved_tier = (tier or self.api_tier or "paid").strip().lower()
         record = extract_embedding_usage(
             embed_resp,
@@ -340,7 +277,6 @@ class RunUsageTracker:
         model: str | None = None,
         tier: str | None = None,
     ) -> None:
-        self.refresh_tier_from_env()
         self.tts_provider = provider
         self.tts_voice = voice
         self.tts_model = model
@@ -361,7 +297,6 @@ class RunUsageTracker:
 
     @property
     def is_free_tier(self) -> bool:
-        self.refresh_tier_from_env()
         if self.calls:
             return self.paid_call_count == 0
         return self.api_tier == "free"
@@ -438,7 +373,6 @@ class RunUsageTracker:
         return "유료 과금"
 
     def format_console_summary(self) -> str:
-        self.refresh_tier_from_env()
         total_equiv_usd = self.estimate_usd()
         total_equiv_krw = round(total_equiv_usd * KRW_PER_USD)
         paid_usd = self.actual_paid_usd()
@@ -489,7 +423,6 @@ class RunUsageTracker:
 
     def format_show_notes_html(self) -> str:
         """AntennaPod 에피소드 설명란 하단에 붙일 토큰·비용 요약 HTML을 생성합니다."""
-        self.refresh_tier_from_env()
         if not self.calls and not self.tts_provider:
             return ""
 
@@ -559,7 +492,6 @@ class RunUsageTracker:
 
     def format_telegram_compact_summary(self) -> str:
         """텔레그램 완료 알림용 1줄 티어(무료/유료 횟수)·비용·토큰 요약을 생성합니다."""
-        self.refresh_tier_from_env()
         if not self.calls:
             return ""
         paid_usd = self.actual_paid_usd()

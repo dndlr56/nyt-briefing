@@ -599,7 +599,7 @@ def generate_audio_from_segments(
 
     if provider == "gemini_tts":
         try:
-            from deep_dive.gemini_pool import GeminiClientPool
+            from gemini_pool import GeminiClientPool
 
             selected_model = tts_model or os.getenv("GEMINI_TTS_MODEL", DEFAULT_GEMINI_TTS_MODEL)
             selected_style = style if style is not None else os.getenv("GEMINI_TTS_STYLE", DEFAULT_ANCHOR_STYLE)
@@ -986,7 +986,7 @@ def _synthesize_gemini_dialogue_parts(
     Gemini 3.8 Flash / Flash-Lite TTS의 네이티브 2인 멀티스피커 API로 대화 파트를 합성합니다.
     무료 티어 한도 도달 시 gemini_pool을 통해 실행 중간에 유료 프로젝트로 자동 전환합니다.
     """
-    from deep_dive.gemini_pool import GeminiClientPool
+    from gemini_pool import GeminiClientPool
 
     pool = gemini_pool if isinstance(gemini_pool, GeminiClientPool) else GeminiClientPool()
     grouped = _group_dialogue_turns_for_gemini(dialogue_items)

@@ -10,7 +10,7 @@ from typing import List
 from pydantic import BaseModel, Field, ValidationError
 
 from curator import CuratedArticle, DailyBriefing
-from deep_dive.gemini_pool import GeminiClientPool
+from gemini_pool import GeminiClientPool
 from guardian_fetcher import FullArticle
 from usage_tracker import RunUsageTracker
 

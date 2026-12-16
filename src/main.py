@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 from audit_report import write_morning_audit_files
 from audio_generator import generate_audio_briefing
 from curator import DEFAULT_SELECTION_MODEL, select_articles, summarize_full_articles
-from deep_dive.gemini_pool import GeminiClientPool
+from gemini_pool import GeminiClientPool
 from guardian_fetcher import (
     ArticleCandidate,
     fetch_article_full_texts,

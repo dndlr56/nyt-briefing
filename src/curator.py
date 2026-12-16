@@ -10,7 +10,7 @@ from typing import Any, List
 from pydantic import BaseModel, Field, ValidationError
 
 from deep_dive.embedding_store import cosine_similarity
-from deep_dive.gemini_pool import (
+from gemini_pool import (
     GeminiClientPool,
     read_decision_choice,
     read_decision_noul,

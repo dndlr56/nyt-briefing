@@ -612,7 +612,7 @@ class DeepDivePipelineTests(unittest.TestCase):
 
     def test_gemini_client_pool_free_to_paid_failover(self) -> None:
         from types import SimpleNamespace
-        from deep_dive.gemini_pool import GeminiClientPool
+        from gemini_pool import GeminiClientPool
         from usage_tracker import RunUsageTracker
 
         pool = GeminiClientPool(
@@ -1068,7 +1068,7 @@ class DeepDivePipelineTests(unittest.TestCase):
         import json
         from types import SimpleNamespace
         from unittest import mock
-        from deep_dive.gemini_pool import GeminiClientPool
+        from gemini_pool import GeminiClientPool
         from main import _load_recent_covered_urls
 
         # 1) 모닝 뉴스 브리핑 최근 에피소드 URL 추출 검증
@@ -1109,7 +1109,7 @@ class DeepDivePipelineTests(unittest.TestCase):
         pool._free_client = SimpleNamespace(interactions=free_fake)  # type: ignore[assignment]
         pool._paid_client = SimpleNamespace(interactions=paid_fake)  # type: ignore[assignment]
 
-        with mock.patch("deep_dive.gemini_pool.time.sleep") as sleep_mock:
+        with mock.patch("gemini_pool.time.sleep") as sleep_mock:
             _, tier_used = pool.create_interaction(
                 model="gemini-4-hydrogen", stage="문헌 선별", input="hi"
             )
@@ -1158,8 +1158,8 @@ class DeepDivePipelineTests(unittest.TestCase):
         slow_pool._paid_client = SimpleNamespace(interactions=_Fake503(fail_always=False))  # type: ignore[assignment]
 
         with (
-            mock.patch("deep_dive.gemini_pool.time.monotonic", side_effect=_fake_monotonic),
-            mock.patch("deep_dive.gemini_pool.time.sleep") as slow_sleep,
+            mock.patch("gemini_pool.time.monotonic", side_effect=_fake_monotonic),
+            mock.patch("gemini_pool.time.sleep") as slow_sleep,
         ):
             res_slow, tier_slow = slow_pool.create_interaction(
                 model="gemini-4-hydrogen", stage="기사 선별", input="hi"
@@ -1193,7 +1193,7 @@ class DeepDivePipelineTests(unittest.TestCase):
         retry_pool._free_client = SimpleNamespace(interactions=_FreeFailAll())  # type: ignore[assignment]
         retry_pool._paid_client = SimpleNamespace(interactions=paid_fail_once)  # type: ignore[assignment]
 
-        with mock.patch("deep_dive.gemini_pool.time.sleep"):
+        with mock.patch("gemini_pool.time.sleep"):
             res_paid, tier_paid = retry_pool.create_interaction(
                 model="gemini-4-hydrogen",
                 stage="기사 선별",
@@ -1294,7 +1294,7 @@ class DeepDivePipelineTests(unittest.TestCase):
 
     def test_explicit_context_cache_and_safe_fallback(self) -> None:
         from types import SimpleNamespace
-        from deep_dive.gemini_pool import GeminiClientPool
+        from gemini_pool import GeminiClientPool
 
         pool = GeminiClientPool(free_api_key="free", paid_api_key="paid", mode="auto")
 
@@ -1350,7 +1350,7 @@ class DeepDivePipelineTests(unittest.TestCase):
         import os
         from types import SimpleNamespace
         from unittest import mock
-        from deep_dive.gemini_pool import GeminiClientPool
+        from gemini_pool import GeminiClientPool
         from usage_tracker import RunUsageTracker
 
         # 1) free_fallback_model 지정 시 503 3회 백오프 후 유료 대신 경량 무료 모델($0) 우선 성공
@@ -1400,7 +1400,7 @@ class DeepDivePipelineTests(unittest.TestCase):
         pool._free_client = SimpleNamespace(interactions=free_alt)  # type: ignore[assignment]
         pool._paid_client = SimpleNamespace(interactions=paid_ok)  # type: ignore[assignment]
 
-        with mock.patch("deep_dive.gemini_pool.time.sleep"):
+        with mock.patch("gemini_pool.time.sleep"):
             _, tier1 = pool.create_interaction(
                 model="gemini-4-hydrogen",
                 stage="기사 선별",
@@ -1416,7 +1416,7 @@ class DeepDivePipelineTests(unittest.TestCase):
 
         # 2) Stage 2가 503 지속으로 유료 1회 우회되고 TTS는 무료로 실행되면 정확한 혼합 티어 집계
         with mock.patch.dict(os.environ, {"GEMINI_API_TIER": "auto", "GEMINI_FREE_API_KEY": "free"}, clear=False):
-            with mock.patch("deep_dive.gemini_pool.time.sleep"):
+            with mock.patch("gemini_pool.time.sleep"):
                 _, tier2 = pool.create_interaction(
                     model="gemini-4-hydrogen",
                     stage="요약+오디오 대본",
@@ -1456,7 +1456,7 @@ class DeepDivePipelineTests(unittest.TestCase):
         paid_ok2 = _PaidOkInteractions()
         pool2._free_client = SimpleNamespace(interactions=_FreeAltInteractions(fail_alt=True))  # type: ignore[assignment]
         pool2._paid_client = SimpleNamespace(interactions=paid_ok2)  # type: ignore[assignment]
-        with mock.patch("deep_dive.gemini_pool.time.sleep"):
+        with mock.patch("gemini_pool.time.sleep"):
             _, tier_fb = pool2.create_interaction(
                 model="gemini-4-hydrogen",
                 stage="기사 선별",
@@ -1815,7 +1815,7 @@ class DeepDivePipelineTests(unittest.TestCase):
             _synthesize_gemini_dialogue_parts,
             generate_audio_from_segments,
         )
-        from deep_dive.gemini_pool import GeminiClientPool
+        from gemini_pool import GeminiClientPool
 
         def _make_wav(duration_sec: float, rate: int = 24000) -> bytes:
             buf = io.BytesIO()
@@ -1932,7 +1932,7 @@ class DeepDivePipelineTests(unittest.TestCase):
         from unittest import mock
 
         from curator import select_articles
-        from deep_dive.gemini_pool import GeminiClientPool
+        from gemini_pool import GeminiClientPool
         from guardian_fetcher import ArticleCandidate
 
         # 1) GeminiClientPool: free_fallback_generation_config는 무료 대체 모델 호출에만 적용되고
@@ -1963,7 +1963,7 @@ class DeepDivePipelineTests(unittest.TestCase):
         orig_cfg = {"thinking_level": "low", "max_output_tokens": 4096}
         pool._free_client = SimpleNamespace(interactions=_FreeInteractions(fail_alt=False))  # type: ignore[assignment]
         pool._paid_client = SimpleNamespace(interactions=_PaidInteractions())  # type: ignore[assignment]
-        with mock.patch("deep_dive.gemini_pool.time.sleep"):
+        with mock.patch("gemini_pool.time.sleep"):
             _, tier = pool.create_interaction(
                 model="gemini-4-hydrogen",
                 stage="기사 선별",
@@ -1984,7 +1984,7 @@ class DeepDivePipelineTests(unittest.TestCase):
         recorded_paid.clear()
         pool2._free_client = SimpleNamespace(interactions=_FreeInteractions(fail_alt=True))  # type: ignore[assignment]
         pool2._paid_client = SimpleNamespace(interactions=_PaidInteractions())  # type: ignore[assignment]
-        with mock.patch("deep_dive.gemini_pool.time.sleep"):
+        with mock.patch("gemini_pool.time.sleep"):
             _, tier2 = pool2.create_interaction(
                 model="gemini-4-hydrogen",
                 stage="기사 선별",
@@ -2221,7 +2221,7 @@ class DeepDivePipelineTests(unittest.TestCase):
         from types import SimpleNamespace
         from unittest import mock
 
-        from deep_dive.gemini_pool import GeminiClientPool
+        from gemini_pool import GeminiClientPool
         from usage_tracker import RunUsageTracker
 
         # 1) auto 모드에서 유료 키가 있으면 decision 그룹은 기본 유료 티어를 선택하고 text 그룹과 독립
@@ -2529,7 +2529,7 @@ class DeepDivePipelineTests(unittest.TestCase):
         from types import SimpleNamespace
         from unittest import mock
 
-        from deep_dive.gemini_pool import GeminiClientPool
+        from gemini_pool import GeminiClientPool
         from usage_tracker import RunUsageTracker
 
         class _FakeModels:
