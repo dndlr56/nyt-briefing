@@ -130,12 +130,16 @@ def read_decision_score(answer: Any, default: float = 0.0) -> float:
         return float(default)
 
 
-def read_decision_confidence(answer: Any, default: float = 0.0) -> float:
+def read_decision_confidence(
+    answer: Any, default: float | None = 0.0
+) -> float | None:
     val = _read_answer_field(answer, "confidence", None)
+    if val is None:
+        return None if default is None else float(default)
     try:
-        return float(val) if val is not None else float(default)
+        return float(val)
     except (TypeError, ValueError):
-        return float(default)
+        return None if default is None else float(default)
 
 
 class GeminiClientPool:

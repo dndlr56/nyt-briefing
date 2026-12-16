@@ -23,6 +23,20 @@ def _fmt_opt(val: Any, fmt: str = ".2f") -> str:
         return str(val)
 
 
+def _fmt_pair_opt(a: Any, b: Any, fmt: str = ".2f") -> str:
+    return f"{_fmt_opt(a, fmt)}/{_fmt_opt(b, fmt)}"
+
+
+def _median_opt(vals: list[float]) -> float | None:
+    if not vals:
+        return None
+    s = sorted(vals)
+    mid = len(s) // 2
+    if len(s) % 2 == 1:
+        return s[mid]
+    return (s[mid - 1] + s[mid]) / 2.0
+
+
 def _write_json(path: Path, payload: dict[str, Any]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
@@ -88,6 +102,29 @@ def write_morning_audit_files(
         lines.append(f"- Pass 2 Error: `{selection['pass2_error']}`")
     if selection.get("decision_fallback_error"):
         lines.append(f"- Decision Fallback Error: `{selection['decision_fallback_error']}`")
+    if pass1:
+        imp_vals = [float(c["rel_score"]) for c in pass1 if c.get("rel_score") is not None]
+        conf_vals = [float(c["rel_conf"]) for c in pass1 if c.get("rel_conf") is not None]
+        noise_vals = [float(c["noise_prob"]) for c in pass1 if c.get("noise_prob") is not None]
+        noise_max = float(thresholds.get("noise_max", 0.72))
+        cal_parts: list[str] = []
+        if imp_vals:
+            cal_parts.append(
+                f"Imp(s)={min(imp_vals):.2f}/{_fmt_opt(_median_opt(imp_vals))}/{max(imp_vals):.2f} (min/med/max)"
+            )
+        if conf_vals:
+            cal_parts.append(
+                f"Conf(s)={min(conf_vals):.2f}/{_fmt_opt(_median_opt(conf_vals))} (min/med)"
+            )
+        if noise_vals:
+            lt_001 = sum(1 for v in noise_vals if v < 0.01)
+            gt_099 = sum(1 for v in noise_vals if v > 0.99)
+            borderline = sum(1 for v in noise_vals if 0.50 <= v < noise_max)
+            cal_parts.append(
+                f"Noise(n) <0.01={lt_001}, >0.99={gt_099}, borderline[0.50,{noise_max:.2f})={borderline}"
+            )
+        if cal_parts:
+            lines.append(f"- Calibration Distribution: {'; '.join(cal_parts)}")
 
     if excluded_urls:
         lines.extend(["", "### Pre-filter Excluded by Recent URLs", ""])
@@ -100,16 +137,16 @@ def write_morning_audit_files(
     if final_selected:
         lines.extend(
             [
-                "| # | Source | Category | Rank | Imp(s) | Noise(n) | Title |",
-                "|---:|---|---|---:|---:|---:|---|",
+                "| # | Source | Category | Rank | Imp(s) | Conf(s) | Noise(n) | Title |",
+                "|---:|---|---|---:|---:|---:|---:|---|",
             ]
         )
         for row in final_selected:
             lines.append(
                 f"| {row.get('order', '')} | {_md_cell(row.get('source'), 16)} | "
                 f"{_md_cell(row.get('cat_kr'), 14)} | {_fmt_opt(row.get('rank_score'))} | "
-                f"{_fmt_opt(row.get('rel_score'))} | {_fmt_opt(row.get('noise_prob'))} | "
-                f"{_md_cell(row.get('title'), 90)} |"
+                f"{_fmt_opt(row.get('rel_score'))} | {_fmt_opt(row.get('rel_conf'))} | "
+                f"{_fmt_opt(row.get('noise_prob'))} | {_md_cell(row.get('title'), 90)} |"
             )
     else:
         lines.append("_No selected articles recorded._")
@@ -195,14 +232,15 @@ def write_morning_audit_files(
             [
                 "### Shortlist / Rank / Cap / Dedup Drops (Top 10)",
                 "",
-                "| Rank | Status | Imp(s) | Noise(n) | Source | Title | Detail |",
-                "|---:|---|---:|---:|---|---|---|",
+                "| Rank | Status | Imp(s) | Conf(s) | Noise(n) | Source | Title | Detail |",
+                "|---:|---|---:|---:|---:|---|---|---|",
             ]
         )
         for c in boundary_drops[:10]:
             lines.append(
                 f"| {c.get('rank', '')} | `{c.get('final_status', '')}` | "
-                f"{_fmt_opt(c.get('rel_score'))} | {_fmt_opt(c.get('noise_prob'))} | "
+                f"{_fmt_opt(c.get('rel_score'))} | {_fmt_opt(c.get('rel_conf'))} | "
+                f"{_fmt_opt(c.get('noise_prob'))} | "
                 f"{_md_cell(c.get('source'), 14)} | {_md_cell(c.get('title'), 65)} | "
                 f"{_md_cell(c.get('drop_detail'), 40)} |"
             )
@@ -300,6 +338,31 @@ def write_deep_dive_audit_files(
         lines.append(f"- History Embedding Error: `{hist['error']}`")
     if hist.get("fatigue_decision_error"):
         lines.append(f"- History Fatigue Decision Error: `{hist['fatigue_decision_error']}`")
+    if scored:
+        fit_vals = [float(c["fit_score"]) for c in scored if c.get("fit_score") is not None]
+        dep_vals = [float(c["dep_score"]) for c in scored if c.get("dep_score") is not None]
+        fit_confs = [float(c["fit_conf"]) for c in scored if c.get("fit_conf") is not None]
+        dep_confs = [float(c["dep_conf"]) for c in scored if c.get("dep_conf") is not None]
+        exc_vals = [float(c["exc_prob"]) for c in scored if c.get("exc_prob") is not None]
+        exc_max = float((prescreen.get("thresholds") or {}).get("exc_max", 0.80))
+        cal_parts: list[str] = []
+        if fit_vals:
+            cal_parts.append(f"Fit={_fmt_opt(_median_opt(fit_vals))}/{max(fit_vals):.2f} (med/max)")
+        if dep_vals:
+            cal_parts.append(f"Dep={_fmt_opt(_median_opt(dep_vals))}/{max(dep_vals):.2f} (med/max)")
+        if fit_confs or dep_confs:
+            cal_parts.append(
+                f"Conf(F/D)={_fmt_pair_opt(_median_opt(fit_confs), _median_opt(dep_confs))} (med/med)"
+            )
+        if exc_vals:
+            lt_001 = sum(1 for v in exc_vals if v < 0.01)
+            gt_099 = sum(1 for v in exc_vals if v > 0.99)
+            ge_max = sum(1 for v in exc_vals if v >= exc_max)
+            cal_parts.append(
+                f"Exc(n) <0.01={lt_001}, >0.99={gt_099}, >={exc_max:.2f}={ge_max}"
+            )
+        if cal_parts:
+            lines.append(f"- Calibration Distribution: {'; '.join(cal_parts)}")
 
     lines.extend(["", "## 2. History Embedding Evaluation", ""])
     if exact_matches:
@@ -334,8 +397,8 @@ def write_deep_dive_audit_files(
     if top_pool:
         lines.extend(
             [
-                "| Pool# | Total | Fit | Dep | Exc | Bib | Fatigue | Sim | EdQuota | Curator | Source / WoS | Title |",
-                "|---:|---:|---:|---:|---:|---:|---:|---:|:---:|---|---|---|",
+                "| Pool# | Total | Fit | Dep | Conf(F/D) | Exc | Bib | Fatigue | Sim | EdQuota | Curator | Source / WoS | Title |",
+                "|---:|---:|---:|---:|:---:|---:|---:|---:|---:|:---:|---|---|---|",
             ]
         )
         for c in top_pool:
@@ -347,6 +410,7 @@ def write_deep_dive_audit_files(
             lines.append(
                 f"| {p_idx or '-'} | {_fmt_opt(c.get('total_score'))} | "
                 f"{_fmt_opt(c.get('fit_score'), '.1f')} | {_fmt_opt(c.get('dep_score'), '.1f')} | "
+                f"{_fmt_pair_opt(c.get('fit_conf'), c.get('dep_conf'))} | "
                 f"{_fmt_opt(c.get('exc_prob'))} | {_fmt_opt(c.get('bib_bonus'))} | "
                 f"{_fmt_opt(c.get('fatigue_penalty'))} | {_fmt_opt(c.get('history_sim'), '.3f')} | "
                 f"{'Y' if c.get('protected_by_editorial_quota') else '-'} | {curator_tag} | "
@@ -361,14 +425,15 @@ def write_deep_dive_audit_files(
             [
                 "### Boundary Candidates (Non-Excluded, Outside Pool)",
                 "",
-                "| Rank | Total | Fit | Dep | Exc | Bib | Source | Title |",
-                "|---:|---:|---:|---:|---:|---:|---|---|",
+                "| Rank | Total | Fit | Dep | Conf(F/D) | Exc | Bib | Source | Title |",
+                "|---:|---:|---:|---:|:---:|---:|---:|---|---|",
             ]
         )
         for c in boundary_rows:
             lines.append(
                 f"| {c.get('rank')} | {_fmt_opt(c.get('total_score'))} | "
                 f"{_fmt_opt(c.get('fit_score'), '.1f')} | {_fmt_opt(c.get('dep_score'), '.1f')} | "
+                f"{_fmt_pair_opt(c.get('fit_conf'), c.get('dep_conf'))} | "
                 f"{_fmt_opt(c.get('exc_prob'))} | {_fmt_opt(c.get('bib_bonus'))} | "
                 f"{_md_cell(c.get('source_name'), 20)} | {_md_cell(c.get('title'), 75)} |"
             )

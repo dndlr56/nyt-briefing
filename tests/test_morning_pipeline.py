@@ -583,11 +583,18 @@ class MorningPipelineTests(unittest.TestCase):
                     for i, cand in enumerate(candidates, start=1):
                         if cand.article_id == "m5":
                             answers[f"n_{i}"] = SimpleNamespace(noul=0.92)
-                            answers[f"s_{i}"] = SimpleNamespace(score=0.5)
+                            answers[f"s_{i}"] = SimpleNamespace(score=0.5, confidence=0.81)
+                        elif i == 1:
+                            # confidence 누락 케이스가 None / "-"로 안전 처리되는지 함께 검증
+                            answers[f"n_{i}"] = SimpleNamespace(noul=0.004)
+                            answers[f"s_{i}"] = SimpleNamespace(score=4.0 - i * 0.05)
                         else:
                             answers[f"n_{i}"] = SimpleNamespace(noul=0.05)
-                            answers[f"s_{i}"] = SimpleNamespace(score=4.0 - i * 0.05)
-                        answers[f"c_{i}"] = SimpleNamespace(choice="tech_ai" if i <= 4 else "econ_invest")
+                            answers[f"s_{i}"] = SimpleNamespace(score=4.0 - i * 0.05, confidence=0.87)
+                        answers[f"c_{i}"] = SimpleNamespace(
+                            choice="tech_ai" if i <= 4 else "econ_invest",
+                            confidence=0.91 if i != 1 else None,
+                        )
                 else:
                     for qk in questions:
                         if qk == "dup_0_1":
@@ -623,6 +630,12 @@ class MorningPipelineTests(unittest.TestCase):
         self.assertEqual(statuses["Premier League match gossip"], "dropped_noise")
         self.assertEqual(statuses["Allied chipmakers expand AI infrastructure"], "dropped_same_day_dup")
         self.assertEqual(statuses["Recap of yesterday tariff news"], "dropped_cross_day_repeat")
+        by_title = {c["title"]: c for c in selection_audit["pass1_candidates"]}
+        self.assertIsNone(by_title["Frontier AI compute alliance forms"]["rel_conf"])
+        self.assertAlmostEqual(by_title["Near miss quantum optics story"]["rel_conf"], 0.87, places=2)
+        self.assertAlmostEqual(by_title["Near miss quantum optics story"]["cat_conf"], 0.91, places=2)
+        self.assertEqual(selection_audit["final_selected"][0]["rel_conf"], None)
+        self.assertAlmostEqual(selection_audit["final_selected"][1]["rel_conf"], 0.87, places=2)
 
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = Path(tmp)
@@ -644,6 +657,8 @@ class MorningPipelineTests(unittest.TestCase):
             self.assertIn("Premier League match gossip", md_text)
             self.assertIn("P1", md_text)
             self.assertIn("Yesterday tariff news", md_text)
+            self.assertIn("Calibration Distribution:", md_text)
+            self.assertIn("Conf(s)", md_text)
 
         # 2) Deep Dive 감사 데이터 + 리포트 생성 검증
         theme = resolve_theme_slot("ai_tech")
@@ -694,7 +709,10 @@ class MorningPipelineTests(unittest.TestCase):
                     for qk in questions:
                         if qk.startswith("fit_") or qk.startswith("dep_"):
                             idx_num = int(qk.split("_")[1])
-                            answers[qk] = SimpleNamespace(score=4.0 if idx_num <= 20 else 1.0)
+                            answers[qk] = SimpleNamespace(
+                                score=4.0 if idx_num <= 20 else 1.0,
+                                confidence=0.84 if qk.startswith("fit_") else 0.79,
+                            )
                         elif qk.startswith("exc_"):
                             idx_num = int(qk.split("_")[1])
                             answers[qk] = SimpleNamespace(noul=0.90 if idx_num == 24 else 0.05)
@@ -723,6 +741,8 @@ class MorningPipelineTests(unittest.TestCase):
             places=2,
         )
         self.assertTrue(any(c["excluded_by_exc"] for c in pre_audit["scored_candidates"]))
+        self.assertAlmostEqual(pre_audit["scored_candidates"][0]["fit_conf"], 0.84, places=2)
+        self.assertAlmostEqual(pre_audit["scored_candidates"][0]["dep_conf"], 0.79, places=2)
 
         gate_audit: dict = {"role": "primary", "stage": "decision_gate"}
         ok_gate, _ = validate_fetched_document_with_decision(
@@ -767,6 +787,8 @@ class MorningPipelineTests(unittest.TestCase):
             self.assertIn("0.820", d_md_text)
             self.assertIn("0.86", d_md_text)
             self.assertIn("0.91", d_md_text)
+            self.assertIn("Calibration Distribution:", d_md_text)
+            self.assertIn("Conf(F/D)", d_md_text)
 
     def test_morning_no_source_cap_and_calibrated_thresholds(self) -> None:
         from datetime import datetime, timezone

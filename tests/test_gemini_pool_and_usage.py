@@ -576,7 +576,11 @@ class GeminiPoolAndUsageTests(unittest.TestCase):
         from types import SimpleNamespace
         from unittest import mock
 
-        from gemini_pool import GeminiClientPool
+        from gemini_pool import (
+            GeminiClientPool,
+            read_decision_confidence,
+            read_decision_noul,
+        )
         from usage_tracker import RunUsageTracker
 
         # 1) auto 모드에서 유료 키가 있으면 decision 그룹은 기본 유료 티어를 선택하고 text 그룹과 독립
@@ -621,6 +625,18 @@ class GeminiPoolAndUsageTests(unittest.TestCase):
         self.assertEqual(tracker.total_billable_output_tokens, 0)
         self.assertAlmostEqual(tracker.actual_paid_usd(), 0.001, places=6)
         self.assertFalse(tracker.fallback_to_paid)
+
+        # 4) Decision 2 full [0, 1] noul 경계 및 spread-aware confidence 헬퍼 검증
+        for edge in (0.0, 0.004, 0.997, 1.0):
+            self.assertAlmostEqual(read_decision_noul(SimpleNamespace(noul=edge)), edge)
+        self.assertAlmostEqual(
+            read_decision_confidence(SimpleNamespace(score=2.1, confidence=0.83)), 0.83
+        )
+        self.assertAlmostEqual(
+            read_decision_confidence(SimpleNamespace(noul=1.0, confidence=1.0)), 1.0
+        )
+        self.assertIsNone(read_decision_confidence(SimpleNamespace(score=2.1), default=None))
+        self.assertEqual(read_decision_confidence(SimpleNamespace(score=2.1)), 0.0)
 
     def test_gemini_pool_embed_contents_failover_and_usage(self) -> None:
         from types import SimpleNamespace

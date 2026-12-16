@@ -13,6 +13,7 @@ from deep_dive.embedding_store import cosine_similarity
 from gemini_pool import (
     GeminiClientPool,
     read_decision_choice,
+    read_decision_confidence,
     read_decision_noul,
     read_decision_score,
 )
@@ -410,7 +411,7 @@ def _select_articles_with_decision(
     recent_covered_stories: list[dict[str, str]] | None = None,
     audit_out: dict[str, Any] | None = None,
 ) -> list[tuple[ArticleCandidate, str]]:
-    """Decisions API(`gemini-decision-1`) 2패스 평가로 노이즈 필터·중요도 점수·카테고리·중복 제거를 수행합니다."""
+    """Decisions API(`gemini-decision-2`) 2패스 평가로 노이즈 필터·중요도 점수·카테고리·중복 제거를 수행합니다."""
     pool = candidates[:120]
     shared_input = (
         DECISION_PASS1_RUBRIC
@@ -448,7 +449,9 @@ def _select_articles_with_decision(
     for idx, art in enumerate(pool, start=1):
         noise_prob = read_decision_noul(answers1.get(f"n_{idx}"), default=0.0)
         rel_score = read_decision_score(answers1.get(f"s_{idx}"), default=0.0)
+        rel_conf = read_decision_confidence(answers1.get(f"s_{idx}"), default=None)
         cat_key = read_decision_choice(answers1.get(f"c_{idx}"), default="global_affairs")
+        cat_conf = read_decision_confidence(answers1.get(f"c_{idx}"), default=None)
         cat_kr = DECISION_CATEGORY_TO_KR.get(cat_key, "글로벌 시사")
         rank_score = rel_score - MORNING_NOISE_PENALTY_WEIGHT * noise_prob
         scored_items.append(
@@ -459,6 +462,8 @@ def _select_articles_with_decision(
                 "cat_kr": cat_kr,
                 "noise_prob": noise_prob,
                 "rel_score": rel_score,
+                "rel_conf": rel_conf,
+                "cat_conf": cat_conf,
                 "rank_score": rank_score,
             }
         )
@@ -723,10 +728,20 @@ def _select_articles_with_decision(
                     "summary_snippet": summary_snippet,
                     "url": art.url,
                     "rel_score": round(float(item["rel_score"]), 4),
+                    "rel_conf": (
+                        round(float(item["rel_conf"]), 4)
+                        if item.get("rel_conf") is not None
+                        else None
+                    ),
                     "noise_prob": round(float(item["noise_prob"]), 4),
                     "rank_score": round(float(item["rank_score"]), 4),
                     "cat_key": item["cat_key"],
                     "cat_kr": item["cat_kr"],
+                    "cat_conf": (
+                        round(float(item["cat_conf"]), 4)
+                        if item.get("cat_conf") is not None
+                        else None
+                    ),
                     "in_shortlist": in_shortlist,
                     "shortlist_pos": (pos + 1) if pos is not None else None,
                     "final_status": final_status,
@@ -780,6 +795,16 @@ def _select_articles_with_decision(
                         "url": shortlist[pos]["art"].url,
                         "rank_score": round(float(shortlist[pos]["rank_score"]), 4),
                         "rel_score": round(float(shortlist[pos]["rel_score"]), 4),
+                        "rel_conf": (
+                            round(float(shortlist[pos]["rel_conf"]), 4)
+                            if shortlist[pos].get("rel_conf") is not None
+                            else None
+                        ),
+                        "cat_conf": (
+                            round(float(shortlist[pos]["cat_conf"]), 4)
+                            if shortlist[pos].get("cat_conf") is not None
+                            else None
+                        ),
                         "noise_prob": round(float(shortlist[pos]["noise_prob"]), 4),
                     }
                     for order_idx, pos in enumerate(chosen_positions, start=1)

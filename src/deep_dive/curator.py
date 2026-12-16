@@ -16,6 +16,7 @@ from deep_dive.embedding_store import (
 )
 from gemini_pool import (
     GeminiClientPool,
+    read_decision_confidence,
     read_decision_noul,
     read_decision_score,
 )
@@ -119,7 +120,7 @@ def prescreen_curator_pool(
     audit_out: dict[str, Any] | None = None,
 ) -> list[SourceCandidate]:
     """
-    Decisions API(`gemini-decision-1`)로 전체 후보 풀(최대 120건)을 1차 스코어링·리랭킹해
+    Decisions API(`gemini-decision-2`)로 전체 후보 풀(최대 120건)을 1차 스코어링·리랭킹해
     정예 Top-N(`max_pool`) 후보 풀을 구성합니다.
     과거 임베딩 이력이 있으면 동일 논문 미러 차단(>=0.92) 및 주제 피로도 감쇠 감점을 함께 적용합니다.
     """
@@ -305,7 +306,9 @@ def prescreen_curator_pool(
         scored: list[dict[str, Any]] = []
         for c_idx, cand in enumerate(screen_list, start=1):
             fit_s = read_decision_score(answers.get(f"fit_{c_idx}"), default=0.0)
+            fit_conf = read_decision_confidence(answers.get(f"fit_{c_idx}"), default=None)
             dep_s = read_decision_score(answers.get(f"dep_{c_idx}"), default=0.0)
+            dep_conf = read_decision_confidence(answers.get(f"dep_{c_idx}"), default=None)
             exc_p = read_decision_noul(answers.get(f"exc_{c_idx}"), default=0.0)
             bib_b = _bibliometric_bonus(cand, theme)
             hist_m = history_matches.get(id(cand))
@@ -316,7 +319,9 @@ def prescreen_curator_pool(
                     "screen_idx": c_idx,
                     "cand": cand,
                     "fit_s": fit_s,
+                    "fit_conf": fit_conf,
                     "dep_s": dep_s,
+                    "dep_conf": dep_conf,
                     "exc_p": exc_p,
                     "bib_b": bib_b,
                     "fatigue_pen": fatigue_pen,
@@ -374,7 +379,17 @@ def prescreen_curator_pool(
                         "influential_citations": cand.influential_citations,
                         "has_oa": bool(cand.pmc_id or cand.pdf_url),
                         "fit_score": round(float(item["fit_s"]), 4),
+                        "fit_conf": (
+                            round(float(item["fit_conf"]), 4)
+                            if item.get("fit_conf") is not None
+                            else None
+                        ),
                         "dep_score": round(float(item["dep_s"]), 4),
+                        "dep_conf": (
+                            round(float(item["dep_conf"]), 4)
+                            if item.get("dep_conf") is not None
+                            else None
+                        ),
                         "exc_prob": round(float(item["exc_p"]), 4),
                         "bib_bonus": round(float(item["bib_b"]), 4),
                         "fatigue_penalty": round(float(item["fatigue_pen"]), 4),
@@ -469,7 +484,7 @@ def validate_fetched_document_with_decision(
 ) -> tuple[bool, str]:
     """
     추출된 전문(앞 1,200자 + 중앙 본문 1,500자 + 뒤 800자)이 실제 연구/보고서/에세이 본문인지
-    Decisions API(`gemini-decision-1`)로 빠르게 검증합니다. 오류 시 fail-open(True 반환).
+    Decisions API(`gemini-decision-2`)로 빠르게 검증합니다. 오류 시 fail-open(True 반환).
     """
     thresholds = {"body_min": 0.35, "clean_min": 0.30, "real_min": 0.25}
     use_gate = os.getenv("DEEP_USE_DECISION_DOC_GATE", "1").strip().lower() not in (
