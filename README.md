@@ -194,7 +194,7 @@ python src/main.py --dry-run --with-audio --output-dir output
 python src/deep_dive/main.py --theme auto --output-dir output/deep_dive
 
 # 전체 단위 테스트 실행
-python -m unittest tests/test_deep_dive.py tests/test_transcript_sync.py
+python -m unittest discover -s tests -v
 ```
 
 ### 유틸리티 스크립트 (`scripts/`)
@@ -339,8 +339,13 @@ nyt-briefing/
 │   ├── cover.jpg                   # 팟캐스트 커버 아트워크
 │   └── screenshots/                # README용 Android 앱 프리뷰 스크린샷
 ├── tests/
-│   ├── test_deep_dive.py           # 파이프라인 단위 테스트
-│   └── test_transcript_sync.py     # 타임스탬프 대본 빌더 단위 테스트
+│   ├── _fixtures.py                        # 공용 테스트 픽스처 및 경로 헬퍼
+│   ├── test_deep_dive_curation_and_writer.py # Deep Dive 큐레이션·노트·대본·TTS·Drive 테스트
+│   ├── test_deep_dive_sources.py             # Deep Dive 테마·수집·전문 추출·WoS 테스트
+│   ├── test_gemini_pool_and_usage.py         # GeminiClientPool & RunUsageTracker 테스트
+│   ├── test_morning_pipeline.py              # 모닝 브리핑 파이프라인 단위 테스트
+│   ├── test_publishing.py                    # 웹 퍼블리싱·RSS·Android 계약 테스트
+│   └── test_transcript_sync.py               # 타임스탬프 대본 빌더 단위 테스트
 ├── .env.example                    # 환경변수 템플릿
 └── requirements.txt                # Python 의존성 목록
 ```
