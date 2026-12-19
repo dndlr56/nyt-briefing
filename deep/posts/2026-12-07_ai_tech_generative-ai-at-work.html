@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[AI·기술·사회] 생성형 AI의 역설: 일터의 생산성 도약과 교실의 학습 저하 | 2026.12.07 — Deep Dive Knowledge Briefing</title>
+  <link rel="alternate" type="application/rss+xml" title="Deep Dive Knowledge Briefing" href="../feed.xml" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" />
+  <script>
+(function(){
+  try {
+    var saved = localStorage.getItem('briefing-color-mode');
+    if (saved === 'dark' || saved === 'light') {
+      document.documentElement.setAttribute('data-color-mode', saved);
+    }
+  } catch (e) {}
+})();
+</script>
+  <style>
+    
+    :root {
+      --surface-page: #F5F7FA;
+      --surface-sheet: #FFFFFF;
+      --surface-subtle: #EDF1F6;
+      --ink-primary: #0F172A;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --accent: #1E40AF;
+      --accent-hover: #1E3A8A;
+      --accent-soft: #EBF2FF;
+      --speaker-alt: #0F766E;
+      --border: #D8E0EA;
+      --border-strong: #BAC6D6;
+      --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --font-serif: "Noto Serif KR", Georgia, serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) {
+        --surface-page: #0B1018;
+        --surface-sheet: #121A26;
+        --surface-subtle: #1A2434;
+        --ink-primary: #E6EDF6;
+        --ink-secondary: #B4C2D4;
+        --ink-muted: #7C8FA6;
+        --accent: #7FB3FF;
+        --accent-hover: #A5C8FF;
+        --accent-soft: #172742;
+        --speaker-alt: #5EEAD4;
+        --border: #233044;
+        --border-strong: #33455F;
+      }
+    }
+    :root[data-color-mode="dark"] {
+      --surface-page: #0B1018;
+      --surface-sheet: #121A26;
+      --surface-subtle: #1A2434;
+      --ink-primary: #E6EDF6;
+      --ink-secondary: #B4C2D4;
+      --ink-muted: #7C8FA6;
+      --accent: #7FB3FF;
+      --accent-hover: #A5C8FF;
+      --accent-soft: #172742;
+      --speaker-alt: #5EEAD4;
+      --border: #233044;
+      --border-strong: #33455F;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      line-height: 1.78;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); text-decoration: underline; }
+    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .masthead {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .masthead-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .channel-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface-subtle);
+      padding: 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .channel-tab {
+      padding: 0.38rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-decoration: none;
+    }
+    .channel-tab:hover { color: var(--ink-primary); text-decoration: none; }
+    .channel-tab.active {
+      background: var(--surface-sheet);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .masthead-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.36rem 0.72rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tool-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      background: transparent; z-index: 40; pointer-events: none;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; background: var(--accent);
+      transition: width 80ms linear;
+    }
+    .reader-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.25rem;
+    }
+    @media (min-width: 1040px) {
+      .reader-shell {
+        grid-template-columns: 210px minmax(0, 740px);
+        justify-content: space-between;
+        align-items: start;
+      }
+    }
+    .toc-rail {
+      display: none;
+    }
+    @media (min-width: 1040px) {
+      .toc-rail {
+        display: block;
+        position: sticky;
+        top: 1.5rem;
+        padding-right: 0.75rem;
+        border-right: 1px solid var(--border);
+      }
+    }
+    .toc-heading {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin: 0 0 0.65rem;
+    }
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .toc-link {
+      display: block;
+      font-size: 0.83rem;
+      line-height: 1.4;
+      color: var(--ink-muted);
+      padding: 0.25rem 0.45rem;
+      border-radius: 5px;
+      text-decoration: none;
+    }
+    .toc-link:hover { color: var(--ink-primary); text-decoration: none; background: var(--surface-subtle); }
+    .toc-link.active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .paper-sheet {
+      background: var(--surface-sheet);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.25rem 2.25rem 2.75rem;
+    }
+    @media (max-width: 640px) {
+      .paper-sheet { padding: 1.4rem 1.15rem 2rem; border-radius: 10px; }
+    }
+    .date-meta {
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      margin-bottom: 0.55rem;
+    }
+    h1 {
+      font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+      line-height: 1.32;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.9rem;
+      color: var(--ink-primary);
+    }
+    .meta-tags, .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0.75rem 0 0.9rem;
+    }
+    .tag, .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.22rem 0.62rem;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+    .tag.primary, .badge:first-child {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+    .tag.muted, .badge.outline {
+      background: transparent;
+      color: var(--ink-muted);
+    }
+    .wos-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.1rem 0.44rem;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      vertical-align: middle;
+    }
+    .subtitle {
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      line-height: 1.7;
+      color: var(--ink-secondary);
+      margin: 0.6rem 0 1.4rem;
+    }
+    .audio-deck {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.05rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+    .audio-deck-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .audio-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+    .speed-group { display: inline-flex; gap: 0.25rem; }
+    .speed-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.18rem 0.48rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .speed-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .speed-btn.active { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .speed-btn.active { color: #0B1018; }
+    audio { width: 100%; height: 38px; display: block; }
+    main { max-width: 68ch; }
+    .tldr-box {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 1.05rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0 2rem;
+    }
+    .tldr-box h2 {
+      margin: 0 0 0.55rem;
+      padding: 0;
+      border: none;
+      font-size: 1.02rem;
+      color: var(--accent);
+    }
+    .tldr-box ul { margin: 0; padding-left: 1.2rem; }
+    .tldr-box li { margin-bottom: 0.4rem; }
+    .tldr-box li:last-child { margin-bottom: 0; }
+    section { margin: 2.15rem 0; scroll-margin-top: 1.2rem; }
+    section > h2 {
+      font-size: 1.2rem;
+      letter-spacing: -0.015em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+      margin: 0 0 0.95rem;
+      color: var(--ink-primary);
+    }
+    section p { margin: 0 0 0.9rem; color: var(--ink-primary); }
+    section p:last-child { margin-bottom: 0; }
+    .body-sec {
+      margin: 1.4rem 0;
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--border);
+    }
+    .body-sec h3 {
+      font-size: 1.04rem;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .sec-idx { color: var(--accent); margin-right: 0.2rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    .analysis-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: 2px solid var(--border-strong);
+    }
+    .analysis-table th, .analysis-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 0.85rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .analysis-table thead th {
+      background: var(--surface-subtle);
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .analysis-table tbody th {
+      width: 27%;
+      font-weight: 600;
+      color: var(--ink-primary);
+      background: transparent;
+    }
+    .quote-block {
+      background: var(--surface-subtle);
+      border-left: 3px solid var(--border-strong);
+      margin: 1.1rem 0;
+      padding: 1rem 1.2rem;
+      border-radius: 0 8px 8px 0;
+    }
+    .quote-en {
+      font-family: var(--font-serif);
+      font-size: 0.96rem;
+      line-height: 1.68;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .quote-kr {
+      font-size: 0.94rem;
+      margin: 0 0 0.4rem;
+      color: var(--ink-secondary);
+    }
+    .quote-block footer {
+      font-size: 0.81rem;
+      color: var(--ink-muted);
+    }
+    .chapter-list, .source-list { padding-left: 1.25rem; }
+    .chapter-list li, .source-list li { margin-bottom: 0.45rem; }
+    .src-venue, .sep { color: var(--ink-muted); }
+    .usage-meta {
+      margin-top: 2rem;
+      padding-top: 0.9rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+    .transcript {
+      margin-top: 2.5rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+    .transcript summary {
+      cursor: pointer;
+      padding: 0.95rem 1.15rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--ink-primary);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .transcript summary::-webkit-details-marker { display: none; }
+    .transcript summary::after {
+      content: "펼치기";
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .transcript[open] summary::after { content: "접기"; }
+    .transcript-body {
+      padding: 0.25rem 1.2rem 1.35rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .transcript-filter {
+      width: 100%;
+      margin: 0.9rem 0 1rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    .cast-box {
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin: 0.85rem 0 1.2rem;
+      font-size: 0.88rem;
+    }
+    .cast-reason { color: var(--ink-muted); font-size: 0.83rem; margin-top: 0.2rem; }
+    .transcript-body h3 {
+      font-size: 1rem;
+      margin: 1.4rem 0 0.6rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .turn { margin: 0.7rem 0; line-height: 1.74; font-size: 0.94rem; }
+    .turn.hidden { display: none; }
+    .speaker {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-right: 0.4rem;
+    }
+    .speaker.s2 { color: var(--speaker-alt); }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="reading-progress"></div></div>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <nav class="channel-tabs" aria-label="브리핑 채널 전환">
+        <a class="channel-tab" href="../../index.html">글로벌 모닝 뉴스</a>
+        <a class="channel-tab active" href="../index.html">Deep Dive 심층 연구</a>
+      </nav>
+      <div class="masthead-tools">
+        <button type="button" class="tool-btn" data-copy-rss="https://dndlr56.github.io/nyt-briefing/deep/feed.xml">RSS 주소 복사</button>
+        <button type="button" class="tool-btn" id="color-mode-btn">화면 테마 전환</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="reader-shell">
+    <aside class="toc-rail" aria-label="문서 목차">
+      <a class="back-link" href="../index.html">아카이브 목록으로</a>
+      <p class="toc-heading">문서 구성</p>
+      <ul class="toc-list" id="toc-list"></ul>
+    </aside>
+
+    <article class="paper-sheet">
+      <header>
+        <div class="date-meta">2026년 12월 07일 (Mon) KST</div>
+        <h1>생성형 AI의 역설: 일터의 생산성 도약과 교실의 학습 저하</h1>
+      </header>
+      <div class="audio-deck">
+          <div class="audio-deck-top">
+            <span class="audio-title">오디오 브리핑 / 2인 대화 (지수(진행), 현수(해설)) (00:22:53)</span>
+            <div class="speed-group" role="group" aria-label="재생 배속">
+              <button type="button" class="speed-btn active" data-speed="1">1.0x</button>
+              <button type="button" class="speed-btn" data-speed="1.25">1.25x</button>
+              <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
+              <button type="button" class="speed-btn" data-speed="1.75">1.75x</button>
+            </div>
+          </div>
+          <audio controls preload="metadata" src="../episodes/deep_dive_2026-12-07_ai_tech_194629.mp3"></audio>
+        </div>
+      <main id="article-main">
+        <div class="meta-tags">
+  <span class="tag primary">🤖 AI·기술·사회</span>
+  <span class="tag">AI·노동시장·인지학습</span>
+  <span class="tag muted">2편 종합 분석</span>
+</div>
+<p class="subtitle">고객지원 현장의 시간당 문제 해결 15% 증가와 고교 수학 실험의 비보조 시험 성적 17% 하락이 보여주는 생산성·숙련 형성의 트레이드오프</p>
+
+
+<section id="sec-tldr" class="tldr-box" data-toc="핵심 요약">
+  <h2>핵심 요약</h2>
+  <ul><li>포춘 500 소프트웨어 기업의 고객지원 상담원 5,172명을 대상으로 GPT 기반 대화 보조 도구를 순차 도입한 결과, 시간당 문제 해결 건수가 평균 15% 증가했으며 특히 저숙련·신입 상담원은 약 30%의 생산성 향상과 함께 근속 2개월 차에 비도입 6개월 차 수준의 성과를 냈다.</li><li>이 직무 현장의 생산성 향상은 소프트웨어 장애로 AI 제안이 중단된 기간에도 유지되어 지속적 학습 효과를 보였으며, 빈번한 문의보다 데이터·훈련이 부족한 희소 문제에서 개선 폭이 가장 컸다.</li><li>반면 튀르키예 고등학생 약 1,000명을 대상으로 한 무작위 대조 실험에서, 정답을 제한 없이 제시하는 표준형 GPT-4(GPT Base)는 연습 점수를 48% 높였지만 도구를 회수한 직후 치른 시험에서는 통제집단 대비 성적을 17% 떨어뜨렸다.</li><li>정답 대신 단계별 힌트와 교사 제공 풀이를 프롬프트에 넣은 가드레일형 튜터(GPT Tutor)는 연습 점수를 127% 높이면서도 시험 성적 하락을 방어해, 생성형 AI의 장기적 숙련 형성 여부가 &#x27;목발 의존&#x27;을 막는 인터페이스 설계에 달려 있음을 입증했다.</li></ul>
+</section>
+
+<section id="sec-1" data-toc="1. 핵심 문제의식 및 테제">
+  <h2>1. 핵심 문제의식 및 테제</h2>
+  <p>생성형 AI가 지식 노동의 생산성을 높인다는 실험실 연구는 많았지만, 실제 현장에서 장기간에 걸쳐 숙련도와 업무 경험, 나아가 인간의 자체 학습 능력까지 어떻게 바꾸는지는 충분히 검증되지 않았다. 기존 정보기술과 자동화가 주로 고숙련 노동자의 역량을 보완해 임금·숙련 격차를 벌려왔다면, 대규모 언어모델은 암묵지를 학습해 저숙련자의 성과를 끌어올릴 수 있다는 기대와 동시에 인간을 수동적 의존 상태로 만들 수 있다는 우려가 공존한다.</p><p>이 두 연구는 바로 이 &#x27;생산성과 학습의 역설&#x27;을 서로 다른 두 현장에서 정면으로 검증한다. 에릭 브린욜프슨 등은 고객지원 현장의 실증 데이터를 통해 생성형 AI가 저숙련 노동자의 생산성 도약과 지속적 학습, 고객 응대 경험 개선으로 이어지는지 추적했고, 함사 바스타니 등은 고등학교 수학 교육 현장의 무작위 실험을 통해 가드레일 없는 AI 보조가 단기 성과 뒤에 장기적 역량 저하를 숨기고 있음을 규명했다.</p>
+</section>
+
+<section id="sec-2" data-toc="2. 연구 설계 및 검증 구조">
+  <h2>2. 연구 설계 및 검증 구조</h2>
+  <p>첫 번째 연구(Brynjolfsson et al., 2025)는 기업용 비즈니스 프로세스 소프트웨어를 공급하는 포춘 500대 기업의 고객지원 상담원 5,172명을 대상으로, OpenAI의 GPT 계열 모델 기반 실시간 대화 보조 도구를 순차 도입한 자연실험 데이터를 분석했다. 이 도구는 상담 화면을 실시간으로 모니터링해 응답 초안을 제안하며, 상담원은 제안을 채택·수정·무시할 자유를 가진다. 저자들은 시간당 해결 건수, 건당 처리 시간, 해결률뿐 아니라 AI 시스템 장애 기간의 성과 변화, Gemini Pro 기반의 영어 유창성·대화 주제 분류·감정 분석을 결합해 메커니즘을 식별했다.</p><p>두 번째 연구(Bastani et al., 2025)는 2023~2024년 가을학기 튀르키예 대형 고등학교 9~11학년 약 50개 학급(약 1,000명, 우등반 제외)을 대상으로 사전 등록된 무작위 대조 실험을 수행했다. 학급 단위로 통제집단(교재·필기만 사용), 일반 챗GPT 유사 인터페이스(GPT Base), 교사 제공 정답·오답 패턴과 &#x27;정답 직접 제공 금지&#x27; 지침을 심은 가드레일 튜터(GPT Tutor)로 배정해 90분 수업 4회(학기 수학 커리큘럼의 약 15%)를 진행했다. 각 수업은 교사 강의, 개입이 적용되는 보조 연습, 그리고 개념이 유사한 문항으로 구성된 폐쇄형 비보조 시험으로 이어졌으며, 모든 답안은 독립 채점자가 채점해 평가 편향을 통제했다.</p>
+</section>
+
+<section id="sec-3" data-toc="3. 본문 핵심 분석 및 메커니즘">
+  <h2>3. 본문 핵심 분석 및 메커니즘</h2>
+  <div class='body-sec'><h3><span class='sec-idx'>1.</span> 일터의 생산성 도약과 숙련 격차 압축</h3><p>고객지원 상담원에게 생성형 AI 대화 보조를 제공하자 시간당 성공적으로 해결한 채팅 건수가 평균 15% 증가했다. 이 증가는 개별 채팅 처리 시간 단축, 동시 처리 가능한 시간당 채팅 수 증가, 그리고 문제 해결 비율의 소폭 상승이라는 세 가지 경로가 결합된 결과다.</p><p>주목할 지점은 성과 향상이 작업자 숙련도에 따라 극명하게 엇갈렸다는 점이다. 저숙련·신입 상담원은 시간당 문제 해결 건수가 약 30% 급증했으며, AI를 배정받은 근속 2개월 차 상담원이 AI가 없는 근속 6개월 차 이상 상담원과 대등한 성과를 내며 경험 곡선을 빠르게 앞당겼다. 반면 최상위 숙련 상담원은 처리 속도에서 미미한 이득만 얻었고 대화 품질에서는 오히려 소폭 하락을 겪어, 과거 컴퓨터화가 고숙련자 중심으로 생산성을 높였던 기술 편향적 변화와 정반대의 압축 효과를 보였다.</p></div><div class='body-sec'><h3><span class='sec-idx'>2.</span> 시스템 장애가 증명한 지속 학습과 희소 문제 해결</h3><p>단순히 AI의 문장을 베껴 쓰는 효과인지 실제 학습이 일어났는지 검증하기 위해, 연구진은 소프트웨어가 일시 중단되어 AI 제안이 전혀 뜨지 않는 장애 기간의 성과를 분석했다. 그 결과 AI를 사전에 접한 상담원들은 AI의 도움이 사라진 상태에서도 도입 전 기준선보다 높은 생산성을 유지했으며, 이 잔존 효과는 AI 노출 기간이 길고 평소 제안을 충실히 따랐던 상담원일수록 강했다.</p><p>또한 AI는 고빈도 문제보다 드물게 발생하는 문제에서 더 큰 생산성 이득을 만들어냈다. 상담 주제의 50%는 급여·세무 및 계정 접근 문제에 쏠려 있어 인간 상담원도 이미 숙달되어 있는 반면, 상대적으로 희소한 기술 문의에서는 AI가 최상위 상담원의 암묵지를 전수하는 효과가 컸다. 텍스트 분석에서도 특히 해외 상담원의 영어 유창성과 가독성이 개선되었고, 저숙련 상담원의 화법이 고숙련 상담원과 유사하게 수렴했다. 나아가 고객 메시지의 감정이 우호적으로 변하고 상급자 연결 요청이 줄었으며, 신입 상담원을 중심으로 이직률까지 낮아졌다.</p></div><div class='body-sec'><h3><span class='sec-idx'>3.</span> 교실의 역설: 가드레일 없는 GPT-4의 17% 성적 하락</h3><p>고등학교 수학 실험의 보조 연습 단계에서는 일터의 연구와 일치하는 즉각적 성과 도약이 나타났다. 교재만 사용한 통제집단의 평균 점수 0.28(1점 만점) 대비, 일반형 GPT Base 집단은 0.137(+48%), 가드레일형 GPT Tutor 집단은 0.361(+127%) 더 높은 점수를 기록했다. 또한 두 AI 집단 모두 연습 단계에서 성적 분산(HHI)을 줄여 약한 학생을 끌어올리는 격차 축소 효과를 보였다.</p><p>그러나 노트북과 교재를 모두 치운 뒤 치른 비보조 시험에서 결과는 정반대로 뒤집혔다. GPT Base 집단은 통제집단보다 점수가 0.054(-17%) 유의미하게 하락해 AI를 쓰지 않은 학생보다도 못한 성적을 거뒀다. 반면 GPT Tutor 집단은 통제집단과의 격차가 -0.004로 통계적으로 유의한 차이가 없어 학습 손실을 방어했으며, 연습 때 나타났던 성적 격차 축소 효과는 두 AI 집단 모두 시험 단계에서는 사라졌다. 그럼에도 학생들의 자기 인식 설문에서는 GPT Base 집단조차 자신이 덜 배웠다고 느끼지 못해 실제 학습과 인식 사이의 괴리가 확인됐다.</p></div><div class='body-sec'><h3><span class='sec-idx'>4.</span> 오답 전이보다 치명적인 &#x27;목발&#x27; 의존 메커니즘</h3><p>연구진은 GPT Base가 학습을 해치는 원인을 &#x27;AI의 오답 전이&#x27;와 &#x27;인지적 목발 의존&#x27; 두 가설로 나누어 검증했다. 57개 연습 문항을 대상으로 10회씩 반복 질의한 결과, GPT Base의 정답률은 51%에 불과했고 논리적 오류 42%, 산술적 오류 8%를 범했다. 하지만 회귀분석 결과, 연습 문항에서의 논리 오류가 개념이 동일한 비보조 시험 문항의 성적 하락으로 전이되지 않았고, 학생들이 스스로 걸러낼 수 있어야 할 산술 오류 역시 논리 오류와 비슷한 수준으로 연습 점수를 깎아먹어 학생들이 풀이를 이해하지 않고 답만 복사했음이 드러났다.</p><p>학생과 튜터 간 대화 로그 군집 분석도 이를 뒷받침한다. GPT Base 집단은 상호작용 횟수 자체가 훨씬 적었고, 첫 번째 수업에서 문제를 반복하거나 정답만 묻는 피상적 질문 비율이 첫 시도의 56%에서 전체 문항 기준 67%로 오히려 늘었다. 반면 GPT Tutor 집단은 같은 지표가 42%에서 37%로 줄며 시간이 지날수록 힌트를 바탕으로 스스로 풀이를 시도하고 도움을 요청하는 실질적 상호작용을 학습했다.</p></div><div class='body-sec'><h3><span class='sec-idx'>5.</span> 일터와 교실의 간극: 숙련 형성을 결정짓는 설계 조건</h3><p>두 연구를 나란히 놓으면 생성형 AI가 항상 학습을 촉진하거나 항상 저해하는 것이 아니라, 과업의 인센티브 구조와 도구의 설계 방식에 따라 결과가 갈림을 알 수 있다. 고객지원 상담원은 매일 반복되는 유사한 고객 응대 속에서 AI 제안을 실시간으로 검토·수정하고 고객의 반응이라는 즉각적 피드백을 받으며 모범 사례를 체화했다. 반면 수학 연습 시간의 학생들은 정답만 받아 적으면 연습 점수를 확보할 수 있는 환경에서 인지적 노력을 우회할 유인이 컸다.</p><p>결국 일터와 교육 현장 모두 단기 산출물 지표만 보고 AI 도입 효과를 낙관해서는 안 된다. 고객지원 현장에서는 최상위 숙련자가 AI 제안에 순응할수록 오히려 품질이 소폭 하락하고 미래 모델 학습에 필요한 독창적 데이터가 고갈될 위험이 제기되며, 교육 현장에서는 정답 노출을 차단하고 교사의 풀이 지식을 결합한 가드레일 설계가 필수적이라는 정책적·실무적 함의가 도출된다.</p></div>
+</section>
+
+<section id="sec-4" data-toc="4. 주요 수치·내용 요약표">
+  <h2>4. 주요 수치·내용 요약표</h2>
+  <div class="table-wrap">
+    <table class="analysis-table">
+      <thead><tr><th scope="col">항목</th><th scope="col">원문 핵심 내용</th></tr></thead>
+      <tbody><tr><th scope='row'>연구 대상 및 설계</th><td>일터 연구: 포춘 500 소프트웨어 기업 상담원 5,172명 순차 도입 / 교육 연구: 튀르키예 고교생 약 1,000명(약 50개 학급) 무작위 대조 실험</td></tr><tr><th scope='row'>즉각적 생산성·연습 성과</th><td>상담원: 시간당 해결 건수 평균 +15%(저숙련자 약 +30%) / 학생 연습: GPT Base +48%(+0.137), GPT Tutor +127%(+0.361)</td></tr><tr><th scope='row'>AI 제거 후 잔존 학습 효과</th><td>상담원: 시스템 장애(AI 중단) 기간에도 도입 전 대비 생산성 향상 유지 / 학생 시험: GPT Base -17%(-0.054), GPT Tutor 통제집단과 차이 없음(-0.004)</td></tr><tr><th scope='row'>숙련 격차 변화</th><td>상담원: 2개월 차 신입이 6개월 차 비도입자 수준 도달(최고 숙련자는 품질 소폭 하락) / 학생: 연습 시 성적 분산 축소, 비보조 시험 시 축소 효과 소멸</td></tr><tr><th scope='row'>핵심 작동 메커니즘</th><td>상담원: 희소 문제 해결 지원, 영어 유창성 향상, 고숙련자 화법으로 수렴 / 학생: GPT Base 정답률 51%에도 오답 전이보다 &#x27;정답 복사용 목발 의존&#x27;(피상적 질의 67%)이 원인</td></tr><tr><th scope='row'>부수적 현장 효과</th><td>상담원: 고객 감정 개선, 상급자 연결 요청 감소, 신입 이직률 하락 / 학생: 실제 성적 하락·정체에도 AI 도움에 대한 과도한 낙관적 자기 인식</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="sec-5" data-toc="5. 원문 핵심 문장 발췌">
+  <h2>5. 원문 핵심 문장 발췌</h2>
+  <blockquote class='quote-block'><p class='quote-en'>“Access to AI assistance increases worker productivity, as measured by issues resolved per hour, by 15% on average, with substantial heterogeneity across workers.”</p><p class='quote-kr'>AI 보조 도구에 대한 접근은 시간당 문제 해결 건수로 측정한 노동자 생산성을 평균 15% 증가시키며, 작업자 간에는 상당한 이질성이 나타난다.</p><footer>Brynjolfsson, Li, &amp; Raymond (2025), Generative AI at Work</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“Using data on software outages—periods in which the AI software fails to provide any suggestions—we show that workers see productivity gains relative to their pre-AI baseline even when recommendations are unavailable.”</p><p class='quote-kr'>AI 소프트웨어가 어떠한 제안도 제공하지 못하는 장애 기간 데이터를 분석한 결과, 작업자들은 추천이 불가능한 상황에서도 AI 도입 이전 기준선 대비 생산성 향상을 유지하는 것으로 나타났다.</p><footer>Brynjolfsson, Li, &amp; Raymond (2025), Generative AI at Work</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“Without guardrails, students attempt to use GPT-4 as a “crutch” during practice problem sessions, and subsequently perform worse on their own.”</p><p class='quote-kr'>가드레일이 없을 때 학생들은 연습 문제 풀이 시간 동안 GPT-4를 &#x27;목발&#x27;처럼 사용하려 하며, 그 결과 혼자 힘으로 문제를 풀 때는 오히려 더 저조한 성적을 거둔다.</p><footer>Bastani et al. (2025), Generative AI without guardrails can harm learning</footer></blockquote>
+</section>
+
+<section id="sec-6" data-toc="6. 원문이 밝힌 한계 및 경계 조건">
+  <h2>6. 원문이 밝힌 한계 및 경계 조건</h2>
+  <ul><li>고객지원 연구는 단일 기업 내 중기 효과만 포착하므로 거시적 총고용, 임금 변화, 기업의 신규 인력 숙련 구성 변화나 장기적 자동화 대체 가능성은 직접 관찰할 수 없다.</li><li>최고 숙련 상담원마저 대화 품질이 소폭 하락하는 AI 제안을 따르는 경향이 늘어나면, 향후 AI 모델을 재학습시킬 고품질 인간 데이터가 줄어드는 장기 인센티브·데이터 보상 문제가 발생한다.</li><li>고등학교 수학 실험은 튀르키예의 단일 학교와 객관적 채점이 가능한 수학 과목, 그리고 생성형 AI 초기인 2023년 가을학기 단기 성과에 국한되어 다른 교과(글쓰기 등)나 최신 모델·숙련된 사용자 환경으로의 일반화에는 추가 검증이 필요하다.</li><li>가드레일이 적용된 GPT Tutor조차 학생이 질문할 때만 반응하는 수동적 구조여서, 인간 교사처럼 선제적으로 오개념을 캐묻고 교정하는 능동적 교수법에는 미치지 못한다.</li></ul>
+</section>
+
+<section id="sec-7" data-toc="7. 결론 및 연구·실천적 함의">
+  <h2>7. 결론 및 연구·실천적 함의</h2>
+  <ul><li>생성형 AI는 명시적 규칙으로 코딩하기 어려운 고숙련자의 암묵지를 포착해 저숙련 노동자에게 전파함으로써 직무 내 생산성 격차를 압축하고 근로 경험과 이직률을 개선할 수 있다.</li><li>그러나 가드레일 없이 정답을 즉시 제공하는 생성형 AI는 학습자가 과제를 수행하며 역량을 기르는 과정을 생략하게 만들어, AI 접근이 차단된 실제 평가·실무 상황에서 오히려 역량을 퇴보시킬 수 있다.</li><li>교육 및 훈련 현장에 생성형 AI를 도입할 때는 정답 직접 제공을 제한하고 교사의 문제별 풀이와 흔한 오답 정보를 프롬프트에 통합하는 세심한 설계가 필수적이며, 장기적으로는 인간 교사를 대체하기보다 보조하는 코파일럿 접근이 유망하다.</li><li>관리자와 정책 입안자는 AI 보조 하의 단기 성과 지표와 AI 없는 상태의 숙련 형성 지표를 구분해 평가해야 하며, AI 학습 데이터를 생산하는 숙련 노동자에 대한 보상 체계도 함께 고민해야 한다.</li></ul>
+</section>
+
+<section id="sec-8" data-toc="8. 오디오 챕터 구성">
+  <h2>8. 오디오 챕터 구성</h2>
+  <ol class="chapter-list"><li><strong>Ch.1. 생성형 AI가 던진 질문: 생산성과 학습의 역설</strong> — 생성형 AI가 암묵지를 학습해 저숙련자의 성과를 끌어올린다는 기대와 인간의 자체 역량을 약화시킬 수 있다는 우려가 어떻게 공존하는지 짚는다. 두 편의 최신 실증 연구가 각각 일터와 교실에서 이 질문을 어떻게 검증했는지 큰 틀을 제시한다.</li><li><strong>Ch.2. 일터의 실증: 상담원 5,172명과 15%의 생산성 도약</strong> — 포춘 500 소프트웨어 기업 고객지원 현장에서 GPT 기반 대화 보조가 시간당 해결 건수를 15% 끌어올린 구체적 경로를 살핀다. 특히 저숙련·신입 상담원이 약 30%의 이득을 얻으며 경험 곡선을 단축한 반면, 최상위 숙련자는 대화 품질이 소폭 하락한 이질성을 분석한다.</li><li><strong>Ch.3. 시스템 장애가 증명한 진짜 학습과 희소 문제 효과</strong> — AI의 문장을 단순히 베끼는 것이 아니라 실제 학습이 일어났는지 검증하기 위해 소프트웨어 장애 기간을 활용한 분석을 다룬다. 또한 고빈도 문의보다 희소 문제에서, 그리고 해외 상담원의 영어 유창성과 화법 수렴에서 나타난 메커니즘을 설명한다.</li><li><strong>Ch.4. 교실의 경고: 가드레일 없는 GPT-4와 17%의 성적 하락</strong> — 튀르키예 고등학생 약 1,000명을 대상으로 한 무작위 대조 실험의 충격적인 반전을 다룬다. 연습 시간에는 GPT Base와 GPT Tutor가 각각 48%, 127% 성적을 올렸지만, 도구를 치운 비보조 시험에서 GPT Base 집단이 오히려 17% 추락한 과정을 짚는다.</li><li><strong>Ch.5. 목발 의존의 메커니즘과 지속 가능한 AI 설계 조건</strong> — GPT Base의 정답률이 51%에 불과했음에도 성적 하락의 주원인이 오답 전이가 아니라 정답을 베끼는 &#x27;목발 의존&#x27;이었음을 규명한 분석을 소개한다. 끝으로 가드레일 설계의 효과와 일터·교실 모두에서 남은 장기 과제(데이터 고갈, 수동적 튜터 한계)를 정리한다.</li></ol>
+</section>
+
+<section id="sec-sources" data-toc="원문 출처">
+  <h2>원문 출처</h2>
+  <ul class="source-list"><li><span class='wos-badge'>SSCI</span> <strong>Generative AI at Work</strong> <span class='src-venue'>(The Quarterly Journal of Economics (OpenAlex OA), 2025-02-04)</span> <a href='https://doi.org/10.1093/qje/qjae044' target='_blank' rel='noopener'>원문 보기</a> <span class='sep'>/</span> <a href='https://arxiv.org/pdf/2304.11771' target='_blank' rel='noopener'>PDF 원문</a></li><li><span class='wos-badge'>SCIE</span> <strong>Generative AI without guardrails can harm learning: Evidence from high school mathematics</strong> <span class='src-venue'>(Proceedings of the National Academy of Sciences (OpenAlex OA), 2025-06-25)</span> <a href='https://doi.org/10.1073/pnas.2422633122' target='_blank' rel='noopener'>원문 보기</a> <span class='sep'>/</span> <a href='https://pmc.ncbi.nlm.nih.gov/articles/PMC12232635/pdf/' target='_blank' rel='noopener'>PDF 원문</a></li></ul>
+</section>
+
+<div class='usage-meta'><hr/><p><small><strong>📊 이번 회차 생성 리포트</strong><br/>• Gemini API (<code>gemini-decision-1, gemini-4-hydrogen, gemini-3.8-flash-tts</code>): 입력 95,668 + 출력 54,176 (추론 7,383 포함) = 총 149,844 토큰<br/>• 예상 API 비용: 무료 7회($0) + 유료 우회 7회 약 $0.2123 (약 297원 추정 · 전체 유료 환산 $0.5702)<br/>• 음성 합성(TTS): gemini_tts / <code>gemini-3.8-flash-tts</code> (<code>S1=Kore, S2=Charon</code>) · 9,903자 (무료 티어 $0 (유료 환산 $0.3106))</small></p></div>
+        <details class='transcript' id='sec-transcript' data-toc='전체 대화 대본'><summary>전체 대화 대본 (9,903자 / 64턴)</summary><div class='transcript-body'><div class='cast-box'><div><strong>진행 구성:</strong> 2인 대화 (지수(진행), 현수(해설))</div><div class='cast-reason'>서로 대립하는 두 이론이 아니라 일터와 교실이라는 서로 다른 현장의 실증 결과를 연결해 &#x27;생산성-학습 역설&#x27;의 조건을 차분히 짚어내는 구성이므로 기본 2인 진행·해설 형식이 가장 적합하다.</div></div><input type='search' id='transcript-search' class='transcript-filter' placeholder='대본 내 키워드 검색' aria-label='대본 내 키워드 검색' /><h3>오프닝</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 생성형 AI가 일터의 생산성을 높인다는 이야기는 많지만, 정작 이 도구가 인간의 장기적인 학습과 숙련 형성에 어떤 영향을 미치는지는 엇갈린 시선이 존재합니다. 오늘은 2025년 분기별 경제학 저널에 실린 에릭 브린욜프슨 등의 고객지원 현장 연구와, 같은 해 미국국립과학원회보에 게재된 함사 바스타니 등의 고등학교 수학 교육 실험을 나란히 놓고 이 문제를 짚어보겠습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 두 연구는 각각 일터와 교실이라는 서로 다른 현장에서 대규모 실증 데이터를 통해 생성형 AI의 명암을 정면으로 검증합니다. 먼저 기존 정보기술과 달리 생성형 AI가 왜 암묵지를 다루며 저숙련자의 성과를 끌어올릴 수 있는지 살펴보고, 이어서 상담원 오천백칠십이 명의 생산성 도약과 고등학생 천여 명의 학습 저하 사례를 차례로 비교해 보겠습니다.</p><h3>Chapter 1. 생성형 AI가 던진 질문: 생산성과 학습의 역설</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 과거 컴퓨터나 자동화 기술이 도입될 때는 주로 고숙련 노동자의 역량을 보완해 임금과 숙련 격차가 더 벌어졌다는 연구가 많았습니다. 그런데 생성형 AI는 왜 정반대로 저숙련자에게 더 큰 도움을 줄 수 있다는 기대를 받는 건가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 기술이 작동하는 방식 자체가 근본적으로 다르기 때문입니다. 전통적인 컴퓨터 소프트웨어는 개발자가 입력값을 출력값으로 바꾸는 명시적이고 구체적인 규칙을 일일이 코드로 짜주어야 작동했습니다. 그래서 데이터 입력이나 장부 정리, 조립 라인 작업처럼 명확한 규칙으로 환원할 수 있는 정형화된 업무를 주로 대체했고, 반대로 프로그래밍이나 데이터 분석 같은 고숙련 업무의 수요를 높였습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 규칙을 코드로 적을 수 있는 일만 컴퓨터가 대신할 수 있었다는 뜻이군요. 그렇다면 생성형 AI는 규칙을 짜주지 않아도 일을 처리한다는 건가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 대규모 언어모델 같은 기계학습 시스템은 명시적인 지시사항 대신 방대한 데이터 속의 예시로부터 스스로 패턴을 추론합니다. 예를 들어 직원의 연봉 인상 요청을 거절하는 이메일을 쓴다고 할 때, 어떤 어조가 전문적이면서도 상대를 배려하는 느낌을 주는지 프로그래머가 정의해주지 않아도 모델은 수많은 직장 내 대화 예시를 학습해 적절한 문장을 만들어냅니다. 이처럼 말로 온전히 설명하기 어렵고 경험을 통해서만 체득되는 노하우를 암묵지라고 부르는데, 생성형 AI는 바로 이 암묵지를 포착해 실행할 수 있습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 암묵지를 학습한다는 점이 노동 시장의 격차와 어떤 관련이 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 기계학습 모델은 다양한 숙련도를 가진 인간 노동자들이 만들어낸 데이터를 바탕으로 훈련됩니다. 영업 사원의 상담 기록이나 고객 응대 내역에는 일을 아주 잘하는 최상위권 직원의 행동 방식과 그렇지 못한 직원의 방식이 모두 섞여 있습니다. 모델이 좋은 결과를 예측하는 과정에서 고성과자를 구분 짓는 미묘한 행동 패턴을 암묵적으로 학습하게 되고, 이를 실시간으로 다른 직원들에게 제안할 수 있습니다. 결과적으로 저숙련 노동자도 최고 수준의 노하우에 노출되면서 같은 직무 내 생산성 격차가 줄어들 가능성이 열립니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 하지만 반대로 AI가 답을 다 알려주면 인간이 스스로 문제를 해결하며 배우는 과정을 생략하게 될 수도 있지 않을까요? 실험실 밖 실제 현장에서는 이 두 가지 가능성 중 어느 쪽이 더 크게 나타나는지 궁금합니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 그 지점이 생성형 AI가 던지는 생산성과 학습의 역설입니다. 그동안 코딩이나 글쓰기 같은 단기 실험실 연구에서는 AI가 생산성을 높이고 숙련 격차를 줄인다는 결과가 나왔지만, 실제 현장에서 장기간에 걸쳐 인간의 자체 역량까지 키워주는지는 불분명했습니다. 현실에서는 익숙하지 않은 문제에 부딪히거나 조직 내 저항이 있을 수 있고, AI가 잘못된 정보를 내놓을 위험도 크기 때문입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그래서 오늘 살펴볼 두 연구가 각각 일터와 교실이라는 실제 현장을 택한 것이군요. 두 연구가 이 질문을 어떻게 검증했는지 큰 틀을 먼저 짚어주시죠.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 먼저 에릭 브린욜프슨과 공동 연구진은 포춘 오백 대 기업에 속한 소프트웨어 회사의 고객지원 상담원 오천백칠십이 명을 대상으로, GPT 기반 대화 보조 도구가 순차적으로 도입되는 과정을 추적했습니다. 일터에서 AI가 실제로 시간당 문제 해결 건수를 얼마나 높이는지, 그리고 도구가 멈춘 장애 상황에서도 상담원들의 학습 효과가 유지되는지를 확인했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 일터에서는 장기적인 생산성과 학습 효과를 함께 본 셈이네요. 반면에 교실 연구는 어떤 방식으로 접근했나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 함사 바스타니와 공동 연구진은 튀르키예의 한 대규모 고등학교에서 약 천 명의 학생을 대상으로 무작위 대조 실험을 진행했습니다. 학생들을 세 집단으로 나누어, 한 집단은 AI 없이 공부하게 하고, 다른 두 집단에는 각각 일반 챗GPT와 유사한 기본형 튜터와 학습 보호 장치를 설계한 가드레일 튜터를 제공했습니다. 그리고 연습 시간의 성적뿐만 아니라, 나중에 AI 도구를 모두 치운 상태에서 치른 비보조 시험 성적까지 비교해 생성형 AI가 진짜 학습을 돕는지 아니면 방해하는지를 엄밀하게 검증했습니다.</p><h3>Chapter 2. 일터의 실증: 상담원 5,172명과 15%의 생산성 도약</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그럼 먼저 일터의 실증 연구부터 자세히 들여다보겠습니다. 브린욜프슨 연구진이 조사한 고객지원 현장은 구체적으로 어떤 환경이었고, AI 도구는 어떻게 작동했나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 연구 대상은 중소기업용 비즈니스 소프트웨어를 제공하는 포춘 오백 대 기업의 고객지원 센터입니다. 상담원들은 주로 미국 내 소상공인 고객들과 채팅으로 세금 신고나 급여 처리, 계정 로그인 오류 같은 복잡한 기술 지원 문제를 해결합니다. 여기에 오픈AI의 GPT 모델을 기반으로 만든 대화 보조 도구가 도입되었는데, 이 도구는 고객과 상담원의 채팅을 실시간으로 모니터링하다가 상담원에게 적절한 답변 문구를 제안해 줍니다. 물론 최종 대화의 책임은 상담원에게 있고, AI의 제안을 그대로 쓰거나 수정할 수도 있고 완전히 무시할 수도 있습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 상담원 오천백칠십이 명의 데이터를 분석한 결과, 실제로 생산성이 얼마나 올랐나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 시간당 성공적으로 해결한 고객 문의 건수가 평균 십오 퍼센트 증가했습니다. 연구진이 이 십오 퍼센트 상승의 구체적인 경로를 분해해 보니 세 가지 변화가 동시에 나타났습니다. 첫째, 개별 채팅 한 건을 처리하는 데 걸리는 시간이 줄어들었고, 둘째, 상담원이 한 번에 여러 개의 채팅을 동시에 처리하는 건수가 늘었으며, 셋째, 문의를 최종적으로 해결하는 비율도 소폭 상승했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 평균 십오 퍼센트도 적지 않은 수치인데, 앞선 장에서 이야기한 것처럼 숙련도에 따라 효과가 다르게 나타났나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 생산성 향상 효과는 경력이 짧고 숙련도가 낮은 상담원들에게 압도적으로 집중되었습니다. 저숙련 및 신입 상담원들은 시간당 문제 해결 건수가 약 삼십 퍼센트나 증가했고, 우리가 측정한 모든 생산성 지표에서 뚜렷한 개선을 보였습니다. 특히 경험 곡선이 극적으로 단축되었는데, AI의 지원을 받은 입사 이 개월 차 신입 상담원의 성과가 AI 지원을 받지 않은 입사 육 개월 차 이상 상담원의 수준과 같아졌습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 반면 이미 일을 아주 잘하던 최상위 숙련 상담원들에게는 어떤 변화가 있었나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 흥미롭게도 경력이 많고 숙련도가 가장 높은 상담원들에게는 AI 도입의 생산성 효과가 거의 없었습니다. 속도 면에서 아주 미미한 이득만 있었을 뿐이고, 오히려 가장 숙련된 상담원들의 대화 품질은 소폭 하락하는 현상이 관찰되었습니다. 연구진은 이것이 과거 컴퓨터나 로봇 기술이 고숙련자에게 유리하게 작용했던 것과 대비되는 결과라고 짚습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 고숙련자 입장에서는 이미 자기만의 최적화된 노하우가 있는데 AI의 평균적인 제안을 따르다 보니 오히려 품질이 조금 떨어졌을 수도 있겠군요. 그렇다면 생산성 수치 외에 상담원들이 실제로 일하면서 겪는 업무 경험에는 어떤 변화가 있었나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 고객지원 센터는 업무 강도가 상당히 높은 곳입니다. 상담원들은 익명성 뒤에 숨은 화난 고객들로부터 적대적인 대우를 자주 받고, 아웃소싱 특성상 미국 영업시간에 맞추기 위해 야간 근무를 하는 경우도 많습니다. 그런데 AI의 도움을 받기 시작한 뒤로 고객들이 상담원을 대하는 태도가 눈에 띄게 개선되었습니다. 채팅 메시지 속 고객의 감정 점수가 더 정중하고 긍정적으로 변했고, 상담원의 역량을 의심하며 상급자나 매니저를 바꿔달라고 요구하는 비율도 줄어들었습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 고객의 태도가 부드러워지고 상급자 연결 요청까지 줄었다면 상담원들의 스트레스도 꽤 낮아졌을 것 같습니다. 실제 이직률에도 영향을 미쳤나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 실제로 전체적인 상담원 이직률이 하락했습니다. 그리고 이 이직률 감소는 주로 신입 상담원들이 직장을 떠나지 않고 계속 남게 되면서 나타난 결과였습니다. AI가 신입 상담원의 업무 적응을 돕고 고객과의 마찰을 줄여주면서, 일터에서의 경험 자체를 개선한 것입니다.</p><h3>Chapter 3. 시스템 장애가 증명한 진짜 학습과 희소 문제 효과</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 신입 상담원들이 AI의 도움을 받아 빠르게 적응하고 이직률까지 낮아졌다는 점은 분명 고무적입니다. 그런데 여기서 한 가지 근본적인 의문이 듭니다. 상담원들이 단순히 화면에 뜨는 AI의 문장을 기계적으로 복사해서 붙여 넣기만 한 것인지, 아니면 실제로 일을 배우고 역량이 자란 것인지 어떻게 구분할 수 있을까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 연구진도 바로 그 지점을 검증하기 위해 아주 흥미로운 자연 실험 상황을 활용했습니다. 바로 소프트웨어 장애 기간, 즉 시스템 오류로 인해 AI가 실시간 제안을 전혀 제공하지 못했던 시기를 분석한 것입니다. 만약 상담원들이 아무 생각 없이 AI 문장만 베꼈다면, AI가 멈춘 순간 생산성도 도입 이전 수준으로 곧바로 떨어져야 합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 시스템이 멈춘 장애 기간에 상담원들의 실력이 그대로 드러났겠군요. 실제 결과는 어땠나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 놀랍게도 AI 제안이 완전히 중단된 장애 기간에도 상담원들의 생산성은 AI 도입 이전의 기준선보다 여전히 높은 수준을 유지했습니다. 특히 이전에 AI 보조에 더 많이 노출되었거나, 평소 AI의 제안을 충실하게 따랐던 상담원일수록 AI가 꺼진 상태에서도 생산성 향상 효과가 더 뚜렷하게 남았습니다. 이는 AI의 제안을 따라가면서 상담원 내부에 지속 가능한 학습이 실제로 일어났다는 강력한 증거입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> AI가 단순한 대리인이 아니라 일종의 훈련 교관 역할을 해낸 셈이네요. 그렇다면 상담원들이 AI의 도움을 가장 크게 받은 영역은 어떤 문제들이었나요? 아무래도 AI가 데이터를 많이 학습한 자주 나오는 문제에서 효과가 더 컸을 것 같은데요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 언뜻 생각하면 데이터가 풍부한 고빈도 문제에서 AI가 더 위력을 발휘할 것 같지만, 실제 현장의 결과는 정반대였습니다. 연구진이 대규모 언어모델을 활용해 상담 주제를 분류해 보니, 전체 문의의 약 50%가 급여 및 세금, 그리고 계정 접근 및 관리라는 단 두 가지 상위 주제에 집중되어 있었습니다. 하지만 AI 도입으로 인한 생산성 이득은 이렇게 자주 나오는 문제보다 오히려 드물게 발생하는 희소 문제에서 훨씬 크게 나타났습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 직관과는 반대되는 결과네요. 왜 데이터가 적은 희소 문제에서 오히려 AI의 도움이 더 컸던 걸까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 이유는 인간 상담원의 기본 숙련도에 있습니다. 급여나 계정 로그인처럼 매일 반복해서 접하는 문제는 인간 상담원들도 이미 충분한 훈련과 경험을 쌓아 AI 없이도 잘 처리할 수 있습니다. 반면 드물게 등장하는 까다로운 문제는 상담원 개인이 경험으로 익히기 어렵기 때문에, 방대한 사례를 학습한 AI의 제안이 인간과 결합했을 때 가장 큰 보완 효과를 내는 것입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 인간이 이미 잘하는 영역보다는 경험이 부족한 빈틈을 AI가 메워줄 때 시너지가 극대화된다는 뜻이군요. 상담원들의 대화 내용 자체를 분석했을 때도 뚜렷한 변화가 보였나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 연구진은 제미나이 프로 모델을 이용해 상담원들이 작성한 영어 문장의 유창성과 이해도를 측정하고, 이를 인간 평가자들과 교차 검증했습니다. 그 결과 AI 보조를 받은 이후 상담원들의 영어 유창성이 전반적으로 개선되었으며, 특히 미국 본토가 아닌 해외 거점에서 근무하는 상담원들에게서 그 효과가 두드러졌습니다. 문법적 오류나 부자연스러운 번역투가 줄어들고 고객이 이해하기 쉬운 매끄러운 표현을 쓰게 된 것입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 단순히 문법만 교정된 것인지, 아니면 응대하는 화법이나 스타일 자체도 달라졌는지 궁금합니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 화법의 수렴 현상도 뚜렷하게 관찰되었습니다. AI 도입 전후의 대화 텍스트를 비교해 보니, 저숙련 상담원들의 의사소통 패턴이 점차 고숙련 상담원들의 화법과 비슷하게 변해갔습니다. 앞서 말씀드렸듯 AI가 최상위 숙련자들의 암묵적인 응대 노하우를 학습해 제안으로 건네주다 보니, 저숙련자들이 이를 반복적으로 접하고 체화하면서 자연스럽게 상위권 상담원의 소통 방식을 닮아가게 된 것입니다.</p><h3>Chapter 4. 교실의 경고: 가드레일 없는 GPT-4와 17%의 성적 하락</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 지금까지 살펴본 고객지원 현장의 연구는 생성형 AI가 일터에서 생산성을 높이고 실제 학습까지 돕는 긍정적인 모습을 보여주었습니다. 그런데 같은 생성형 AI를 교육 현장인 교실로 가져갔을 때는 전혀 다른, 심지어 정반대의 경고가 나왔다고요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 함사 바스타니와 공동 연구진은 생성형 AI가 인간의 새로운 기술 습득에 미치는 영향을 검증하기 위해 튀르키예의 한 대규모 고등학교에서 무작위 대조 실험을 진행했습니다. 9학년부터 11학년까지 약 50개 학급, 거의 1,000명에 달하는 학생들이 참여해 한 학기 동안 네 번의 90분 수학 수업 세션에 참여했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 실험 설계가 어떻게 짜였기에 두 집단으로 나뉜 건가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 각 세션은 세 단계로 구성되었습니다. 먼저 교사가 개념을 강의하고, 두 번째 단계에서는 학생들이 연습 문제를 풀며, 마지막 세 번째 단계에서는 노트북과 책을 모두 덮고 혼자서 시험을 칩니다. 연구진은 이 중 두 번째 연습 시간에만 무작위로 개입해 학생들을 세 집단으로 나누었습니다. AI 없이 교과서만 보는 통제집단, 일반 챗GPT처럼 자유롭게 답을 물어볼 수 있는 GPT 베이스 집단, 그리고 학습을 보호하는 안전장치를 심은 GPT 튜터 집단입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> GPT 튜터에 심었다는 안전장치는 구체적으로 어떤 방식이었나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 두 가지 핵심 장치를 프롬프트에 넣었습니다. 첫째, 학생에게 정답을 바로 알려주지 말고 단계별 힌트만 제공하도록 지시했습니다. 둘째, 교사가 미리 작성한 정확한 풀이 과정과 학생들이 자주 범하는 실수, 그에 맞는 피드백 요령을 문제별로 상세히 입력해 두었습니다. AI가 엉뚱한 오답을 내놓지 못하도록 막고, 학생이 스스로 생각하게 만든 것입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 AI의 도움을 받을 수 있었던 두 번째 연습 시간에는 성적이 어떻게 나왔나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 연습 시간의 성적만 보면 생성형 AI의 위력이 압도적이었습니다. 교과서만 본 통제집단의 평균 점수가 1점 만점에 0.28점이었는데, GPT 베이스 집단은 0.137점이 올라 무려 48%의 성적 향상을 기록했습니다. 교사의 풀이 정보가 담긴 GPT 튜터 집단은 0.361점이나 올라 통제집단보다 127%나 높은 점수를 받았습니다. 도구만 쥐여주면 단기 성과가 폭발적으로 오른다는 기존 연구들과 일치하는 결과입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 연습 시간에는 두 AI 집단 모두 엄청난 성과를 냈군요. 하지만 진짜 실력은 도구를 치운 세 번째 비보조 시험에서 드러났을 텐데요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 그 시험에서 충격적인 반전이 일어났습니다. 연습 문제와 개념적으로 매우 유사한 문제를 출제했는데도, GPT 베이스 집단의 시험 성적은 통제집단보다 0.054점, 즉 17%나 하락했습니다. AI 없이 공부한 학생들보다 오히려 시험을 훨씬 못 본 것입니다. 반면 안전장치가 있었던 GPT 튜터 집단은 통제집단과 통계적으로 차이가 없는 수준을 유지해, 부정적인 학습 저하 효과를 막아냈습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 도구 없이 공부한 학생들보다 17%나 성적이 떨어졌다니 심각한 결과네요. 정작 학생들 본인은 연습 시간에 점수가 잘 나왔으니 실력이 늘었다고 착각했을 것 같은데요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 정확히 그렇습니다. 연구진이 실험 후 학생들에게 자신의 시험 성과와 학습 정도를 스스로 평가하게 했더니, GPT 베이스 집단 학생들은 실제로 성적이 17%나 떨어졌음에도 자신이 남들보다 못 봤다거나 덜 배웠다고 전혀 인식하지 못했습니다. GPT 튜터 집단 역시 통제집단과 시험 성적이 같았지만 스스로는 훨씬 잘했다고 과대평가했습니다. AI가 만들어낸 높은 연습 점수가 학생들에게 자신의 실력이 늘었다는 깊은 학습 착각을 심어준 것입니다.</p><h3>Chapter 5. 목발 의존의 메커니즘과 지속 가능한 AI 설계 조건</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 학습 착각까지 겹쳤다면 문제가 더 심각한데요. 그런데 GPT 베이스가 수학 문제에서 오류를 꽤 많이 낸다고 알려져 있는데, 혹시 AI가 틀린 답을 알려줘서 학생들이 시험에서 그대로 틀린 건 아닐까요? 아니면 정말로 정답만 베끼느라 공부를 안 해서 성적이 떨어진 걸까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 연구진이 바로 그 두 가지 가설을 정밀하게 검증했습니다. 먼저 연습 문제 57개를 대상으로 GPT 베이스에 답을 열 번씩 반복해서 물어봤더니, 정답률은 평균 51퍼센트에 불과했습니다. 나머지 49퍼센트는 틀렸는데, 풀이 과정이 잘못된 논리 오류가 42퍼센트, 계산이 틀린 산술 오류가 8퍼센트였습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 정답률이 절반 수준이었다면 오답의 영향도 무시할 수 없을 것 같은데요. 실제로 이 오류가 시험 성적 하락으로 이어졌나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 흥미롭게도 그렇지 않았습니다. 연습 시간에는 논리 오류와 산술 오류 모두 학생들의 연습 점수를 떨어뜨렸습니다. 하지만 개념이 유사한 비보조 시험 문제에서는 GPT 베이스의 논리 오류가 성적에 통계적으로 유의미한 악영향을 미치지 않았습니다. 게다가 학생들이 풀이를 제대로 읽고 이해했다면 산술 오류 정도는 스스로 걸러냈을 텐데, 연습 점수에서 논리 오류와 산술 오류가 거의 비슷한 수준으로 점수를 깎아먹었습니다. 이는 학생들이 풀이를 검토하지 않고 답을 그대로 베꼈다는 증거입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오답이 전이된 게 아니라, 아예 생각하지 않고 답만 복사해 적었다는 뜻이군요. 학생들과 AI가 실제로 나눈 대화 로그에서도 이런 패턴이 확인됐나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 대화 로그 분석이 결정적인 증거를 보여줍니다. 연구진은 학생들의 질문을 문제 텍스트를 그대로 반복하거나 답을 달라고 요구하는 피상적 질문과, 스스로 풀이를 시도하거나 도움을 요청하는 비피상적 질문으로 분류했습니다. 첫 번째 세션에서 모든 문제를 통틀어 첫 상호작용을 분석해보니, 피상적 질문의 비율이 GPT 베이스 집단은 67퍼센트에 달한 반면, GPT 튜터 집단은 37퍼센트에 그쳤습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 두 집단의 차이가 아주 뚜렷하네요. GPT 튜터는 정답을 바로 주지 않고 힌트만 주도록 설계됐기 때문에 학생들이 자연스럽게 스스로 고민하게 된 거군요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. GPT 튜터의 가드레일은 두 가지 핵심 요소로 작동합니다. 첫째, 정답을 직접 알려주지 말고 단계별 힌트를 주도록 프롬프트를 설계해 학생들이 도구를 목발처럼 쓰는 것을 막았습니다. 둘째, 교사가 직접 작성한 문제별 정답 풀이와 학생들이 자주 저지르는 실수 정보를 프롬프트에 미리 넣어두어 환각으로 인한 오답을 차단했습니다. 덕분에 비보조 시험에서도 통제집단과 대등한 성적을 유지하며 학습을 보호할 수 있었습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 하지만 두 연구를 함께 놓고 보면, 이런 가드레일 설계만으로는 해결되지 않는 장기적인 과제도 남아 있는 것 같습니다. 일터와 교실 각각에서 어떤 한계가 지적됐나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 먼저 교실 현장의 GPT 튜터는 학생이 질문을 할 때만 반응하는 수동적인 도구라는 한계가 있습니다. 훌륭한 인간 교사는 학생의 오개념을 파악하기 위해 먼저 질문을 던지지만, 현재의 AI 튜터는 아직 그 수준에 미치지 못합니다. 그래서 연구진은 AI가 교사를 대체하기보다 교사를 돕는 코파일럿 형태로 결합하는 방향을 제안합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 일터에서도 비슷한 고민이 있을 것 같은데요. 앞서 고객지원 현장에서 최상위 숙련자들이 AI 제안을 따르면서 오히려 대화 품질이 소폭 하락했다는 점이 걸립니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 그 지점이 장기적인 데이터 고갈 우려로 이어집니다. 생성형 AI는 고숙련자의 암묵지와 뛰어난 문제 해결 데이터를 학습해 성능을 높입니다. 그런데 최고 숙련자들마저 AI의 제안에 의존해 독창적인 시도를 줄이게 되면, 다음 세대 AI 모델을 훈련할 새로운 양질의 데이터가 사라질 수 있습니다. 따라서 숙련 노동자가 AI 학습 데이터를 생산하는 데 기여한 몫을 어떻게 보상할 것인지도 중요한 과제로 남습니다.</p><h3>클로징</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 살펴본 두 연구는 생성형 AI가 가져올 생산성의 이면과 조건을 선명하게 보여줍니다. 일터에서는 저숙련자의 암묵지 습득을 도와 격차를 줄여주지만, 교실에서는 가드레일 없는 의존이 오히려 역량을 퇴보시킬 수 있다는 점이 인상 깊었습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 결국 중요한 것은 도구의 도입 여부가 아니라 어떻게 설계하고 평가하느냐입니다. AI의 도움을 받을 때의 단기 성과뿐만 아니라, AI가 없는 상태에서의 숙련 형성 지표를 함께 살펴야 합니다. 또한 인간을 대체하는 도구가 아니라 인간의 학습과 역량을 보완하는 방향으로 기술을 설계할 때 지속 가능한 생산성 향상이 가능할 것입니다.</p></div></details>
+      </main>
+    </article>
+  </div>
+
+  <script>
+(function(){
+  var modeBtn = document.getElementById('color-mode-btn');
+  if (modeBtn) {
+    modeBtn.addEventListener('click', function(){
+      var root = document.documentElement;
+      var current = root.getAttribute('data-color-mode');
+      var isDark = current ? current === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var next = isDark ? 'light' : 'dark';
+      root.setAttribute('data-color-mode', next);
+      try { localStorage.setItem('briefing-color-mode', next); } catch (e) {}
+    });
+  }
+  document.querySelectorAll('[data-copy-rss]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var url = btn.getAttribute('data-copy-rss');
+      if (!url || !navigator.clipboard) return;
+      var orig = btn.textContent;
+      navigator.clipboard.writeText(url).then(function(){
+        btn.textContent = 'RSS 주소 복사됨';
+        setTimeout(function(){ btn.textContent = orig; }, 1800);
+      });
+    });
+  });
+  document.querySelectorAll('[data-speed]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var rate = parseFloat(btn.getAttribute('data-speed') || '1');
+      var container = btn.closest('.audio-deck') || document;
+      var audio = container.querySelector('audio');
+      if (audio) audio.playbackRate = rate;
+      container.querySelectorAll('[data-speed]').forEach(function(b){
+        b.classList.toggle('active', b === btn);
+      });
+    });
+  });
+})();
+</script>
+  <script>
+  (function(){
+    var bar = document.getElementById('reading-progress');
+    window.addEventListener('scroll', function(){
+      if (!bar) return;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - doc.clientHeight;
+      bar.style.width = max > 0 ? Math.min(100, (doc.scrollTop / max) * 100) + '%' : '0%';
+    }, { passive: true });
+
+    var tocList = document.getElementById('toc-list');
+    var mainEl = document.getElementById('article-main');
+    if (tocList && mainEl) {
+      var secs = Array.prototype.slice.call(mainEl.querySelectorAll('section, details.transcript'));
+      var links = [];
+      secs.forEach(function(sec, idx){
+        if (!sec.id) sec.id = 'auto-sec-' + (idx + 1);
+        var label = sec.getAttribute('data-toc');
+        if (!label) {
+          var h = sec.querySelector('h2, summary');
+          label = h ? h.textContent.replace(/^[^가-힣a-zA-Z0-9]+/, '').trim() : ('섹션 ' + (idx + 1));
+        }
+        if (label.length > 22) label = label.slice(0, 22) + '…';
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.className = 'toc-link';
+        a.href = '#' + sec.id;
+        a.textContent = label;
+        li.appendChild(a);
+        tocList.appendChild(li);
+        links.push({ sec: sec, link: a });
+      });
+
+      if ('IntersectionObserver' in window && links.length) {
+        var obs = new IntersectionObserver(function(entries){
+          entries.forEach(function(entry){
+            if (entry.isIntersecting) {
+              links.forEach(function(item){
+                item.link.classList.toggle('active', item.sec === entry.target);
+              });
+            }
+          });
+        }, { rootMargin: '-15% 0px -72% 0px' });
+        links.forEach(function(item){ obs.observe(item.sec); });
+      }
+    }
+
+    var tf = document.getElementById('transcript-search');
+    if (tf) {
+      tf.addEventListener('input', function(){
+        var q = tf.value.trim().toLowerCase();
+        document.querySelectorAll('.transcript-body .turn').forEach(function(p){
+          p.classList.toggle('hidden', Boolean(q) && p.textContent.toLowerCase().indexOf(q) === -1);
+        });
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[종합과학·뇌인지] 디폴트 모드 네트워크 20년: 내적 서사와 의식의 뇌과학 | 2026.12.01 — Deep Dive Knowledge Briefing</title>
+  <link rel="alternate" type="application/rss+xml" title="Deep Dive Knowledge Briefing" href="../feed.xml" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" />
+  <script>
+(function(){
+  try {
+    var saved = localStorage.getItem('briefing-color-mode');
+    if (saved === 'dark' || saved === 'light') {
+      document.documentElement.setAttribute('data-color-mode', saved);
+    }
+  } catch (e) {}
+})();
+</script>
+  <style>
+    
+    :root {
+      --surface-page: #F5F7FA;
+      --surface-sheet: #FFFFFF;
+      --surface-subtle: #EDF1F6;
+      --ink-primary: #0F172A;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --accent: #1E40AF;
+      --accent-hover: #1E3A8A;
+      --accent-soft: #EBF2FF;
+      --speaker-alt: #0F766E;
+      --border: #D8E0EA;
+      --border-strong: #BAC6D6;
+      --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --font-serif: "Noto Serif KR", Georgia, serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) {
+        --surface-page: #0B1018;
+        --surface-sheet: #121A26;
+        --surface-subtle: #1A2434;
+        --ink-primary: #E6EDF6;
+        --ink-secondary: #B4C2D4;
+        --ink-muted: #7C8FA6;
+        --accent: #7FB3FF;
+        --accent-hover: #A5C8FF;
+        --accent-soft: #172742;
+        --speaker-alt: #5EEAD4;
+        --border: #233044;
+        --border-strong: #33455F;
+      }
+    }
+    :root[data-color-mode="dark"] {
+      --surface-page: #0B1018;
+      --surface-sheet: #121A26;
+      --surface-subtle: #1A2434;
+      --ink-primary: #E6EDF6;
+      --ink-secondary: #B4C2D4;
+      --ink-muted: #7C8FA6;
+      --accent: #7FB3FF;
+      --accent-hover: #A5C8FF;
+      --accent-soft: #172742;
+      --speaker-alt: #5EEAD4;
+      --border: #233044;
+      --border-strong: #33455F;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      line-height: 1.78;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); text-decoration: underline; }
+    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .masthead {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .masthead-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .channel-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface-subtle);
+      padding: 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .channel-tab {
+      padding: 0.38rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-decoration: none;
+    }
+    .channel-tab:hover { color: var(--ink-primary); text-decoration: none; }
+    .channel-tab.active {
+      background: var(--surface-sheet);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .masthead-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.36rem 0.72rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tool-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      background: transparent; z-index: 40; pointer-events: none;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; background: var(--accent);
+      transition: width 80ms linear;
+    }
+    .reader-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.25rem;
+    }
+    @media (min-width: 1040px) {
+      .reader-shell {
+        grid-template-columns: 210px minmax(0, 740px);
+        justify-content: space-between;
+        align-items: start;
+      }
+    }
+    .toc-rail {
+      display: none;
+    }
+    @media (min-width: 1040px) {
+      .toc-rail {
+        display: block;
+        position: sticky;
+        top: 1.5rem;
+        padding-right: 0.75rem;
+        border-right: 1px solid var(--border);
+      }
+    }
+    .toc-heading {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin: 0 0 0.65rem;
+    }
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .toc-link {
+      display: block;
+      font-size: 0.83rem;
+      line-height: 1.4;
+      color: var(--ink-muted);
+      padding: 0.25rem 0.45rem;
+      border-radius: 5px;
+      text-decoration: none;
+    }
+    .toc-link:hover { color: var(--ink-primary); text-decoration: none; background: var(--surface-subtle); }
+    .toc-link.active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .paper-sheet {
+      background: var(--surface-sheet);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.25rem 2.25rem 2.75rem;
+    }
+    @media (max-width: 640px) {
+      .paper-sheet { padding: 1.4rem 1.15rem 2rem; border-radius: 10px; }
+    }
+    .date-meta {
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      margin-bottom: 0.55rem;
+    }
+    h1 {
+      font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+      line-height: 1.32;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.9rem;
+      color: var(--ink-primary);
+    }
+    .meta-tags, .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0.75rem 0 0.9rem;
+    }
+    .tag, .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.22rem 0.62rem;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+    .tag.primary, .badge:first-child {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+    .tag.muted, .badge.outline {
+      background: transparent;
+      color: var(--ink-muted);
+    }
+    .wos-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.1rem 0.44rem;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      vertical-align: middle;
+    }
+    .subtitle {
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      line-height: 1.7;
+      color: var(--ink-secondary);
+      margin: 0.6rem 0 1.4rem;
+    }
+    .audio-deck {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.05rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+    .audio-deck-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .audio-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+    .speed-group { display: inline-flex; gap: 0.25rem; }
+    .speed-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.18rem 0.48rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .speed-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .speed-btn.active { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .speed-btn.active { color: #0B1018; }
+    audio { width: 100%; height: 38px; display: block; }
+    main { max-width: 68ch; }
+    .tldr-box {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 1.05rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0 2rem;
+    }
+    .tldr-box h2 {
+      margin: 0 0 0.55rem;
+      padding: 0;
+      border: none;
+      font-size: 1.02rem;
+      color: var(--accent);
+    }
+    .tldr-box ul { margin: 0; padding-left: 1.2rem; }
+    .tldr-box li { margin-bottom: 0.4rem; }
+    .tldr-box li:last-child { margin-bottom: 0; }
+    section { margin: 2.15rem 0; scroll-margin-top: 1.2rem; }
+    section > h2 {
+      font-size: 1.2rem;
+      letter-spacing: -0.015em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+      margin: 0 0 0.95rem;
+      color: var(--ink-primary);
+    }
+    section p { margin: 0 0 0.9rem; color: var(--ink-primary); }
+    section p:last-child { margin-bottom: 0; }
+    .body-sec {
+      margin: 1.4rem 0;
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--border);
+    }
+    .body-sec h3 {
+      font-size: 1.04rem;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .sec-idx { color: var(--accent); margin-right: 0.2rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    .analysis-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: 2px solid var(--border-strong);
+    }
+    .analysis-table th, .analysis-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 0.85rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .analysis-table thead th {
+      background: var(--surface-subtle);
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .analysis-table tbody th {
+      width: 27%;
+      font-weight: 600;
+      color: var(--ink-primary);
+      background: transparent;
+    }
+    .quote-block {
+      background: var(--surface-subtle);
+      border-left: 3px solid var(--border-strong);
+      margin: 1.1rem 0;
+      padding: 1rem 1.2rem;
+      border-radius: 0 8px 8px 0;
+    }
+    .quote-en {
+      font-family: var(--font-serif);
+      font-size: 0.96rem;
+      line-height: 1.68;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .quote-kr {
+      font-size: 0.94rem;
+      margin: 0 0 0.4rem;
+      color: var(--ink-secondary);
+    }
+    .quote-block footer {
+      font-size: 0.81rem;
+      color: var(--ink-muted);
+    }
+    .chapter-list, .source-list { padding-left: 1.25rem; }
+    .chapter-list li, .source-list li { margin-bottom: 0.45rem; }
+    .src-venue, .sep { color: var(--ink-muted); }
+    .usage-meta {
+      margin-top: 2rem;
+      padding-top: 0.9rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+    .transcript {
+      margin-top: 2.5rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+    .transcript summary {
+      cursor: pointer;
+      padding: 0.95rem 1.15rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--ink-primary);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .transcript summary::-webkit-details-marker { display: none; }
+    .transcript summary::after {
+      content: "펼치기";
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .transcript[open] summary::after { content: "접기"; }
+    .transcript-body {
+      padding: 0.25rem 1.2rem 1.35rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .transcript-filter {
+      width: 100%;
+      margin: 0.9rem 0 1rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    .cast-box {
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin: 0.85rem 0 1.2rem;
+      font-size: 0.88rem;
+    }
+    .cast-reason { color: var(--ink-muted); font-size: 0.83rem; margin-top: 0.2rem; }
+    .transcript-body h3 {
+      font-size: 1rem;
+      margin: 1.4rem 0 0.6rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .turn { margin: 0.7rem 0; line-height: 1.74; font-size: 0.94rem; }
+    .turn.hidden { display: none; }
+    .speaker {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-right: 0.4rem;
+    }
+    .speaker.s2 { color: var(--speaker-alt); }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="reading-progress"></div></div>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <nav class="channel-tabs" aria-label="브리핑 채널 전환">
+        <a class="channel-tab" href="../../index.html">글로벌 모닝 뉴스</a>
+        <a class="channel-tab active" href="../index.html">Deep Dive 심층 연구</a>
+      </nav>
+      <div class="masthead-tools">
+        <button type="button" class="tool-btn" data-copy-rss="https://dndlr56.github.io/nyt-briefing/deep/feed.xml">RSS 주소 복사</button>
+        <button type="button" class="tool-btn" id="color-mode-btn">화면 테마 전환</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="reader-shell">
+    <aside class="toc-rail" aria-label="문서 목차">
+      <a class="back-link" href="../index.html">아카이브 목록으로</a>
+      <p class="toc-heading">문서 구성</p>
+      <ul class="toc-list" id="toc-list"></ul>
+    </aside>
+
+    <article class="paper-sheet">
+      <header>
+        <div class="date-meta">2026년 12월 01일 (Tue) KST</div>
+        <h1>디폴트 모드 네트워크 20년: 내적 서사와 의식의 뇌과학</h1>
+      </header>
+      <div class="audio-deck">
+          <div class="audio-deck-top">
+            <span class="audio-title">오디오 브리핑 / 2인 대화 (지수(진행), 현수(해설)) (00:22:11)</span>
+            <div class="speed-group" role="group" aria-label="재생 배속">
+              <button type="button" class="speed-btn active" data-speed="1">1.0x</button>
+              <button type="button" class="speed-btn" data-speed="1.25">1.25x</button>
+              <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
+              <button type="button" class="speed-btn" data-speed="1.75">1.75x</button>
+            </div>
+          </div>
+          <audio controls preload="metadata" src="../episodes/deep_dive_2026-12-01_science_mind_203832.mp3"></audio>
+        </div>
+      <main id="article-main">
+        <div class="meta-tags">
+  <span class="tag primary">🧠 종합과학·뇌인지</span>
+  <span class="tag">인지신경과학·의식</span>
+  <span class="tag muted">1편 심층 분석</span>
+</div>
+<p class="subtitle">외부 과제 시 억제되던 뇌 회로에서 기억·언어·자아를 통합해 내적 서사를 방송하는 인지 허브로 재정립된 DMN 연구 20년 종합</p>
+
+
+<section id="sec-tldr" class="tldr-box" data-toc="핵심 요약">
+  <h2>핵심 요약</h2>
+  <ul><li>1997년 Shulman의 PET 메타분석과 2001년 Raichle의 대사 연구가 밝힌 과제 유발 억제 영역을 바탕으로, 2003년 Menon과 Greicius가 후측대상피질(PCC)과 내측전전두피질(mPFC)을 잇는 기능적 연결망을 규명하며 디폴트 모드 네트워크(DMN)라는 명칭을 확립한 지 20년 만에 관련 논문은 8,000편을 넘어섰다.</li><li>DMN의 간접적 인지 기능은 전측 뇌섬엽이 이끄는 현저성 네트워크가 외부 자극을 포착해 전두두정엽 제어망을 켜고 DMN을 끄는 빠른 네트워크 전환 메커니즘에서 비롯되며, 뇌전증 환자 3명의 두개내 뇌파에서 휴식 시 76~200Hz 고주파 감마 대역이 상승하고 과제 수행 시 억제됨으로써 혈관 반응이 아닌 신경 기원이 입증되었다.</li><li>8,000건 이상의 과제 기반 fMRI 메타분석에 따르면 DMN 노드들은 자기 참조 판단, 사회적 인지, 일화 기억, 언어·의미 기억(좌측 각회 PGp 영역 등), 마음 방황 등 5대 영역에서 중첩되며, 서로 다른 임상 질환(알츠하이머병의 PCC·해마 손상 대 우울증의 복내측 전전두피질 손상)에서 기능이 해리된다.</li><li>Menon은 DMN이 단일 기능의 균일한 회로가 아니라 배측·복측 PCC 및 후팽대피질(RSC)로 분화된 다중 하위 네트워크와 수렴 지대로 구성되어 있으며, 유년기 혼잣말의 내면화에서 유래한 &#x27;내적 서사&#x27;와 &#x27;사고의 프레임&#x27;을 뇌 전역에 방송함으로써 개인적·사회적 자아와 의식의 연속성을 구축한다는 통합 모형을 제시한다.</li></ul>
+</section>
+
+<section id="sec-1" data-toc="1. 핵심 문제의식 및 테제">
+  <h2>1. 핵심 문제의식 및 테제</h2>
+  <p>과거 뇌영상 연구에서 인지 과제를 수행할 때 활동이 오히려 감소하는 뇌 영역들은 기준선 설정의 부산물이나 잡음으로 치부되어 분석에서 제외되곤 했다. 그러나 1990년대 후반 Shulman 등의 PET 메타분석과 Raichle 등의 산소 추출 분율 측정을 거치며, 시각·청각·작업기억 등 과제 종류와 무관하게 일관되게 억제되는 해부학적 영역들이 존재한다는 사실이 드러났다. 이후 Menon과 Greicius가 2003년 PNAS 논문에서 이들 영역이 휴식기와 수동적 지각 상태에서도 시간적으로 동기화된 내재적 네트워크를 이룬다는 점을 입증하면서, 뇌과학은 외부 자극 처리 중심의 관점에서 내적·자발적 사고 시스템으로 시야를 넓혔다.</p><p>지난 20년간 자기 참조, 타인의 마음 추론, 일화 기억 회상, 언어 이해, 마음 방황 분야에서 8,000건이 넘는 DMN 연구가 축적되었지만 각 영역은 독립된 실험 패러다임으로 분절되어 단일한 이론으로 엮이지 못했다. 저자인 Vinod Menon은 DMN을 단순한 &#x27;휴식 상태 회로&#x27;나 단일 기능을 수행하는 동질적 집단으로 보는 기존 통념을 반박한다. 대신 외부 자극에 따른 네트워크 전환이라는 간접적 역할과 개별 노드가 수행하는 다섯 가지 직접적 인지 기능을 하나로 엮어, DMN이 기억·언어·의미 표상을 통합해 일관된 내적 서사를 생성하고 이를 뇌 전역에 방송하는 허브 시스템이라는 통합 모델을 제안한다.</p>
+</section>
+
+<section id="sec-2" data-toc="2. 연구 설계 및 검증 구조">
+  <h2>2. 연구 설계 및 검증 구조</h2>
+  <p>이 종설은 20년간 축적된 다층적 신경과학 근거를 종합하여 DMN의 인과적 작동 원리와 기능적 아키텍처를 재구성한다. 저자는 1997년 시각 정보 처리 9개 PET 연구 메타분석과 2001년 정량적 대사·순환 측정을 출발점으로, 0.1Hz 이하의 저주파 자발적 요동을 활용한 휴식기 기능적 연결성 분석과 8,000건 이상의 과제 기반 fMRI 메타분석 결과를 교차 검토한다. 여기에 알츠하이머병, 조현병, 우울증, 해리 장애 및 좌측 각회 병변 환자 연구를 대조하여 특정 DMN 노드의 손상이 기억 상실이나 마음 방황 감소로 직결되는 임상적 해리를 근거로 삼는다.</p><p>특히 혈류 변화에 의존하는 fMRI가 가질 수 있는 혈관성·기준선 인공물의 한계를 넘기 위해 전기생리학 및 동물 실험 데이터를 핵심 검증 수단으로 결합한다. 난치성 뇌전증 환자의 mPFC와 PCC에 직접 전극을 삽입해 측정한 두개내 뇌파(iEEG)에서 인지 과제 중 76~200Hz 감마파 억제가 확인되었으며, 동적 인과 모델링(DCM)과 정보이론 분석으로 네트워크 간 신호 유출 방향을 추적했다. 나아가 설치류 뇌의 광유전학 자극, 광섬유 측광법, 그리고 감각 자극 후 200밀리초 내 정보 공유와 1초 내 전역 변동을 포착한 이광자 칼슘 이미징 결과까지 끌어들여 인간에서 관찰된 네트워크 전환과 전역 방송의 세포·회로 수준 기전을 뒷받침한다.</p>
+</section>
+
+<section id="sec-3" data-toc="3. 본문 핵심 분석 및 메커니즘">
+  <h2>3. 본문 핵심 분석 및 메커니즘</h2>
+  <div class='body-sec'><h3><span class='sec-idx'>1.</span> 1. 과제 유발 억제에서 내재적 네트워크 발견까지: 단일 기능 가설의 붕괴</h3><p>1997년 Shulman 등은 9개의 시각 정보 처리 PET 실험을 메타분석해 능동적 과제 수행 시 수동적 응시 상태보다 혈류가 일관되게 감소하는 영역으로 후측대상피질·쐐기앞소엽(BA 31/7), 좌측 하두정엽(BA 39/40), 내측전전두피질(BA 8·9·10·32), 좌측 하측두이랑(BA 20) 등을 지목했다. 2001년 Raichle 등은 산소 추출 분율을 정량 측정해 이들 영역이 휴식기 평균 대비 추가 활성화를 보이지는 않지만 기준선 상태에서 긴장성 활동을 유지한다는 의미로 &#x27;디폴트 모드&#x27;라는 개념을 도입했다. 결정적으로 2002년 센다이 학회 발표와 2003년 PNAS 논문에서 Greicius와 Menon은 작업기억 과제 중 억제되는 PCC와 mPFC를 씨앗 영역으로 삼아 휴식기 연결성을 분석했고, 두 영역이 0.1Hz 이하 저주파 요동으로 강하게 결합되어 있는 반면 과제 수행 시 활성화되는 외측 전전두피질과는 유의한 음의 상관관계를 보임을 입증해 DMN의 실체를 확립했다.</p><p>발견 초기에는 DMN 전체를 의식의 흐름을 감시하는 단일 시스템으로 간주하려는 시도가 있었으나, 임상 신경영상 연구들은 곧바로 단일 기능 가설의 한계를 드러냈다. 알츠하이머병 환자의 기억력 저하는 주로 PCC, 후팽대피질(RSC), 내측측두엽(MTL)의 기능 저하와 맞물려 나타난 반면, 우울증 환자의 반추 증상은 복내측 전전두피질과 인접 문측·슬하 대상피질의 이상에 집중되었다. 이는 DMN 내부 노드들이 질환과 인지 증상에 따라 서로 분리된 역할을 수행하며 단일한 심리적 꼬리표를 붙일 수 없음을 보여준 초기 근거였다.</p></div><div class='body-sec'><h3><span class='sec-idx'>2.</span> 2. 현저성 네트워크에 의한 억제와 네트워크 전환의 신경 기전</h3><p>외부 자극에 집중해야 하는 목표 지향적 과제에서 DMN이 제때 억제되지 못하면 순간적인 주의 이탈과 수행 오류가 발생한다. 시행별 뇌 활동과 반응 시간을 추적한 연구에서 주의 이탈 시 PCC, 쐐기앞소엽, 각회(AG)의 억제 폭이 줄어드는 동시에 감각 자극 유발 반응이 저하되고 전두·두정 피질이 과활성화되는 패턴이 확인되었다. 동적 인과 모델링과 정보 흐름 분석에 따르면 이러한 전환의 사령탑은 전측 뇌섬엽과 배측 전측대상피질에 닻을 내린 현저성 네트워크다. 전측 뇌섬엽이 행동적으로 중요한 외부 자극을 상향식으로 포착하면, 작업기억과 주의를 담당하는 외측 전두두정엽 제어 네트워크를 가동시키는 동시에 DMN 노드를 끄는 인과적 허브로 작동한다.</p><p>이러한 DMN 억제가 영상 분석 기법이나 혈류 역학적 인공물이 아니라 실제 신경세포 수준의 억제라는 사실은 침습적 기록과 동물 실험으로 확정되었다. 난치성 뇌전증 환자 3명의 mPFC와 PCC에서 직접 뇌전위를 기록한 두개내 뇌파 연구에서 휴식 상태에서는 76~200Hz 고주파 감마 대역 전력이 선택적으로 높았으나, 손가락 움직임·시각·언어·공간 주의·암산 과제 중에는 일시적인 고감마 신경 억제가 뚜렷이 나타났다. 최근 설치류 뇌를 대상으로 한 광유전학 자극과 광섬유 측광 실험 역시 현저성 네트워크 유사 허브의 활성화가 DMN 억제를 인과적으로 유도함을 재검증했다.</p></div><div class='body-sec'><h3><span class='sec-idx'>3.</span> 3. 다섯 가지 직접 인지 영역에서의 노드별 기능 분화와 수렴</h3><p>메타분석을 통해 DMN이 휴식기뿐 아니라 자기 참조, 사회적 인지, 일화 기억, 언어·의미 기억, 마음 방황이라는 다섯 가지 인지 과제에서 휴식 기준선 이상으로 직접 활성화된다는 점이 밝혀졌다. 자기 참조 판단(성격 형용사가 자신에게 맞는지 평가하는 과제)에서는 PCC가 다른 DMN 노드의 활동을 상향 조절하는 허브 역할을 맡고, mPFC는 자신과 친밀한 타인을 구별하고 정서적 재평가를 수행하며, 좌측 각회는 개인과 관련된 의미 정보를 인출한다. 사회적 인지에서는 PCC가 자기-타인 경계를 구분하고 mPFC가 타인의 마음 상태를 추적하는 한편, 우측 각회와 측두두정접합부는 타인의 신념을 표상하고 행동을 예측한다. 특히 자연스러운 이야기를 공유할 때 두 사람의 DMN 활동이 동기화되며, 그 동기화 강도는 친구와 지인 등 사회적 친밀도에 비례한다.</p><p>일화 기억에서는 해마가 성공적인 부호화와 인출 자체를 추적하고, 피질 노드인 PCC(자전적 회상), RSC(공간 탐색), mPFC(부호화 조절), 좌측 AG(기억 내용의 정교화)가 주관적 체험의 세부 가치와 정서를 채운다. 언어와 의미 기억 영역에서는 좌측 각회의 PGp 세부 구역이 낱말 범주화와 문장 이해에서 휴식기 이상의 활성을 보이며, 화자와 청자가 대화할 때 청자의 mPFC는 화자의 뇌 활동을 선행 예측하고 PCC는 화자의 발화에 반응해 서사 이해도를 높인다. 또한 24개 영상 연구 메타분석과 생각 표집 탐침 실험에서 마음 방황 직전 mPFC·쐐기앞소엽·양측 각회가 활성화되었으며, 좌측 각회 손상 환자에서 마음 방황이 뚜렷하게 감소해 DMN의 인과적 관여가 입증되었다.</p></div><div class='body-sec'><h3><span class='sec-idx'>4.</span> 4. 통합 모형: 내적 서사 구축과 &#x27;사고의 프레임&#x27; 전역 방송</h3><p>Menon은 다섯 영역에 흩어진 기능을 하나로 묶는 상위 원리로 &#x27;내적 서사의 통합과 방송&#x27; 모형을 제시한다. DMN은 일화 기억, 자신과 세상에 대한 의미 지식, 가치 판단, 내적 언어를 결합해 시간적 연속성을 지닌 &#x27;인식론적 자아&#x27;의 내적 독백이자 대화를 만들어낸다. 외부 자극에 대응해야 할 때는 현저성 네트워크의 개입으로 이 방송이 잠시 정지되었다가, 과제 종료 후 개인적으로 중요한 사건 표상을 갱신한 채 다시 내적 서사를 이어간다. 저자는 이러한 내적 서사의 발달적 기원이 유년기 아동이 행동을 조절하기 위해 소리 내어 하던 혼잣말이 점차 소리 없는 내적 언어로 내면화된다는 비고츠키의 발달 이론에 맞닿아 있을 가능성을 제기한다.</p><p>해부학적으로 DMN이 이처럼 전역 방송 허브가 될 수 있는 이유는 일차 감각·운동 피질에서 측지 거리가 가장 먼 이종모달 연합 피질의 최상단 위계에 놓여 있고, PCC가 짧은 경로 길이를 가진 지역·전역 허브로 기능하기 때문이다. 실제로 인간 fMRI의 동적 인과 모델링과 두개내 뇌파 정보이론 분석에서 휴식기와 기억 형성기 모두 DMN(PCC·mPFC)이 감각·운동 피질과 전두두정엽 네트워크로부터 받는 영향보다 그들을 향해 내보내는 순 인과 유출이 더 컸다. DMN은 다른 뇌 영역보다 느린 시간 척도로 정보를 누적해 이야기나 기억 회상 속 사건 경계를 포착하며, 영화의 프레임처럼 한 상태에서 다음 상태로 전환되는 &#x27;사고의 프레임&#x27;을 형성한다. 설치류 이광자 칼슘 이미징에서 감각 자극 후 200밀리초 내에 뇌 영역 간 과제 정보가 공유되고 1초 내에 전역 변동 모드가 감각 정보를 훼손하지 않는 직교 모드로 행동 상태를 전파한 현상은 인간 DMN의 전역 방송 메커니즘을 설명하는 유력한 단서다. 다만 최근 고해상도 개인화 연구는 PCC가 단일 덩어리가 아니라 배측 PCC, 복측 PCC, RSC가 서로 얽힌 다중 하위 네트워크와 이를 잇는 수렴 지대(연결 허브)로 이루어져 있음을 보여준다.</p></div><div class='body-sec'><h3><span class='sec-idx'>5.</span> 5. 방법론적 난제: 관찰자 효과와 시공간 해상도·동물 모델의 경계</h3><p>DMN의 동역학을 완전히 규명하는 데는 물리학의 슈뢰딩거 효과에 비견되는 근본적 난제가 놓여 있다. 외부 자극이 없는 상태에서 일어나는 내적 정신 과정을 측정하기 위해 외부 탐침이나 과제를 도입하는 순간, 현저성 네트워크가 작동해 측정하려던 원래의 내적 뇌 상태가 교란되거나 억제되기 때문이다. 여기에 현재 뇌영상 장비의 기술적 한계가 겹친다. fMRI는 공간 해상도는 높지만 시간 해상도가 느려 외부 자극 처리에서 DMN 억제와 후속 전역 신호 전달로 이어지는 밀리초 단위 흐름을 추적하기 어렵고, 반대로 EEG와 MEG는 시간 해상도는 빠르지만 뇌 정중앙 깊숙이 파묻힌 PCC, RSC, 복내측 mPFC와 내측측두엽 해마의 신호를 정밀하게 분리해내지 못한다.</p><p>직접 전극을 삽입하는 두개내 뇌파 역시 한계를 안고 있다. 난치성 뇌전증 수술 환자의 발작 초점이 대개 PCC, RSC, 복내측 mPFC에 위치하지 않기 때문에 동일 환자의 여러 대뇌 엽에 걸쳐 DMN 노드들을 촘촘히 동시 기록한 데이터가 극히 희소하다. 세포 수준의 인과 검증을 위해 설치류 광유전학과 칼슘 이미징이 유망한 대안으로 쓰이고 있으나, 설치류나 비인간 영장류 모델은 인간 DMN의 고유한 핵심 기능인 마음 방황, 복합 언어, 추상적 의미 인지를 다룰 수 없다. 끝으로 저자는 아동과 청소년 연구가 대부분 휴식기 연결성에만 머물러 있음을 지적하며, 자아 개념과 내적 언어의 발달 궤적을 밝히기 위한 과제 기반 종단 fMRI 연구가 시급하다고 강조한다.</p></div>
+</section>
+
+<section id="sec-4" data-toc="4. 주요 수치·내용 요약표">
+  <h2>4. 주요 수치·내용 요약표</h2>
+  <div class="table-wrap">
+    <table class="analysis-table">
+      <thead><tr><th scope="col">항목</th><th scope="col">원문 핵심 내용</th></tr></thead>
+      <tbody><tr><th scope='row'>후측대상피질 (PCC) 및 후팽대피질 (RSC)</th><td>자전적 일화 기억 회상과 공간 탐색을 담당하며, 짧은 경로 길이를 가진 전역·지역 허브로서 외부·내부 사건 경계를 지속 추적한다. 최근 연구에서는 배측 PCC, 복측 PCC, RSC가 서로 다른 기능적 하위 네트워크와 수렴 지대를 형성함이 밝혀졌다.</td></tr><tr><th scope='row'>내측전전두피질 (mPFC)</th><td>자신과 친밀한 타인의 구분, 가치 판단, 정서 재평가, 마음 방황 생성 및 대화 중 화자 뇌 활동 예측에 관여한다. 우울증의 반추 증상은 주로 복내측 mPFC 및 인접 슬하 대상피질 이상과 연관된다.</td></tr><tr><th scope='row'>좌측·우측 각회 (AG) 및 PGp 구역</th><td>좌측 AG는 개인·의미 기억 인출과 일화 기억 정교화를 맡으며 특히 PGp 구역은 낱말 범주화와 문장 이해에서 휴식기 이상으로 활성화된다. 우측 AG는 타인의 신념과 행동 예측에 특화되어 있고, 좌측 AG 손상 환자는 마음 방황이 뚜렷하게 줄어든다.</td></tr><tr><th scope='row'>해마 및 내측측두엽 (MTL)</th><td>기억의 성공적 부호화와 인출을 추적하며 피질 DMN 노드들과 협력해 일화 기억의 주관적 체험을 구성한다. 알츠하이머병에서는 해마와 PCC·RSC 간 공활성화 결손이 두드러진다.</td></tr><tr><th scope='row'>현저성 네트워크 (전측 뇌섬엽·배측 전측대상피질)</th><td>삼중 네트워크 모델의 전환 허브로, 행동적으로 중요한 외부 자극을 감지하면 전두두정엽 제어망을 활성화하고 DMN을 억제한다. 이 전환이 실패하면 과제 중 주의 이탈과 반응 오류가 발생한다.</td></tr><tr><th scope='row'>다층적 검증 수치 및 핵심 지표</th><td>Shulman(1997) 9개 PET 연구 메타분석, 2003년 이후 PubMed 8,000편 이상 논문 및 8,000건 이상 과제 fMRI 메타분석, 마음 방황 24개 영상 연구 메타분석, 뇌전증 환자 3인 iEEG(76~200Hz 고감마 억제), 설치류 200ms 정보 공유 및 1초 전역 변동 모드.</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="sec-5" data-toc="5. 원문 핵심 문장 발췌">
+  <h2>5. 원문 핵심 문장 발췌</h2>
+  <blockquote class='quote-block'><p class='quote-en'>“I argue that the DMN integrates and broadcasts memory, language, and semantic representations to create a coherent “internal narrative” reflecting our individual experiences.”</p><p class='quote-kr'>나는 DMN이 기억, 언어, 의미 표상을 통합하고 방송함으로써 우리의 개별적 경험을 반영하는 일관된 &#x27;내적 서사&#x27;를 만들어낸다고 주장한다.</p><footer>Vinod Menon (Neuron, 2023)</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“In sum, suppression of the DMN and network switching to engage the cognitive control networks are implemented by a common mechanism, and involve flexible causal hubs anchored in the salience network.”</p><p class='quote-kr'>요약하면, DMN의 억제와 인지 제어 네트워크를 가동하기 위한 네트워크 전환은 공통된 메커니즘으로 구현되며, 여기에는 현저성 네트워크에 자리한 유연한 인과적 허브가 관여한다.</p><footer>Vinod Menon (Neuron, 2023)</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“internal mental processes cannot be studied without external stimuli, yet once exposed to external probes, internal mental and brain states are altered and disrupted, similar to the Schrodinger effect in physics.”</p><p class='quote-kr'>내적 정신 과정은 외부 자극 없이 연구할 수 없지만, 일단 외부 탐침에 노출되면 물리학의 슈뢰딩거 효과처럼 내적 정신 상태와 뇌 상태가 변형되고 교란되고 만다.</p><footer>Vinod Menon (Neuron, 2023)</footer></blockquote>
+</section>
+
+<section id="sec-6" data-toc="6. 원문이 밝힌 한계 및 경계 조건">
+  <h2>6. 원문이 밝힌 한계 및 경계 조건</h2>
+  <ul><li>내적 사고를 측정하기 위해 외부 자극이나 질문 탐침을 제시하면 현저성 네트워크가 개입해 원래의 자발적 뇌 상태를 교란하는 물리학의 슈뢰딩거 효과와 유사한 실험적 한계가 존재한다.</li><li>fMRI는 시간 해상도가 낮아 빠른 전역 신호 유출 경로를 추적하기 어렵고, EEG·MEG는 내측 피질 깊숙한 PCC·RSC·mPFC 및 해마에 대한 공간 해상도가 떨어지며, 두개내 뇌파(iEEG)는 이들 핵심 DMN 노드가 뇌전증 발작 초점인 경우가 드물어 다중 엽 동시 기록 표본이 부족하다.</li><li>설치류 광유전학 및 칼슘 이미징은 세포 수준의 인과 기전을 밝히는 데 필수적이지만, 마음 방황·언어·고차원 의미 인지와 같은 인간 특유의 DMN 기능은 설치류나 비인간 영장류 모델의 연구 범위를 벗어난다.</li><li>DMN이 단일 균일 네트워크가 아니라 상호 교차하는 하위 네트워크와 수렴 지대로 나뉜다는 사실이 밝혀짐에 따라, 하위 네트워크별 활성·억제 패턴과 개인차, 그리고 유아·청소년기 내적 언어 발달에 따른 종단적 변화 기전은 아직 충분히 규명되지 않았다.</li></ul>
+</section>
+
+<section id="sec-7" data-toc="7. 결론 및 연구·실천적 함의">
+  <h2>7. 결론 및 연구·실천적 함의</h2>
+  <ul><li>DMN은 단순한 휴식기 회로가 아니라, 현저성 네트워크에 의한 외부 과제 전환(간접적 역할)과 자기 참조·사회적 인지·일화 기억·언어·마음 방황 처리(직접적 역할)가 역동적으로 맞물려 작동하는 핵심 뇌 시스템이다.</li><li>DMN은 개별 노드의 기억·언어·의미 연산을 통합해 시간적 연속성을 지닌 &#x27;내적 서사&#x27;를 구축하며, 이는 내면 성찰을 담당하는 &#x27;개인적 자아&#x27;와 타인의 관점을 조망하고 관계를 조율하는 &#x27;사회적 자아&#x27;를 형성해 인간 의식의 필수 토대를 이룬다.</li><li>DMN의 짧은 경로 길이와 최상위 연합 피질 위계는 느린 시간 척도의 사건 경계 통합과 뇌 전역으로의 &#x27;사고의 프레임&#x27; 방송을 가능하게 하며, 이 전환 과정이 적절히 조율되면 창의적 문제 해결을 돕지만 오작동하면 주의 이탈이나 알츠하이머병·우울증·해리 장애 같은 병리로 이어진다.</li><li>향후 연구는 DMN 하위 네트워크와 수렴 지대의 정밀 기능 해부, 다중 엽 iEEG와 설치류 인과 조작의 결합, 그리고 혼잣말의 내면화가 서사적 정체성으로 발전하는 과정을 추적하는 아동·청소년 대상 과제 기반 종단 fMRI 연구로 나아가야 한다.</li></ul>
+</section>
+
+<section id="sec-8" data-toc="8. 오디오 챕터 구성">
+  <h2>8. 오디오 챕터 구성</h2>
+  <ol class="chapter-list"><li><strong>Ch.1. 잡음에서 뇌과학의 주역으로: DMN 발견과 단일 기능론의 한계</strong> — 1997년 Shulman의 PET 메타분석과 2001년 Raichle의 &#x27;디폴트 모드&#x27; 개념이 어떻게 2003년 Greicius와 Menon의 DMN 네트워크 규명으로 이어졌는지 짚는다. 이어 알츠하이머병과 우울증에서 서로 다른 DMN 노드가 손상되는 임상 사례를 통해 왜 초기 단일 기능 가설이 깨졌는지 설명한다.</li><li><strong>Ch.2. 꺼져야 집중한다: 현저성 네트워크 전환과 신경 기원 입증</strong> — 외부 과제 중 DMN 억제가 실패할 때 발생하는 주의 이탈 메커니즘과, 전측 뇌섬엽 중심의 현저성 네트워크가 제어망과 DMN을 전환하는 삼중 네트워크 원리를 다룬다. 혈류 가짜 신호 논란을 잠재운 뇌전증 환자 두개내 뇌파(iEEG)와 설치류 광유전학 검증 결과를 확인한다.</li><li><strong>Ch.3. 내면의 다섯 무대: 자아·사회·기억·언어·마음 방황의 수렴</strong> — 8,000건 이상의 과제 기반 fMRI 메타분석에서 입증된 DMN의 5대 직접 인지 기능을 노드별로 분해해 살펴본다. 특히 화자-청자 간 뇌 동기화와 사회적 친밀도에 따른 공명, 좌측 각회 PGp 영역과 병변 연구가 보여주는 인과적 증거를 정리한다.</li><li><strong>Ch.4. 내적 서사와 사고의 프레임: 통합 모형과 다중 하위 회로</strong> — Menon이 제시한 통합 모형의 핵심인 &#x27;내적 서사&#x27; 구축과 비고츠키의 내적 언어 발달 가설을 소개한다. 이어 DMN이 느린 시간 척도로 사건 경계를 통합하고 뇌 전역으로 &#x27;사고의 프레임&#x27;을 방송하는 구조적·인과적 근거와 최근 밝혀진 PCC 하위 네트워크 분화 구조를 짚는다.</li><li><strong>Ch.5. 남은 숙제: 슈뢰딩거 효과와 측정 기술·발달 연구의 경계</strong> — 내적 사고를 재려 할수록 측정 행위가 상태를 교란하는 슈뢰딩거 효과 등 DMN 연구가 직면한 방법론적 한계를 정리한다. fMRI·EEG·iEEG와 설치류 모델이 각각 넘지 못하는 한계선과 향후 아동·청소년 종단 과제 연구의 필요성을 짚으며 마무리한다.</li></ol>
+</section>
+
+<section id="sec-sources" data-toc="원문 출처">
+  <h2>원문 출처</h2>
+  <ul class="source-list"><li><span class='wos-badge'>SCIE</span> <strong>20 years of the default mode network: A review and synthesis</strong> <span class='src-venue'>(Neuron (OpenAlex OA), 2023-05-10)</span> <a href='https://doi.org/10.1016/j.neuron.2023.04.023' target='_blank' rel='noopener'>원문 보기</a> <span class='sep'>/</span> <a href='https://pmc.ncbi.nlm.nih.gov/articles/PMC10524518/pdf/nihms-1896597.pdf' target='_blank' rel='noopener'>PDF 원문</a></li></ul>
+</section>
+
+<div class='usage-meta'><hr/><p><small><strong>📊 이번 회차 생성 리포트</strong><br/>• Gemini API (<code>gemini-4-hydrogen, gemini-3.8-flash-tts</code>): 입력 69,733 + 출력 54,303 (추론 7,437 포함) = 총 124,036 토큰<br/>• 예상 API 비용: 무료 6회($0) + 유료 우회 5회 약 $0.2554 (약 358원 추정 · 전체 유료 환산 $0.5565)<br/>• 음성 합성(TTS): gemini_tts / <code>gemini-3.8-flash-tts</code> (<code>S1=Kore, S2=Charon</code>) · 9,319자 (무료 티어 $0 (유료 환산 $0.3010))</small></p></div>
+        <details class='transcript' id='sec-transcript' data-toc='전체 대화 대본'><summary>전체 대화 대본 (9,319자 / 55턴)</summary><div class='transcript-body'><div class='cast-box'><div><strong>진행 구성:</strong> 2인 대화 (지수(진행), 현수(해설))</div><div class='cast-reason'>단일 저자(Vinod Menon)가 지난 20년간의 디폴트 모드 네트워크 연구 성과를 종합하고 통합 모형을 제안하는 종설 논문이므로, 진행자의 질문에 따라 핵심 개념과 실험 근거를 차분히 짚어가는 2인 구성이 가장 명료하다.</div></div><input type='search' id='transcript-search' class='transcript-filter' placeholder='대본 내 키워드 검색' aria-label='대본 내 키워드 검색' /><h3>오프닝</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 살펴볼 논문은 2023년 뉴런지에 실린 비노드 메논의 종설, 디폴트 모드 네트워크 20년입니다. 뇌가 쉴 때 활성화되는 회로로 알려진 디폴트 모드 네트워크의 발견 과정부터, 지난 20년간 축적된 연구를 엮어낸 통합 내적 서사 모형까지 차례로 짚어보겠습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 메논은 과거 외부 과제 수행 중 활동이 감소해 잡음처럼 여겨졌던 뇌 영역들이 어떻게 인간 인지의 핵심 허브로 재평가되었는지 정리합니다. 오늘은 초기 발견사와 단일 기능 가설의 한계, 네트워크 전환 기전, 다섯 가지 직접적 인지 기능, 그리고 내적 서사 모형과 남은 과제 순으로 살펴보겠습니다.</p><h3>Chapter 1. 잡음에서 뇌과학의 주역으로: DMN 발견과 단일 기능론의 한계</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 디폴트 모드 네트워크의 시작은 무언가를 열심히 할 때 오히려 활동이 줄어드는 뇌 영역을 포착한 데서 출발했습니다. 1990년대 후반에는 왜 이런 감소 패턴이 주목받기 어려웠고, 어떤 연구가 전환점이 되었나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 당시 뇌영상 연구자들은 주로 특정 과제를 수행할 때 활동이 증가하는 영역에만 관심을 두었습니다. 반대로 활동이 줄어드는 영역은 실험 기준선 설정의 부산물이나 분석에서 제외해야 할 잡음으로 치부되기 일쑤였습니다. 그런데 1997년 슐만과 동료들이 9개의 양전자 방출 단층촬영, 즉 페트 연구를 메타분석하면서 반전이 일어났습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 9개 연구를 묶어보니 어떤 공통점이 드러났나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 주의력이나 기억, 언어 등 과제 종류와 상관없이 참가자가 능동적인 과제를 수행할 때면 혈류가 일관되게 감소하는 특정 영역들이 있었습니다. 후방 대상피질과 쐐기앞소엽, 내측 전전두피질, 좌측 하두정피질 등이 대표적이었습니다. 이후 2001년 라이클과 동료들이 휴식 상태의 대사량과 산소 추출 분율을 정량 측정하면서, 이 영역들이 뇌가 외부 자극에 집중하지 않을 때 기본으로 작동하는 상태라는 뜻에서 디폴트 모드라는 이름을 붙였습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 하지만 당시만 해도 이 영역들이 실제로 하나의 연결된 네트워크를 이루는지, 아니면 단순히 각자 따로 활동이 줄어드는 것인지는 불분명했겠군요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 바로 그 지점을 메논과 마이클 그레이시어스가 2003년 미국 국립과학원회보에 발표한 논문으로 해결했습니다. 두 연구자는 작업 기억 과제를 할 때 활동이 감소하는 후방 대상피질과 내측 전전두피질을 기준으로 삼아, 아무것도 하지 않는 휴식기 동안의 기능적 연결성을 분석했습니다. 그 결과 두 영역이 매우 강하게 연결되어 있을 뿐만 아니라, 아까 말씀드린 다른 비활성화 영역들과도 하나의 응집된 내재적 네트워크를 이룬다는 사실이 입증되었습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 외부 과제를 처리하는 뇌 영역들과는 어떤 관계를 보였나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 작업 기억 과제 중 활동이 증가하는 외측 전전두피질 영역들과 후방 대상피질 사이에는 뚜렷한 음의 상관관계가 나타났습니다. 즉, 인지 과제를 수행할 때 한쪽이 켜지면 다른 한쪽은 억제되는 길항적 연결 구조가 확인된 것입니다. 메논과 그레이시어스는 라이클의 개념을 발전시켜 이 회로에 디폴트 모드 네트워크라는 이름을 붙였고, 이후 펍메드 기준으로 8천 편이 넘는 연구가 쏟아지며 뇌과학의 핵심 주제로 자리 잡았습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 초기에는 이 네트워크 전체가 휴식 중 내적 사고라는 하나의 단일 기능을 수행한다고 보았을 텐데, 왜 그 가설이 깨지게 되었나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 임상 환자들을 대상으로 한 뇌영상 연구가 결정적이었습니다. 디폴트 모드 네트워크가 발견된 직후 알츠하이머병, 우울증, 조현병 등 다양한 정신·신경 질환에서 이 네트워크의 기능 이상이 보고되었는데요. 흥미롭게도 질환마다 손상되는 세부 노드가 서로 달랐습니다. 기억 상실이 주된 알츠하이머병에서는 주로 후방 대상피질과 후팽대피질, 그리고 해마를 포함한 내측 측두엽의 연결성이 손상되었습니다. 반면 반추 사고가 특징인 우울증에서는 복내측 전전두피질과 인접한 대상피질 영역이 주로 영향을 받았습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 같은 네트워크 안에서도 기억과 정서 조절을 담당하는 부위가 뚜렷하게 나뉘어 손상된 셈이네요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 이런 임상적 기능 해리는 디폴트 모드 네트워크의 각 노드가 단일한 기능을 똑같이 수행하는 것이 아니라, 서로 다른 인지적 역할을 분담하고 있다는 분명한 증거가 되었습니다.</p><h3>Chapter 2. 꺼져야 집중한다: 현저성 네트워크 전환과 신경 기원 입증</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이제 디폴트 모드 네트워크가 인지 과정에서 수행하는 간접적 역할과 직접적 역할을 나누어 살펴보겠습니다. 먼저 간접적 역할이라는 건 외부 과제에 집중할 때 이 네트워크가 적절히 꺼지지 않으면 문제가 생긴다는 의미인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 정확합니다. 목표 지향적인 과제를 수행할 때 디폴트 모드 네트워크가 효과적으로 억제되지 않으면 순간적인 주의 이탈이 발생해 수행 능력이 떨어집니다. 시행별 반응 시간과 뇌 활동을 추적한 연구들을 보면, 주의가 흐트러져 자극 처리가 비효율적일 때는 후방 대상피질과 쐐기앞소엽, 각회 같은 디폴트 모드 노드의 비활성화가 충분히 일어나지 않았습니다. 즉, 외부 자극에 집중하려면 내적 사고 회로를 제때 꺼주는 적응적 분리 과정이 필수적입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 뇌 안에서 누가 신호를 보내서 디폴트 모드 네트워크를 끄고 외부 과제용 네트워크를 켜는 건가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 여기서 메논이 강조하는 삼중 네트워크 모델이 등장합니다. 인지 제어에 관여하는 두 개의 큰 네트워크가 있는데, 하나는 배외측 전전두피질과 후두정피질을 중심으로 주의력과 작업 기억을 담당하는 전두두정 네트워크이고, 다른 하나는 전측 뇌섬엽과 배측 전방 대상피질에 닻을 내린 현저성 네트워크입니다. 동적 인과 모델링으로 여러 과제를 분석한 결과, 현저성 네트워크의 전측 뇌섬엽이 외부의 중요한 자극을 가장 먼저 포착해 인과적 전환 허브 역할을 하는 것으로 나타났습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 전측 뇌섬엽이 일종의 스위치처럼 작동해 전두두정 네트워크는 켜고 디폴트 모드 네트워크는 끄는 것이군요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 현저성 네트워크에서 다른 네트워크로 흘러가는 정보의 방향성을 분석해보면, 전측 뇌섬엽이 전두두정 피질의 참여를 촉진하는 동시에 디폴트 모드 노드의 연결을 해제하는 빠른 시간적 전환을 주도합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그런데 초기에는 페트나 기능적 자기공명영상에서 보이는 이 억제 신호가 실제 신경세포의 전기적 활동 감소가 아니라, 혈류나 대사 변화에 따른 가짜 신호일 수 있다는 의문도 제기되었다고 들었습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 혈류 역학적 반응이나 기준선 설정의 인공물일 가능성을 배제하기 위해 뇌전증 환자들의 두개내 뇌파를 직접 기록하는 연구가 진행되었습니다. 난치성 뇌전증 환자 3명의 내측 전전두피질과 후방 대상피질에 전극을 심고 전기적 전위를 측정한 결과, 손가락 움직임이나 시각, 언어 과제를 수행할 때보다 휴식 상태에서 76에서 200헤르츠에 이르는 고감마 대역의 전력이 선택적으로 상승했습니다. 반대로 공간 주의나 단어 읽기, 암산 과제를 할 때는 이 고감마 대역의 신경 활동이 일시적으로 억제되는 현상이 뚜렷하게 포착되었습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 혈류 영상이 아니라 실제 신경세포의 전기 신호로도 억제가 입증된 것이네요. 동물 모델에서도 교차 검증이 이루어졌나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 최근 설치류를 대상으로 한 광유전학 자극과 광섬유 측광 실험에서도 동일한 원리가 확인되었습니다. 특정 회로를 빛으로 정밀하게 자극하며 뇌 전역의 반응을 측정했을 때, 현저성 네트워크에 해당하는 허브가 자극을 받아 디폴트 모드 네트워크를 억제하고 인지 제어 네트워크로 전환하는 기전이 세포와 회로 수준에서 검증되었습니다.</p><h3>Chapter 3. 내면의 다섯 무대: 자아·사회·기억·언어·마음 방황의 수렴</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 외부 자극에 집중할 때 디폴트 모드 네트워크가 꺼지는 간접적인 역할은 분명해졌습니다. 그렇다면 반대로 이 네트워크가 직접적으로 관여하는 인지 기능에는 어떤 것들이 있나요? 8,000건이 넘는 과제 기반 fMRI 메타분석에서 어떤 영역들이 확인되었나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 메타분석 결과, 디폴트 모드 네트워크는 자기 참조 판단, 사회적 인지, 일화 기억, 언어와 의미 기억, 그리고 마음 방황이라는 다섯 가지 핵심 영역에서 직접적인 역할을 수행하는 것으로 나타났습니다. 먼저 자기 참조 판단 실험을 보면, 참가자에게 소심하다거나 완벽주의적이라는 성격 형용사를 제시하고 자신을 설명하는지 묻습니다. 이때 내측 전전두피질, 후대상피질, 좌측 각회가 휴식기 기준선보다 오히려 더 강하게 활성화됩니다. 후대상피질은 허브로서 다른 노드들의 활동을 끌어올려 조절하고, 내측 전전두피질은 정교한 평가와 정서 재평가를 담당하며, 좌측 각회는 개인적으로 관련된 의미 정보를 인출하는 역할을 맡습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 자기 자신을 돌아보는 기능에서 자연스럽게 타인과의 관계로 시선이 넓어질 것 같은데요. 사회적 인지에서는 이 노드들이 어떻게 다르게 작동하나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 사회적 인지에서는 자신과 타인의 구별과 타인의 마음 상태 추론이 핵심입니다. 후대상피질은 주로 나와 타인을 구분하는 데 관여하고, 내측 전전두피질은 나와 타인의 마음 상태를 모두 모니터링합니다. 특히 우측 각회와 인접한 측두두정 접합부는 타인의 신념이나 의도처럼 남과 관련된 정보를 우선적으로 부호화해 행동을 예측합니다. 흥미로운 점은 자연스러운 이야기를 함께 들을 때 두 사람의 디폴트 모드 네트워크 활동이 서로 동기화된다는 것입니다. 최근 연구에서는 이러한 뇌 간 동기화가 사회적 친밀도와도 비례해서, 먼 지인보다 친구 사이일수록 디폴트 모드 네트워크가 더 강하게 공명하는 것으로 나타났습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 기억과 관련된 기능도 빼놓을 수 없을 텐데요. 일화 기억에서는 기억의 중추로 알려진 해마와 디폴트 모드 네트워크 피질 영역들이 어떻게 역할을 나누어 가지나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 알츠하이머병 연구에서 일찍이 단서가 나왔듯, 일화 기억은 해마와 디폴트 모드 네트워크 피질 회로 간의 긴밀한 상호작용에 의존합니다. 두 영역의 역할은 명확히 분담되어 있는데, 해마가 기억의 성공적인 부호화와 인출 여부를 추적한다면, 피질 노드들은 그 기억의 구체적인 가치나 정서적 세부 사항을 다룹니다. 세부적으로 보면 후대상피질은 자전적 기억 회상을, 팽대후피질은 공간 탐색을, 내측 전전두피질은 기억 부호화와 인출의 조절을, 그리고 각회는 기억 내용의 정교화를 담당하며 주관적인 기억 경험을 만들어냅니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 기억을 떠올리고 타인과 소통하려면 결국 언어와 의미 체계가 뒷받침되어야 할 텐데요. 언어와 의미 기억에서는 어떤 특징이 관찰되나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 좌측 측두엽과 두정엽의 디폴트 모드 네트워크 노드들은 언어 이해와 의미 처리 시스템과 크게 겹칩니다. 특히 좌측 각회의 PGp 세부 영역은 단순한 단어의 의미 범주화뿐만 아니라 문장 이해와 말소리 명료도 처리에도 관여하며, 의미 판단 과제에서 휴식기 기준선 이상으로 활성화되는 몇 안 되는 영역 중 하나입니다. 또한 실제 대화 상황을 모사한 연구에서 화자와 청자의 뇌 활동이 내측 전전두피질과 후대상피질에서 시간적으로 상관관계를 보였습니다. 특히 청자의 내측 전전두피질 반응은 화자의 뇌 활동을 미리 예측하는 경향을 보였고, 후대상피질은 화자의 활동에 반응했으며, 이 예측 강도가 높을수록 이야기 이해도도 높게 나타났습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 마지막으로 마음 방황은 흔히 집중력이 흐트러지는 현상으로만 여겨졌는데, 뇌과학적으로는 어떤 근거들이 축적되어 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 과제 중 무작위로 현재 생각 상태를 묻는 실험에서, 참가자가 마음 방황을 보고하기 직전 시점에 내측 전전두피질, 설전부, 양측 각회가 활성화되는 것이 포착되었습니다. 자발적 사고를 다룬 24개 뇌영상 연구를 메타분석한 결과에서도 내측 전전두피질, 후대상피질, 내측 측두엽, 각회가 일관되게 동원되는 것으로 확인되었습니다. 더 나아가 뇌 병변 환자를 대상으로 한 연구에서는 좌측 각회가 손상된 환자들에게서 마음 방황이 뚜렷하게 감소하는 현상이 관찰되어, 이 영역이 자발적 내적 사고 생성에 인과적으로 관여한다는 근거를 제공했습니다.</p><h3>Chapter 4. 내적 서사와 사고의 프레임: 통합 모형과 다중 하위 회로</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 앞서 살펴본 다섯 가지 기능은 각기 다른 실험 패러다임으로 연구되어 왔습니다. 저자인 비노드 메논은 이 분절된 기능들을 하나의 통합 모형으로 엮기 위해 어떤 개념을 제시했나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 메논은 디폴트 모드 네트워크가 일화 기억, 언어, 의미 기억 표상을 하나로 결합해 일관된 내적 서사를 구축하고 유지하는 통합 시스템이라고 제안합니다. 이 내적 서사는 우리가 스스로의 생각과 감정을 성찰하는 개인적 자아와, 타인의 관점을 조망하며 관계를 조율하는 사회적 자아를 잇는 핵심 토대가 됩니다. 만약 디폴트 모드 네트워크가 작동을 멈춘다면 뇌는 경험을 엮어내지 못하고 자아의 연속성도 무너지게 됩니다. 저자는 이러한 내적 서사의 발달적 기원을 비고츠키의 이론에서 찾는데, 어린 시절 자신의 행동을 조절하기 위해 내뱉던 혼잣말이 성장하면서 소리 없는 추상적 내적 독백으로 내면화된 결과라는 가설을 제시합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 단순히 정보를 모으는 것을 넘어 뇌 전역으로 사고의 프레임을 방송한다는 표현도 인상적입니다. 디폴트 모드 네트워크가 다른 뇌 영역에 영향을 미칠 수 있는 구조적, 인과적 근거는 무엇인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 구조적으로 후대상피질을 비롯한 디폴트 모드 네트워크 노드들은 뇌 내 경로 길이가 짧고, 단일 감각 피질에서 가장 멀리 떨어진 최상위 연합 피질 위계에 자리 잡아 여러 영역의 정보를 통합하기에 유리합니다. 실제 인과성을 검증한 동적 인과 모델링과 두개내 뇌파 정보이론 분석에서도, 디폴트 모드 네트워크는 휴식기뿐만 아니라 일화 기억 형성 중에도 다른 감각과 운동 네트워크나 외측 전두두정 네트워크로부터 정보를 받기보다 오히려 밖으로 내보내는 순 인과 유출이 더 우세한 것으로 나타났습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇게 통합된 정보가 시간의 흐름에 따라 어떻게 하나의 완결된 생각이나 장면으로 전환되는지도 궁금합니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 디폴트 모드 네트워크는 다른 뇌 시스템보다 느린 시간 척도로 정보를 통합하는 특징이 있습니다. 영화를 보거나 이야기를 회상할 때 후대상피질과 팽대후피질의 신경 활동 패턴은 일정 시간 유지되다가 우리가 사건의 경계를 인식하는 지점에서 다음 상태로 전환됩니다. 이러한 전역적 방송 메커니즘의 구체적인 작동 방식은 최근 설치류의 이광자 칼슘 영상 연구에서 실마리가 잡혔습니다. 감각 자극이 주어진 지 200밀리초 만에 뇌의 여러 영역이 과제 관련 정보를 공유했고, 1초 이내에 전역 변동 모드가 동물의 반응 상태를 모든 뇌 영역에 전달했습니다. 특히 이 과정이 감각 데이터를 실어 나르는 경로와 직교하는 모드로 작동해, 외부 자극 정보를 손실하지 않으면서도 현재의 행동 상태를 전역으로 방송할 수 있음이 확인되었습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그런데 이 통합 모형이 성립하려면 디폴트 모드 네트워크가 과거처럼 하나의 덩어리로만 움직인다고 보기는 어렵겠네요. 최근 해부학적 구조에 대한 이해는 어떻게 달라졌나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 과거에는 후대상피질을 중심으로 한 단일하고 동질적인 네트워크로 여겼지만, 최근 고해상도 개별화 연구를 통해 디폴트 모드 네트워크 내부가 서로 얽혀 있는 다중 하위 네트워크로 분화되어 있음이 밝혀졌습니다. 예를 들어 후내측 두정피질 안에서도 배측 후대상피질은 인지 제어와, 복측 후대상피질은 기억과, 팽대후피질은 공간 처리와 각각 다른 하위 회로를 이룹니다. 다만 이 하위 네트워크들이 완전히 고립된 것은 아니며, 서로 교차하는 수렴 지대가 연결 허브 역할을 수행함으로써 기억과 언어, 사회적 인지가 유연하게 통합되어 내적 서사를 만들어낼 수 있습니다.</p><h3>Chapter 5. 남은 숙제: 슈뢰딩거 효과와 측정 기술·발달 연구의 경계</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 하위 네트워크와 수렴 지대까지 짚어보니 디폴트 모드 네트워크의 구조가 한층 입체적으로 다가오네요. 그런데 저자도 논문의 마지막 부분에서 여전히 풀리지 않은 근본적인 난제들을 언급하고 있죠. 내적 사고를 연구할 때 부딪히는 가장 큰 방법론적 한계는 무엇인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 저자는 이를 한 세기 전 물리학자들이 마주했던 슈뢰딩거 효과에 빗대어 설명합니다. 내적인 정신 과정은 외부의 관찰이나 자극 없이는 연구할 수 없지만, 막상 실험을 위해 외부 탐침을 들이대면 그 순간 내적 정신 상태와 뇌 상태 자체가 변질되거나 교란되어 버린다는 딜레마입니다. 예를 들어 우리가 마음 방황이나 내적 서사를 측정하려고 피험자에게 지금 무슨 생각을 하는지 묻는 순간, 그 질문 자체가 외부 자극이 되어 원래 흐르던 내적 사고를 멈추게 만듭니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 관찰하려는 행위 자체가 대상을 바꾸어 버리는 셈이군요. 그렇다면 현재 뇌영상 기술들이 가진 물리적인 한계도 만만치 않을 것 같은데요. 기능적 자기공명영상이나 뇌파 측정으로는 어디까지 볼 수 있고 어디서 막히나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 먼저 기능적 자기공명영상은 시간 해상도가 낮다는 결정적 한계가 있습니다. 외부 자극을 처리하는 순간부터 디폴트 모드 네트워크가 억제되거나 활성화되고, 이어서 뇌 전역으로 신호가 방송되는 빠른 흐름을 시간순으로 추적하기가 어렵습니다. 반대로 시간 해상도가 뛰어난 뇌파나 뇌자도는 공간 해상도가 떨어집니다. 특히 후대상피질이나 팽대후피질, 내측 전전두피질처럼 뇌의 안쪽 깊은 내측 표면에 묻혀 있거나 내측 측두엽 깊숙이 자리한 해마 같은 영역은 두피 밖에서 정확한 신호를 분리해 내기가 매우 까다롭습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 앞서 2장에서 뇌전증 환자의 두개내 뇌파 기록이 신경 기원을 입증하는 데 큰 역할을 했다고 하셨는데, 이 방법을 더 넓게 활용하면 해결되지 않을까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 두개내 뇌파가 유망한 대안이긴 하지만 현실적인 제약이 큽니다. 우선 참여할 수 있는 환자 수가 제한적이고, 무엇보다 한 개인의 뇌에서 여러 엽에 걸쳐 넓게 퍼져 있는 디폴트 모드 네트워크의 주요 노드들을 촘촘하게 동시에 기록하기가 어렵습니다. 게다가 후대상피질이나 팽대후피질, 복측 내측 전전두피질 같은 핵심 영역들은 난치성 뇌전증 환자의 수술에서 전형적인 발작 초점 부위가 아니기 때문에 전극을 심어 데이터를 얻는 것 자체가 매우 드문 일입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 인간을 대상으로 한 측정에 이런 한계가 있다면, 앞서 언급된 설치류 모델이나 광유전학 같은 동물 실험으로 세포 수준의 원리를 보완할 수 있지 않을까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 설치류 모델에서 유전적으로 암호화된 칼슘 센서나 광유전학 도구를 쓰면 특정 세포 유형의 신경 활동을 직접 기록하고 인과적으로 조작할 수 있다는 큰 장점이 있습니다. 하지만 저자는 이 역시 분명한 경계선이 있다고 지적합니다. 인간 디폴트 모드 네트워크의 가장 고유한 기능인 마음 방황이나 언어, 의미 인지는 설치류는 물론이고 인간이 아닌 영장류 연구의 범위마저 벗어나 있기 때문입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 결국 인간만의 고유한 내적 서사와 언어 발달 과정을 보려면 사람에게서 직접 답을 찾아야 할 텐데, 저자가 향후 연구 과제로 특히 강조한 분야가 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 아동과 청소년을 대상으로 한 발달 연구입니다. 지금까지 어린이와 청소년 연구는 대부분 아무것도 하지 않는 휴식 상태의 연결성만 살펴보는 데 그쳤습니다. 앞으로는 자기 참조나 언어, 기억 과제를 실제로 수행하게 하는 과제 기반 종단 연구가 반드시 필요합니다. 그래야만 어린 시절의 혼잣말이 어떻게 내면화되어 서사적 정체성으로 발전하는지, 또 사회적 상호작용이 어떻게 자아감을 형성하는지 그 발달 궤적을 명확히 밝힐 수 있다고 제언합니다.</p><h3>클로징</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 20년 전 잡음으로 치부되던 뇌의 억제 신호에서 출발해, 이제는 인간의 내적 서사와 의식의 토대를 설명하는 핵심 시스템으로 자리 잡은 디폴트 모드 네트워크의 여정을 짚어보았습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 정리하자면 디폴트 모드 네트워크는 단순히 쉬고 있는 회로가 아니라, 현저성 네트워크와의 전환 속에서 기억과 언어, 의미 표상을 통합해 우리만의 내적 서사를 방송하는 허브입니다. 이 서사가 내면을 성찰하는 개인적 자아와 타인과 관계를 맺는 사회적 자아를 함께 빚어낸다는 점이 지난 20년 연구가 남긴 가장 큰 통찰입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 앞으로 하위 네트워크의 정밀 해부와 발달기 종단 연구가 더해지면 인간 의식의 비밀에 한 걸음 더 다가갈 수 있겠군요. 오늘 브리핑은 여기서 마치겠습니다.</p></div></details>
+      </main>
+    </article>
+  </div>
+
+  <script>
+(function(){
+  var modeBtn = document.getElementById('color-mode-btn');
+  if (modeBtn) {
+    modeBtn.addEventListener('click', function(){
+      var root = document.documentElement;
+      var current = root.getAttribute('data-color-mode');
+      var isDark = current ? current === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var next = isDark ? 'light' : 'dark';
+      root.setAttribute('data-color-mode', next);
+      try { localStorage.setItem('briefing-color-mode', next); } catch (e) {}
+    });
+  }
+  document.querySelectorAll('[data-copy-rss]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var url = btn.getAttribute('data-copy-rss');
+      if (!url || !navigator.clipboard) return;
+      var orig = btn.textContent;
+      navigator.clipboard.writeText(url).then(function(){
+        btn.textContent = 'RSS 주소 복사됨';
+        setTimeout(function(){ btn.textContent = orig; }, 1800);
+      });
+    });
+  });
+  document.querySelectorAll('[data-speed]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var rate = parseFloat(btn.getAttribute('data-speed') || '1');
+      var container = btn.closest('.audio-deck') || document;
+      var audio = container.querySelector('audio');
+      if (audio) audio.playbackRate = rate;
+      container.querySelectorAll('[data-speed]').forEach(function(b){
+        b.classList.toggle('active', b === btn);
+      });
+    });
+  });
+})();
+</script>
+  <script>
+  (function(){
+    var bar = document.getElementById('reading-progress');
+    window.addEventListener('scroll', function(){
+      if (!bar) return;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - doc.clientHeight;
+      bar.style.width = max > 0 ? Math.min(100, (doc.scrollTop / max) * 100) + '%' : '0%';
+    }, { passive: true });
+
+    var tocList = document.getElementById('toc-list');
+    var mainEl = document.getElementById('article-main');
+    if (tocList && mainEl) {
+      var secs = Array.prototype.slice.call(mainEl.querySelectorAll('section, details.transcript'));
+      var links = [];
+      secs.forEach(function(sec, idx){
+        if (!sec.id) sec.id = 'auto-sec-' + (idx + 1);
+        var label = sec.getAttribute('data-toc');
+        if (!label) {
+          var h = sec.querySelector('h2, summary');
+          label = h ? h.textContent.replace(/^[^가-힣a-zA-Z0-9]+/, '').trim() : ('섹션 ' + (idx + 1));
+        }
+        if (label.length > 22) label = label.slice(0, 22) + '…';
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.className = 'toc-link';
+        a.href = '#' + sec.id;
+        a.textContent = label;
+        li.appendChild(a);
+        tocList.appendChild(li);
+        links.push({ sec: sec, link: a });
+      });
+
+      if ('IntersectionObserver' in window && links.length) {
+        var obs = new IntersectionObserver(function(entries){
+          entries.forEach(function(entry){
+            if (entry.isIntersecting) {
+              links.forEach(function(item){
+                item.link.classList.toggle('active', item.sec === entry.target);
+              });
+            }
+          });
+        }, { rootMargin: '-15% 0px -72% 0px' });
+        links.forEach(function(item){ obs.observe(item.sec); });
+      }
+    }
+
+    var tf = document.getElementById('transcript-search');
+    if (tf) {
+      tf.addEventListener('input', function(){
+        var q = tf.value.trim().toLowerCase();
+        document.querySelectorAll('.transcript-body .turn').forEach(function(p){
+          p.classList.toggle('hidden', Boolean(q) && p.textContent.toLowerCase().indexOf(q) === -1);
+        });
+      });
+    }
+  })();
+  </script>
+</body>
+</html>
