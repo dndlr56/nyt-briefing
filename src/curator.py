@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from deep_dive.embedding_store import cosine_similarity
 from gemini_pool import (
+    CACHE_CONTROL_OFF,
     GeminiClientPool,
     read_decision_choice,
     read_decision_confidence,
@@ -933,6 +934,7 @@ def select_articles(
                     "thinking_level": selection_thinking,
                     "max_output_tokens": _selection_max_output_tokens(selection_thinking),
                 },
+                cache_control=CACHE_CONTROL_OFF,
                 store=False,
             )
 
@@ -1036,6 +1038,7 @@ def summarize_full_articles(
                     "thinking_level": "low",
                     "max_output_tokens": 12288,
                 },
+                cache_control=CACHE_CONTROL_OFF,
                 store=False,
             )
 

@@ -883,5 +883,123 @@ class DeepDiveCurationAndWriterTests(unittest.TestCase):
             )
             self.assertEqual(len(screened_fb), 20)
 
+    def test_deep_dive_cache_control_opt_out_by_stage(self) -> None:
+        import json
+        from types import SimpleNamespace
+
+        from deep_dive.curator import curate_candidates
+        from deep_dive.models import CurationDecision, CuratedPick, FetchedDocument, SourceCandidate
+        from deep_dive.themes import resolve_theme_slot
+        from deep_dive.writer import generate_longform_script, generate_study_note
+
+        theme = resolve_theme_slot("science_mind")
+        cand = SourceCandidate(
+            title="Cognitive Mechanisms of Retrieval",
+            url="https://example.org/retrieval",
+            source_name="Psychological Science",
+            theme_id="science_mind",
+            abstract="Experimental study on retrieval practice.",
+        )
+        doc = FetchedDocument(
+            candidate=cand,
+            full_text="Experimental evidence on retrieval practice. " * 100,
+            text_source="pmc_xml",
+        )
+        note = _sample_note()  # 4 chapters -> with target_minutes=30, splits into 3 parts
+        decision = CurationDecision(
+            mode="single_deep_dive",
+            unifying_angle_kr="능동적 인출이 장기 기억을 강화하는 원리",
+            sub_subject_kr="인지심리·기억",
+            picks=[CuratedPick(candidate_index=1, why_selected_kr="대표 연구")],
+        )
+
+        recorded: list[tuple[str, dict[str, object]]] = []
+
+        class _StageCapturePool:
+            def active_tier_for(self, _model: str = "") -> str:
+                return "paid"
+
+            def last_tier_for(self, _model: str = "") -> str:
+                return "paid"
+
+            def is_free_tier_for(self, _model: str = "") -> bool:
+                return False
+
+            def create_interaction(self, **kwargs: object) -> tuple[object, str]:
+                stage = str(kwargs.get("stage", ""))
+                recorded.append((stage, dict(kwargs)))
+                if stage == "문헌 선별":
+                    payload = json.dumps(
+                        {
+                            "mode": "single_deep_dive",
+                            "unifying_angle_kr": "테스트 관통 질문",
+                            "sub_subject_kr": "인지심리",
+                            "picks": [{"candidate_index": 1, "why_selected_kr": "선정"}],
+                            "backup_picks": [],
+                        },
+                        ensure_ascii=False,
+                    )
+                elif stage.startswith("원문 번역·구조화 요약"):
+                    payload = note.model_dump_json()
+                else:
+                    # 대본 Part 1/3, 2/3, 3/3
+                    if "Part 1/3" in stage:
+                        sec_ids = ["opening", "ch_1"]
+                    elif "Part 2/3" in stage:
+                        sec_ids = ["ch_2", "ch_3"]
+                    else:
+                        sec_ids = ["ch_4", "closing"]
+                    payload = json.dumps(
+                        {
+                            "sections": [
+                                {
+                                    "section_id": sid,
+                                    "turns": [
+                                        {"speaker_id": "S1", "text": f"{sid} 질문입니다."},
+                                        {"speaker_id": "S2", "text": f"{sid} 해설입니다."},
+                                    ],
+                                }
+                                for sid in sec_ids
+                            ]
+                        },
+                        ensure_ascii=False,
+                    )
+                return SimpleNamespace(output_text=payload), "paid"
+
+        pool = _StageCapturePool()
+        curate_candidates(
+            candidates=[cand],
+            theme=theme,
+            gemini_pool=pool,  # type: ignore[arg-type]
+            preselected_pool=[cand],
+        )
+        generate_study_note(
+            docs=[doc],
+            theme=theme,
+            decision=decision,
+            gemini_pool=pool,  # type: ignore[arg-type]
+        )
+        generate_longform_script(
+            docs=[doc],
+            theme=theme,
+            decision=decision,
+            note=note,
+            target_minutes=30,
+            inter_call_sleep=0.0,
+            gemini_pool=pool,  # type: ignore[arg-type]
+        )
+
+        self.assertEqual(
+            [s for s, _ in recorded],
+            ["문헌 선별", "원문 번역·구조화 요약", "대본 Part 1/3", "대본 Part 2/3", "대본 Part 3/3"],
+        )
+        # 단발 선별 & Stage 1 요약 노트: cache_control={"mode": "off"}
+        self.assertEqual(recorded[0][1].get("cache_control"), {"mode": "off"})
+        self.assertEqual(recorded[1][1].get("cache_control"), {"mode": "off"})
+        # Stage 2 대본: Part 1/3, Part 2/3은 캐시 쓰기 유지(생략), 마지막 Part 3/3만 opt-out
+        self.assertNotIn("cache_control", recorded[2][1])
+        self.assertNotIn("cache_control", recorded[3][1])
+        self.assertEqual(recorded[4][1].get("cache_control"), {"mode": "off"})
+
 if __name__ == "__main__":
     unittest.main()

@@ -698,5 +698,220 @@ class GeminiPoolAndUsageTests(unittest.TestCase):
         self.assertEqual(tracker.total_input_tokens, 24)
         self.assertAlmostEqual(tracker.actual_paid_usd(), 24 / 1_000_000 * 0.20, places=8)
 
+    def test_cache_control_model_gating_and_safe_fallback(self) -> None:
+        import json
+        import os
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from curator import select_articles, summarize_full_articles
+        from gemini_pool import CACHE_CONTROL_OFF, GeminiClientPool
+        from guardian_fetcher import ArticleCandidate, FullArticle
+        from script_writer import write_roundup_script
+
+        # 1) Gemini 4 텍스트 모델에는 cache_control 전달, Gemini 3 텍스트/TTS 모델에는 자동 제거
+        pool = GeminiClientPool(free_api_key="free", paid_api_key="paid", mode="auto")
+        recorded_free: list[dict[str, object]] = []
+
+        class _RecordingInteractions:
+            def __init__(self, target: list[dict[str, object]]) -> None:
+                self.target = target
+
+            def create(self, **kwargs: object) -> object:
+                self.target.append(dict(kwargs))
+                return SimpleNamespace(output_text="ok", usage=None)
+
+        pool._free_client = SimpleNamespace(interactions=_RecordingInteractions(recorded_free))  # type: ignore[assignment]
+        pool.create_interaction(
+            model="gemini-4-hydrogen",
+            stage="단발 호출",
+            input="hi",
+            cache_control=CACHE_CONTROL_OFF,
+        )
+        self.assertEqual(recorded_free[-1].get("cache_control"), {"mode": "off"})
+
+        pool.create_interaction(
+            model="gemini-3.5-flash-lite",
+            stage="Gemini 3 텍스트",
+            input="hi",
+            cache_control=CACHE_CONTROL_OFF,
+        )
+        self.assertNotIn("cache_control", recorded_free[-1])
+
+        pool.create_interaction(
+            model="gemini-3.8-flash-tts",
+            stage="Gemini 3 TTS",
+            input="hi",
+            cache_control=CACHE_CONTROL_OFF,
+        )
+        self.assertNotIn("cache_control", recorded_free[-1])
+
+        # 2) free_fallback_model 전환 시: free g4 포함 -> free g3.5 제거 -> paid g4 복원
+        failover_pool = GeminiClientPool(free_api_key="free", paid_api_key="paid", mode="auto")
+        trace_calls: list[tuple[str, str, object]] = []
+
+        class _FailAllFree:
+            def create(self, **kwargs: object) -> object:
+                trace_calls.append(("free", str(kwargs.get("model", "")), kwargs.get("cache_control")))
+                raise RuntimeError("503 UNAVAILABLE: overloaded")
+
+        class _OkPaid:
+            def create(self, **kwargs: object) -> object:
+                trace_calls.append(("paid", str(kwargs.get("model", "")), kwargs.get("cache_control")))
+                return SimpleNamespace(output_text="ok-paid", usage=None)
+
+        failover_pool._free_client = SimpleNamespace(interactions=_FailAllFree())  # type: ignore[assignment]
+        failover_pool._paid_client = SimpleNamespace(interactions=_OkPaid())  # type: ignore[assignment]
+        with mock.patch("gemini_pool.time.sleep"):
+            _, used_tier = failover_pool.create_interaction(
+                model="gemini-4-hydrogen",
+                stage="기사 선별",
+                free_fallback_model="gemini-3.5-flash-lite",
+                cache_control=CACHE_CONTROL_OFF,
+                input="headlines",
+            )
+        self.assertEqual(used_tier, "paid")
+        self.assertEqual(
+            trace_calls,
+            [
+                ("free", "gemini-4-hydrogen", {"mode": "off"}),
+                ("free", "gemini-4-hydrogen", {"mode": "off"}),
+                ("free", "gemini-3.5-flash-lite", None),
+                ("paid", "gemini-4-hydrogen", {"mode": "off"}),
+            ],
+        )
+
+        # 3) cached_content 활성 시 cache_control 제거
+        cache_calls: list[dict[str, object]] = []
+        pool_cache = GeminiClientPool(free_api_key="free", paid_api_key="paid", mode="auto")
+        pool_cache._free_client = SimpleNamespace(interactions=_RecordingInteractions(cache_calls))  # type: ignore[assignment]
+        pool_cache.create_interaction(
+            model="gemini-4-hydrogen",
+            stage="명시적 캐시 호출",
+            input="part prompt",
+            cached_content="cachedContents/xyz",
+            cached_tier="free",
+            cache_control=CACHE_CONTROL_OFF,
+        )
+        self.assertEqual(cache_calls[-1].get("cached_content"), "cachedContents/xyz")
+        self.assertNotIn("cache_control", cache_calls[-1])
+
+        # 4) API가 cache_control 파라미터 오류를 반환하면 즉시 cache_control 없이 재시도 성공
+        fb_calls: list[dict[str, object]] = []
+
+        class _RejectCacheControlOnce:
+            def create(self, **kwargs: object) -> object:
+                fb_calls.append(dict(kwargs))
+                if "cache_control" in kwargs:
+                    raise RuntimeError("400 INVALID_ARGUMENT: unknown field cache_control")
+                return SimpleNamespace(output_text="ok-fallback", usage=None)
+
+        pool_fb = GeminiClientPool(free_api_key="free", paid_api_key="paid", mode="auto")
+        pool_fb._free_client = SimpleNamespace(interactions=_RejectCacheControlOnce())  # type: ignore[assignment]
+        res_fb, tier_fb = pool_fb.create_interaction(
+            model="gemini-4-hydrogen",
+            stage="폴백 검증",
+            input="hi",
+            cache_control=CACHE_CONTROL_OFF,
+        )
+        self.assertEqual(tier_fb, "free")
+        self.assertEqual(res_fb.output_text, "ok-fallback")
+        self.assertEqual(len(fb_calls), 2)
+        self.assertEqual(fb_calls[0].get("cache_control"), {"mode": "off"})
+        self.assertNotIn("cache_control", fb_calls[1])
+
+        # 5) 모닝 브리핑 단발 호출(select_articles 폴백, summarize_full_articles, write_roundup_script) 검증
+        now = datetime.now(timezone.utc)
+        candidates = [
+            ArticleCandidate(
+                article_id=f"id-{i}",
+                section="Technology",
+                title=f"Story {i}",
+                trail_text=f"Summary {i}",
+                url=f"https://example.com/{i}",
+                published_at=now,
+                wordcount=800,
+                source=("The Guardian", "BBC", "CNBC", "NPR")[i % 4],
+            )
+            for i in range(1, 13)
+        ]
+        full_articles = [
+            FullArticle(
+                article_id=c.article_id,
+                section=c.section,
+                category_kr="테크·AI",
+                title=c.title,
+                trail_text=c.trail_text,
+                byline="",
+                body_text="Detailed body paragraph. " * 20,
+                url=c.url,
+                published_at=now,
+                wordcount=c.wordcount,
+                source=c.source,
+            )
+            for c in candidates[:10]
+        ]
+
+        captured_morning: list[tuple[str, dict[str, object]]] = []
+
+        class _MorningCapturePool:
+            def create_interaction(self, **kwargs: object) -> tuple[object, str]:
+                stage = str(kwargs.get("stage", ""))
+                captured_morning.append((stage, dict(kwargs)))
+                if stage == "기사 선별":
+                    payload = json.dumps(
+                        {"selected": [{"candidate_index": i, "category_kr": "테크·AI"} for i in range(1, 11)]}
+                    )
+                elif stage == "텍스트 요약":
+                    payload = json.dumps(
+                        {
+                            "morning_intro_kr": "오늘 아침 글로벌 주요 소식입니다.",
+                            "articles": [
+                                {
+                                    "article_index": i,
+                                    "title_kr": f"기사 {i}",
+                                    "summary_bullets": ["첫째 요약입니다.", "둘째 요약입니다."],
+                                }
+                                for i in range(1, 11)
+                            ],
+                        },
+                        ensure_ascii=False,
+                    )
+                else:
+                    payload = json.dumps(
+                        {
+                            "episode_title": "글로벌 모닝 브리핑 | 2026.12.17",
+                            "morning_intro_kr": "오늘 아침 글로벌 주요 소식입니다.",
+                            "opening": "안녕하세요, 글로벌 모닝 브리핑입니다.",
+                            "stories": [
+                                {
+                                    "category_kr": "테크·AI",
+                                    "headline_kr": f"기사 {i}",
+                                    "summary_bullets": ["첫째 요약입니다.", "둘째 요약입니다."],
+                                    "narration": "첫 번째 소식입니다. 상세한 배경을 전해드립니다.",
+                                }
+                                for i in range(1, 11)
+                            ],
+                            "closing": "오늘 브리핑을 마칩니다.",
+                        },
+                        ensure_ascii=False,
+                    )
+                return SimpleNamespace(output_text=payload), "free"
+
+        clean_env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in ("GEMINI_USE_DECISION_SELECTION", "GEMINI_SELECTION_MODEL", "GEMINI_MODEL")
+        }
+        with mock.patch.dict(os.environ, {**clean_env, "GEMINI_USE_DECISION_SELECTION": "0"}, clear=True):
+            capture_pool = _MorningCapturePool()
+            select_articles(candidates, gemini_pool=capture_pool)  # type: ignore[arg-type]
+            summarize_full_articles(full_articles, gemini_pool=capture_pool)  # type: ignore[arg-type]
+            write_roundup_script(full_articles, gemini_pool=capture_pool)  # type: ignore[arg-type]
+
+        self.assertEqual([s for s, _ in captured_morning], ["기사 선별", "텍스트 요약", "요약+오디오 대본"])
+        for stage_name, kw in captured_morning:
+            self.assertEqual(kw.get("cache_control"), {"mode": "off"}, f"missing opt-out at {stage_name}")
+
 if __name__ == "__main__":
     unittest.main()

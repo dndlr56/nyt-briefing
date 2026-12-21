@@ -10,7 +10,7 @@ from typing import List
 from pydantic import BaseModel, Field, ValidationError
 
 from curator import CuratedArticle, DailyBriefing
-from gemini_pool import GeminiClientPool
+from gemini_pool import CACHE_CONTROL_OFF, GeminiClientPool
 from guardian_fetcher import FullArticle
 from usage_tracker import RunUsageTracker
 
@@ -149,6 +149,7 @@ def write_roundup_script(
                     "thinking_level": "low",
                     "max_output_tokens": 24576,
                 },
+                cache_control=CACHE_CONTROL_OFF,
                 store=False,
             )
 

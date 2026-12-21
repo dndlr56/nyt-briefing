@@ -1,6 +1,7 @@
 """하위 호환용 재내보내기 모듈: 실제 구현은 최상위 `gemini_pool`을 사용합니다."""
 
 from gemini_pool import (  # noqa: F401
+    CACHE_CONTROL_OFF,
     DEFAULT_DECISION_MODEL,
     DEFAULT_EMBEDDING_DIM,
     DEFAULT_EMBEDDING_MODEL,

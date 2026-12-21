@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 import os
 import time
 
-from gemini_pool import GeminiClientPool
+from gemini_pool import CACHE_CONTROL_OFF, GeminiClientPool
 from deep_dive.models import (
     CurationDecision,
     DeepDiveScript,
@@ -221,8 +221,10 @@ def _call_json_interaction(
     thinking_level: str,
     stage: str,
     usage_tracker: RunUsageTracker | None = None,
+    cache_control: dict[str, str] | None = None,
 ) -> str:
     safe_thinking = sanitize_thinking_level(model, thinking_level)
+    extra_kwargs = {"cache_control": cache_control} if cache_control is not None else {}
     interaction, _ = pool.create_interaction(
         model=model,
         stage=stage,
@@ -236,6 +238,7 @@ def _call_json_interaction(
             "max_output_tokens": max_output_tokens,
         },
         store=False,
+        **extra_kwargs,
     )
     raw = interaction.output_text
     if not raw:
@@ -317,6 +320,7 @@ def generate_study_note(
             thinking_level=current_thinking,
             stage=stage_label,
             usage_tracker=usage_tracker,
+            cache_control=CACHE_CONTROL_OFF,
         )
 
         try:
@@ -572,6 +576,7 @@ def generate_longform_script(
             thinking_level=chapter_thinking,
             stage=f"대본 Part {batch_idx}/{len(batches)}",
             usage_tracker=usage_tracker,
+            cache_control=CACHE_CONTROL_OFF if batch_idx == len(batches) else None,
         )
         parsed = PartDialogueOutput.model_validate_json(raw_part)
 

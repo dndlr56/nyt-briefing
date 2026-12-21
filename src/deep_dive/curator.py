@@ -15,6 +15,7 @@ from deep_dive.embedding_store import (
     evaluate_candidates_against_history,
 )
 from gemini_pool import (
+    CACHE_CONTROL_OFF,
     GeminiClientPool,
     read_decision_confidence,
     read_decision_noul,
@@ -710,6 +711,7 @@ def curate_candidates(
                     "thinking_level": thinking_level,
                     "max_output_tokens": 2560,
                 },
+                cache_control=CACHE_CONTROL_OFF,
                 store=False,
             )
             raw = interaction.output_text

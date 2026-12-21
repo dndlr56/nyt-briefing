@@ -16,6 +16,7 @@ from usage_tracker import RunUsageTracker
 DEFAULT_EMBEDDING_MODEL = "gemini-embedding-2"
 DEFAULT_EMBEDDING_DIM = 768
 DEFAULT_DECISION_MODEL = "gemini-decision-2"
+CACHE_CONTROL_OFF: dict[str, str] = {"mode": "off"}
 
 
 def _is_quota_or_rate_error(exc: Exception) -> bool:
@@ -98,6 +99,11 @@ def _model_group(model: str) -> str:
     if "embedding" in lowered:
         return "embedding"
     return "text"
+
+
+def _supports_cache_control(model: str) -> bool:
+    lowered = (model or "").strip().lower()
+    return lowered.startswith("gemini-4") and _model_group(lowered) == "text"
 
 
 def _read_answer_field(answer: Any, key: str, default: Any) -> Any:
@@ -352,6 +358,7 @@ class GeminiClientPool:
         override_model_once: str | None = None
         free_fallback_model_tried = False
         disable_cache = False
+        disable_cache_control = False
         generic_retry_count = 0
 
         alt_free_model = (free_fallback_model or "").strip()
@@ -392,6 +399,18 @@ class GeminiClientPool:
                 if fallback_system_instruction is not None:
                     call_kwargs["system_instruction"] = fallback_system_instruction
 
+            if "cache_control" in call_kwargs:
+                if (
+                    call_kwargs["cache_control"] is None
+                    or disable_cache_control
+                    or use_cache
+                    or not _supports_cache_control(active_model)
+                ):
+                    call_kwargs.pop("cache_control", None)
+                elif isinstance(call_kwargs["cache_control"], dict):
+                    call_kwargs["cache_control"] = dict(call_kwargs["cache_control"])
+            used_cache_control = "cache_control" in call_kwargs
+
             started_at = time.monotonic()
             try:
                 interaction = client.interactions.create(model=active_model, **call_kwargs)
@@ -419,6 +438,17 @@ class GeminiClientPool:
                     disable_cache = True
                     print(
                         f"      [Cache] {stage} 캐시 호출 실패 -> 일반 입력으로 즉시 폴백 "
+                        f"({type(exc).__name__}: {err_brief})"
+                    )
+                    continue
+
+                if used_cache_control and any(
+                    tok in err_lower
+                    for tok in ("cache_control", "cachecontrol", "requestcachecontrol")
+                ):
+                    disable_cache_control = True
+                    print(
+                        f"      [Cache] {stage} cache_control 미지원 감지 -> 기본 호출로 즉시 폴백 "
                         f"({type(exc).__name__}: {err_brief})"
                     )
                     continue
