@@ -101,7 +101,7 @@ flowchart LR
 
 ## 2. 📘 Deep Dive Knowledge Briefing (`src/deep_dive/main.py`)
 
-기본 스케줄: 매일 오후 **18:17 KST** (`cron: '17 9 * * *'`, [`.github/workflows/deep_dive_briefing.yml`](.github/workflows/deep_dive_briefing.yml)에서 자유롭게 변경 가능)
+기본 스케줄: 매일 오후 **17:17 KST** (`cron: '17 8 * * *'`, [`.github/workflows/deep_dive_briefing.yml`](.github/workflows/deep_dive_briefing.yml)에서 자유롭게 변경 가능)
 
 ### 요일별 테마 로테이션 ([`src/deep_dive/themes.py`](src/deep_dive/themes.py))
 

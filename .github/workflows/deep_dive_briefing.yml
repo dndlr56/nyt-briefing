@@ -2,9 +2,9 @@ name: Deep Dive Knowledge Briefing
 
 on:
   schedule:
-    # 매일(평일·토·일 포함) 한국시간(KST, UTC+9) 오후 6시 17분 = UTC 09시 17분
-    # (미 서부 심야 01:17 PST / 02:17 PDT 오프피크 + Gemini 무료 RPD 리셋(17:00 KST) 직후 + 모닝 브리핑과 시간대 완전 분리)
-    - cron: '17 9 * * *'
+    # 매일(평일·토·일 포함) 한국시간(KST, UTC+9) 오후 5시 17분 = UTC 08시 17분
+    # (자정까지 약 6시간 43분 여유 + 정각 :00 스탬피드 회피 + Gemini 무료 RPD 리셋(17:00 KST) 직후 + 모닝 브리핑과 시간대 분리)
+    - cron: '17 8 * * *'
   workflow_dispatch:
     inputs:
       theme:

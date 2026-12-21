@@ -1088,5 +1088,30 @@ class DeepDiveCurationAndWriterTests(unittest.TestCase):
         body_part = prompt_context.split("--- 원문 텍스트 시작 ---\n", 1)[1].split("\n--- 원문 텍스트 끝 ---", 1)[0]
         self.assertLessEqual(len(body_part), SINGLE_DOC_LLM_CHAR_LIMIT)
 
+    def test_resolve_effective_run_kst_rolls_back_delayed_schedule_after_midnight(self) -> None:
+        from deep_dive.main import resolve_effective_run_kst
+
+        # 12/21(월) 00:17 KST에 지연 실행된 schedule 회차 -> 12/20(일) weekend_special로 보정
+        delayed_midnight = datetime(2026, 12, 21, 0, 17, tzinfo=KST)
+        effective = resolve_effective_run_kst(delayed_midnight, event_name="schedule")
+        self.assertEqual(effective.strftime("%Y-%m-%d"), "2026-12-20")
+        self.assertEqual(resolve_theme_slot("auto", now_kst=effective).theme_id, "weekend_special")
+
+        # 오전 11:59 KST까지는 지연 실행 보정 유지
+        delayed_morning = datetime(2026, 12, 21, 11, 59, tzinfo=KST)
+        effective_morning = resolve_effective_run_kst(delayed_morning, event_name="schedule")
+        self.assertEqual(effective_morning.strftime("%Y-%m-%d"), "2026-12-20")
+
+        # 정상 17:17 KST schedule 실행 -> 당일(월요일 ai_tech) 유지
+        normal_run = datetime(2026, 12, 21, 17, 17, tzinfo=KST)
+        effective_normal = resolve_effective_run_kst(normal_run, event_name="schedule")
+        self.assertEqual(effective_normal.strftime("%Y-%m-%d"), "2026-12-21")
+        self.assertEqual(resolve_theme_slot("auto", now_kst=effective_normal).theme_id, "ai_tech")
+
+        # 수동(workflow_dispatch) 실행은 자정 이후여도 보정하지 않음
+        manual_midnight = resolve_effective_run_kst(delayed_midnight, event_name="workflow_dispatch")
+        self.assertEqual(manual_midnight.strftime("%Y-%m-%d"), "2026-12-21")
+
+
 if __name__ == "__main__":
     unittest.main()

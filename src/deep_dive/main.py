@@ -68,6 +68,13 @@ KST = timezone(timedelta(hours=9))
 DEFAULT_DEEP_TTS_PROVIDER = "gemini_tts"  # 기본: gemini-3.8-flash-tts (2인 네이티브 대화 + 무료->유료 자동 전환)
 
 
+def resolve_effective_run_kst(now_kst: datetime, event_name: str = "") -> datetime:
+    """자정을 넘겨 뒤늦게 실행된 schedule 회차를 전날 기준 날짜·요일로 보정합니다."""
+    if (event_name or "").strip().lower() == "schedule" and now_kst.hour < 12:
+        return now_kst - timedelta(hours=12)
+    return now_kst
+
+
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Deep Dive Knowledge Briefing 자동화 파이프라인"
@@ -181,7 +188,9 @@ def main() -> int:
     load_dotenv()
     args = _parse_args()
 
-    now_kst = datetime.now(KST)
+    raw_now_kst = datetime.now(KST)
+    event_name = os.getenv("GITHUB_EVENT_NAME", "")
+    now_kst = resolve_effective_run_kst(raw_now_kst, event_name=event_name)
     date_slug = now_kst.strftime("%Y-%m-%d")
     theme = resolve_theme_slot(args.theme, now_kst=now_kst)
 
@@ -190,6 +199,11 @@ def main() -> int:
     usage_tracker = RunUsageTracker(api_tier=initial_tier)
 
     print(f"=== Deep Dive Knowledge Briefing ({date_slug} KST) ===")
+    if now_kst.date() != raw_now_kst.date():
+        print(
+            f"[INFO] 자정 이후 지연된 schedule 실행 감지 ({raw_now_kst.strftime('%Y-%m-%d %H:%M')} KST) "
+            f"-> 기준 날짜·요일을 전일({date_slug} KST)로 보정합니다."
+        )
     print(
         f"테마: {theme.emoji} {theme.label_kr} ({theme.theme_id}) | 목표 분량: ~{args.target_minutes}분 | "
         f"API 모드: {gemini_pool.mode} (무료키={'Y' if gemini_pool.has_free_key else 'N'}, "
