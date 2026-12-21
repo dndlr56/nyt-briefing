@@ -27,7 +27,8 @@ from deep_dive.themes import ThemeSlot
 from usage_tracker import RunUsageTracker
 
 
-DEFAULT_CURATOR_MODEL = "gemini-4-hydrogen"
+DEFAULT_CURATOR_MODEL = "gemini-helium"
+DEFAULT_CURATOR_FREE_FALLBACK_MODEL = "gemini-4-hydrogen"
 DEFAULT_DECISION_MODEL = "gemini-decision-2"
 DEFAULT_CURATOR_THINKING = "low"  # 후보 35건 메타데이터 스캔·적응형 모드 및 백업 순위 판단에 적합한 경량 추론
 
@@ -688,12 +689,21 @@ def curate_candidates(
     )
 
     selected_model = model or os.getenv("DEEP_CURATOR_MODEL", DEFAULT_CURATOR_MODEL)
+    free_alt_model = (
+        os.getenv("DEEP_CURATOR_FREE_FALLBACK_MODEL", DEFAULT_CURATOR_FREE_FALLBACK_MODEL)
+        or ""
+    ).strip()
     raw_thinking = os.getenv("DEEP_CURATOR_THINKING", DEFAULT_CURATOR_THINKING).strip().lower()
     if raw_thinking == "minimal" and (
         selected_model.startswith("gemini-4") or selected_model.startswith("gemini-3.8")
     ):
         raw_thinking = "low"
     thinking_level = raw_thinking
+    free_alt_gen_cfg = (
+        {"thinking_level": "low"}
+        if thinking_level == "minimal" and free_alt_model.startswith("gemini-4")
+        else None
+    )
     client_pool = gemini_pool or GeminiClientPool()
 
     last_exc: Exception | None = None
@@ -711,6 +721,8 @@ def curate_candidates(
                     "thinking_level": thinking_level,
                     "max_output_tokens": 2560,
                 },
+                free_fallback_model=free_alt_model or None,
+                free_fallback_generation_config=free_alt_gen_cfg,
                 cache_control=CACHE_CONTROL_OFF,
                 store=False,
             )

@@ -551,7 +551,7 @@ class GeminiPoolAndUsageTests(unittest.TestCase):
         with mock.patch.dict(os.environ, clean_env, clear=True):
             picked = select_articles(candidates, gemini_pool=_CapturingPool())  # type: ignore[arg-type]
             self.assertEqual(len(picked), 11)
-            self.assertEqual(captured[-1]["model"], "gemini-4-hydrogen")
+            self.assertEqual(captured[-1]["model"], "gemini-helium")
             self.assertEqual(
                 captured[-1]["generation_config"],
                 {"thinking_level": "low", "max_output_tokens": 4096},
@@ -723,6 +723,14 @@ class GeminiPoolAndUsageTests(unittest.TestCase):
 
         pool._free_client = SimpleNamespace(interactions=_RecordingInteractions(recorded_free))  # type: ignore[assignment]
         pool.create_interaction(
+            model="gemini-helium",
+            stage="Helium 단발 호출",
+            input="hi",
+            cache_control=CACHE_CONTROL_OFF,
+        )
+        self.assertEqual(recorded_free[-1].get("cache_control"), {"mode": "off"})
+
+        pool.create_interaction(
             model="gemini-4-hydrogen",
             stage="단발 호출",
             input="hi",
@@ -778,6 +786,41 @@ class GeminiPoolAndUsageTests(unittest.TestCase):
                 ("free", "gemini-4-hydrogen", {"mode": "off"}),
                 ("free", "gemini-3.5-flash-lite", None),
                 ("paid", "gemini-4-hydrogen", {"mode": "off"}),
+            ],
+        )
+
+        # 2-b) gemini-helium -> free gemini-4-hydrogen 폴백 시 양쪽 모두 cache_control 유지 + 단가 검증
+        from usage_tracker import MODEL_PRICING_PER_1M
+
+        self.assertEqual(MODEL_PRICING_PER_1M["gemini-helium"], (1.50, 0.075, 7.50))
+        helium_trace: list[tuple[str, str, object]] = []
+
+        class _FailHeliumThenOkHydrogen:
+            def create(self, **kwargs: object) -> object:
+                m = str(kwargs.get("model", ""))
+                helium_trace.append(("free", m, kwargs.get("cache_control")))
+                if m == "gemini-helium":
+                    raise RuntimeError("503 UNAVAILABLE: overloaded")
+                return SimpleNamespace(output_text="ok-hydrogen-free", usage=None)
+
+        helium_pool = GeminiClientPool(free_api_key="free", paid_api_key="paid", mode="auto")
+        helium_pool._free_client = SimpleNamespace(interactions=_FailHeliumThenOkHydrogen())  # type: ignore[assignment]
+        with mock.patch("gemini_pool.time.sleep"):
+            h_res, h_tier = helium_pool.create_interaction(
+                model="gemini-helium",
+                stage="Helium 폴백 검증",
+                free_fallback_model="gemini-4-hydrogen",
+                cache_control=CACHE_CONTROL_OFF,
+                input="doc",
+            )
+        self.assertEqual(h_tier, "free")
+        self.assertEqual(h_res.output_text, "ok-hydrogen-free")
+        self.assertEqual(
+            helium_trace,
+            [
+                ("free", "gemini-helium", {"mode": "off"}),
+                ("free", "gemini-helium", {"mode": "off"}),
+                ("free", "gemini-4-hydrogen", {"mode": "off"}),
             ],
         )
 

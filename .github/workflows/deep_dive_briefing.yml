@@ -42,19 +42,21 @@ on:
           - free
           - paid
       note_model:
-        description: 'Stage 1 원문 충실 요약 노트 모델 (기본: gemini-4-hydrogen, thinking=medium)'
+        description: 'Stage 1 원문 충실 요약 노트 모델 (기본: gemini-helium, thinking=medium)'
         required: true
-        default: 'gemini-4-hydrogen'
+        default: 'gemini-helium'
         type: choice
         options:
+          - gemini-helium
           - gemini-4-hydrogen
           - gemini-3.5-flash-lite
       script_model:
-        description: 'Stage 2 다중 화자 대화형 대본 모델 (기본: gemini-4-hydrogen, thinking=low)'
+        description: 'Stage 2 다중 화자 대화형 대본 모델 (기본: gemini-helium, thinking=low)'
         required: true
-        default: 'gemini-4-hydrogen'
+        default: 'gemini-helium'
         type: choice
         options:
+          - gemini-helium
           - gemini-4-hydrogen
           - gemini-3.5-flash-lite
       tts_provider:
@@ -159,8 +161,8 @@ jobs:
           THEME="auto"
           TARGET_MINUTES="auto"
           API_TIER="auto"
-          NOTE_MODEL="gemini-4-hydrogen"
-          SCRIPT_MODEL="gemini-4-hydrogen"
+          NOTE_MODEL="gemini-helium"
+          SCRIPT_MODEL="gemini-helium"
           TTS_PROVIDER="gemini_tts"
           TTS_MODEL="gemini-3.8-flash-tts"
           SOURCE_URL=""

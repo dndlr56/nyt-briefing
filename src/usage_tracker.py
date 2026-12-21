@@ -10,6 +10,7 @@ from typing import Any
 
 # 모델별 100만 토큰당 유료 단가 (USD): (입력, 캐시 입력, 출력/추론 또는 오디오 출력)
 MODEL_PRICING_PER_1M: dict[str, tuple[float, float, float]] = {
+    "gemini-helium": (1.50, 0.075, 7.50),
     "gemini-4-hydrogen": (1.50, 0.075, 7.50),
     "gemini-4-argon": (2.00, 0.10, 10.00),
     "gemini-4-carbon": (2.00, 0.10, 10.00),

@@ -125,12 +125,13 @@ SUMMARY_SYSTEM_INSTRUCTION = """당신은 한국인 독자를 위한 글로벌 �
 """
 
 
-DEFAULT_SELECTION_MODEL = "gemini-4-hydrogen"
+DEFAULT_SELECTION_MODEL = "gemini-helium"
 DEFAULT_DECISION_MODEL = "gemini-decision-2"
 DEFAULT_SELECTION_FREE_FALLBACK_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_SELECTION_THINKING = "low"
 DEFAULT_SELECTION_FREE_FALLBACK_THINKING = "medium"
-DEFAULT_SUMMARY_MODEL = "gemini-4-hydrogen"
+DEFAULT_SUMMARY_MODEL = "gemini-helium"
+DEFAULT_SUMMARY_FREE_FALLBACK_MODEL = "gemini-4-hydrogen"
 
 DECISION_CATEGORY_SHORT_CRITERIA: dict[str, str] = {
     "tech_ai": "Tech/AI",
@@ -1006,6 +1007,10 @@ def summarize_full_articles(
         or os.getenv("GEMINI_MODEL")
         or DEFAULT_SUMMARY_MODEL
     )
+    free_alt_model = (
+        os.getenv("GEMINI_SUMMARY_FREE_FALLBACK_MODEL", DEFAULT_SUMMARY_FREE_FALLBACK_MODEL)
+        or ""
+    ).strip()
     client_pool = gemini_pool or GeminiClientPool()
 
     blocks: list[str] = []
@@ -1038,6 +1043,7 @@ def summarize_full_articles(
                     "thinking_level": "low",
                     "max_output_tokens": 12288,
                 },
+                free_fallback_model=free_alt_model or None,
                 cache_control=CACHE_CONTROL_OFF,
                 store=False,
             )

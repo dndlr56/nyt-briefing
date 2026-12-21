@@ -103,7 +103,9 @@ def _model_group(model: str) -> str:
 
 def _supports_cache_control(model: str) -> bool:
     lowered = (model or "").strip().lower()
-    return lowered.startswith("gemini-4") and _model_group(lowered) == "text"
+    return (
+        lowered.startswith("gemini-4") or lowered.startswith("gemini-helium")
+    ) and _model_group(lowered) == "text"
 
 
 def _read_answer_field(answer: Any, key: str, default: Any) -> Any:

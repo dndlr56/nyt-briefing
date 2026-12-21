@@ -32,15 +32,15 @@
 ---
 
 ## 3. 단계별 모델·추론 수준 & 다중 화자 대화형 TTS
-> `gemini-4-hydrogen`의 공식 지원 추론 레벨은 `low`, `medium`, `high`, `xhigh`입니다 (`minimal` 미지원 — 코드 내 `sanitize_thinking_level()`이 자동으로 `low`로 보정).
+> `gemini-helium`은 `minimal`, `low`, `medium`, `high`, `xhigh` 5단계를 지원합니다. 무료 티어 503·할당량 초과 시 유료 전환 전에 무료 `gemini-4-hydrogen`을 1회 보조 시도합니다(`gemini-4-hydrogen`은 `minimal` 미지원 — 코드 내 `sanitize_thinking_level()` 및 `free_fallback_generation_config`가 자동으로 `low`로 보정).
 
 | 단계 | 기본 모델 | 기본 `thinking_level` | 설계 의도 |
 | :--- | :--- | :--- | :--- |
 | **1차 사전 선별** | `gemini-decision-2` | — | 최대 120건 후보(WoS·FWCI·실질 인용 메타데이터 포함)를 테마 적합도·심층성·제외 기준으로 평가해 정예 **Top 20** 풀로 압축 |
-| **문헌·백업 선별** | `gemini-4-hydrogen` | `low` | 정예 Top 20(Decision 2 비활성 시 35건)에서 1편 심층 vs 2~3편 종합 모드 판단 및 2~3순위 `backup_picks` 지정 |
+| **문헌·백업 선별** | `gemini-helium` | `low` | 정예 Top 20(Decision 2 비활성 시 35건)에서 1편 심층 vs 2~3편 종합 모드 판단 및 2~3순위 `backup_picks` 지정 |
 | **본문 품질 게이트** | `gemini-decision-2` | — | 추출된 본문의 도입·중간·결말 발췌를 검사해 페이월·깨진 인코딩·정오표/스텁 문헌 차단 후 백업 문헌으로 자동 전환 |
-| **Stage 1: 연구 노트·분류·캐스팅** | `gemini-4-hydrogen` | `medium` | 원문 충실 번역·구조화 요약 노트, 5대 탭 분류, 담백한 2인(기본) 대화 캐스팅 설계 (`find_study_note_corruption_issues()`로 출력 붕괴 감지 시 추론 강도 하향 재시도) |
-| **Stage 2: 묶음 대화 대본** | `gemini-4-hydrogen` | `low` | 고정 원문 프리픽스(컨텍스트 캐싱 극대화) + 2~3회 묶음 생성으로 호출·토큰 절감 (분량에 따라 25~45분 자동 조절, 최대 60분) |
+| **Stage 1: 연구 노트·분류·캐스팅** | `gemini-helium` | `medium` | 원문 충실 번역·구조화 요약 노트, 5대 탭 분류, 담백한 2인(기본) 대화 캐스팅 설계 (`find_study_note_corruption_issues()`로 출력 붕괴 감지 시 추론 강도 하향 재시도) |
+| **Stage 2: 묶음 대화 대본** | `gemini-helium` | `low` | 고정 원문 프리픽스(컨텍스트 캐싱 극대화) + 2~3회 묶음 생성으로 호출·토큰 절감 (분량에 따라 25~45분 자동 조절, 최대 60분) |
 | **Stage 2: 다중 화자 TTS** | `gemini-3.8-flash-tts` | — | 2인 네이티브 멀티스피커 합성 + 조기 잘림 감지 시 문장 단위 자동 분할·재합성 및 0초 오디오 가드 (3인 예외 시 Cloud Chirp3-HD 병렬 자동 우회) |
 
 > **무료 → 유료 자동 전환(`api_tier=auto`) & 할당량 보호**:

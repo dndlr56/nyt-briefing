@@ -16,7 +16,8 @@ from usage_tracker import RunUsageTracker
 
 
 KST = timezone(timedelta(hours=9))
-DEFAULT_SCRIPT_MODEL = "gemini-4-hydrogen"
+DEFAULT_SCRIPT_MODEL = "gemini-helium"
+DEFAULT_SCRIPT_FREE_FALLBACK_MODEL = "gemini-4-hydrogen"
 
 
 class StoryScriptSegment(BaseModel):
@@ -106,6 +107,10 @@ def write_roundup_script(
         or os.getenv("GEMINI_MODEL")
         or DEFAULT_SCRIPT_MODEL
     )
+    free_alt_model = (
+        os.getenv("GEMINI_SCRIPT_FREE_FALLBACK_MODEL", DEFAULT_SCRIPT_FREE_FALLBACK_MODEL)
+        or ""
+    ).strip()
     client_pool = gemini_pool or GeminiClientPool()
 
     today_kst = datetime.now(KST).strftime("%Y년 %m월 %d일 (%a)")
@@ -149,6 +154,7 @@ def write_roundup_script(
                     "thinking_level": "low",
                     "max_output_tokens": 24576,
                 },
+                free_fallback_model=free_alt_model or None,
                 cache_control=CACHE_CONTROL_OFF,
                 store=False,
             )

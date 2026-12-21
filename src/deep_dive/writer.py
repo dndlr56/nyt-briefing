@@ -20,9 +20,11 @@ from usage_tracker import RunUsageTracker
 
 
 KST = timezone(timedelta(hours=9))
-DEFAULT_NOTE_MODEL = "gemini-4-hydrogen"
-DEFAULT_SCRIPT_MODEL = "gemini-4-hydrogen"
-# gemini-4-hydrogen 공식 지원 추론 레벨: low | medium | high (기본) | xhigh  (minimal 미지원 -> 400 에러)
+DEFAULT_NOTE_MODEL = "gemini-helium"
+DEFAULT_SCRIPT_MODEL = "gemini-helium"
+DEFAULT_FREE_FALLBACK_MODEL = "gemini-4-hydrogen"
+# gemini-helium 지원 추론 레벨: minimal | low | medium | high (기본) | xhigh
+# gemini-4-hydrogen 지원 추론 레벨: low | medium | high (기본) | xhigh (minimal 미지원 -> 400 에러)
 DEFAULT_NOTE_THINKING = "medium"     # Stage 1: 원문 정독·정확한 번역·구조화 요약·캐스팅 설계 (high 과추론 시 JSON 붕괴 방지)
 DEFAULT_CHAPTER_THINKING = "low"     # Stage 2: 묶음 파트별 담백한 대화형 대본 전개
 DEFAULT_CHARS_PER_MINUTE = 400       # 대화형 턴 간 호흡 포함 한국어 낭독 기준 ~400자/분
@@ -39,12 +41,15 @@ _PLACEHOLDER_TOKENS = frozenset(
 def sanitize_thinking_level(model: str, level: str) -> str:
     """모델별 공식 지원 thinking_level로 안전 보정합니다 (Gemini 4 계열의 minimal 400 에러 방지)."""
     cleaned = (level or "low").strip().lower()
+    is_helium = model.startswith("gemini-helium")
     is_g4 = model.startswith("gemini-4")
     is_g38 = model.startswith("gemini-3.8") or model.startswith("gemini-3.7")
-    if cleaned == "minimal" and (is_g4 or is_g38):
+    if cleaned == "minimal" and (is_g4 or is_g38) and not is_helium:
         return "low"
     if cleaned == "xhigh" and not (
-        model.startswith("gemini-4-hydrogen") or model.startswith("gemini-4-neon")
+        is_helium
+        or model.startswith("gemini-4-hydrogen")
+        or model.startswith("gemini-4-neon")
     ):
         return "high"
     if cleaned not in ("minimal", "low", "medium", "high", "xhigh"):
@@ -229,9 +234,16 @@ def _call_json_interaction(
     stage: str,
     usage_tracker: RunUsageTracker | None = None,
     cache_control: dict[str, str] | None = None,
+    free_fallback_model: str | None = None,
 ) -> str:
     safe_thinking = sanitize_thinking_level(model, thinking_level)
-    extra_kwargs = {"cache_control": cache_control} if cache_control is not None else {}
+    extra_kwargs: dict[str, object] = {}
+    if cache_control is not None:
+        extra_kwargs["cache_control"] = cache_control
+    if free_fallback_model:
+        extra_kwargs["free_fallback_model"] = free_fallback_model
+        if safe_thinking == "minimal" and free_fallback_model.startswith("gemini-4"):
+            extra_kwargs["free_fallback_generation_config"] = {"thinking_level": "low"}
     interaction, _ = pool.create_interaction(
         model=model,
         stage=stage,
@@ -264,6 +276,9 @@ def generate_study_note(
 ) -> DeepDiveStudyNote:
     """Stage 1: 원문 전문을 자연스러운 한국어로 충실하게 번역·구조화 요약하고 대화 캐스팅 및 챕터 설계도를 생성합니다."""
     selected_model = model or os.getenv("DEEP_NOTE_MODEL", DEFAULT_NOTE_MODEL)
+    free_alt_model = (
+        os.getenv("DEEP_FREE_FALLBACK_MODEL", DEFAULT_FREE_FALLBACK_MODEL) or ""
+    ).strip()
     note_thinking = sanitize_thinking_level(
         selected_model, os.getenv("DEEP_NOTE_THINKING", DEFAULT_NOTE_THINKING)
     )
@@ -328,6 +343,7 @@ def generate_study_note(
             stage=stage_label,
             usage_tracker=usage_tracker,
             cache_control=CACHE_CONTROL_OFF,
+            free_fallback_model=free_alt_model or None,
         )
 
         try:
@@ -454,6 +470,9 @@ def generate_longform_script(
     담백한 2인(예외 시 3인) 대화형 롱폼 오디오 대본을 생성합니다.
     """
     selected_model = model or os.getenv("DEEP_SCRIPT_MODEL", DEFAULT_SCRIPT_MODEL)
+    free_alt_model = (
+        os.getenv("DEEP_FREE_FALLBACK_MODEL", DEFAULT_FREE_FALLBACK_MODEL) or ""
+    ).strip()
     chapter_thinking = sanitize_thinking_level(
         selected_model, os.getenv("DEEP_CHAPTER_THINKING", DEFAULT_CHAPTER_THINKING)
     )
@@ -584,6 +603,7 @@ def generate_longform_script(
             stage=f"대본 Part {batch_idx}/{len(batches)}",
             usage_tracker=usage_tracker,
             cache_control=CACHE_CONTROL_OFF if batch_idx == len(batches) else None,
+            free_fallback_model=free_alt_model or None,
         )
         parsed = PartDialogueOutput.model_validate_json(raw_part)
 

@@ -4,7 +4,7 @@
 ![Jetpack Compose](https://img.shields.io/badge/Android-Kotlin%20%2B%20Jetpack%20Compose-3DDC84?logo=android&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-Automated-2088FF?logo=github-actions&logoColor=white)
-![Gemini API](https://img.shields.io/badge/Gemini-4--Hydrogen%20%2B%20Decision%202%20%2B%20Embedding%202-8E75B2?logo=google-gemini&logoColor=white)
+![Gemini API](https://img.shields.io/badge/Gemini-Helium%20%2B%20Decision%202%20%2B%20Embedding%202-8E75B2?logo=google-gemini&logoColor=white)
 ![Podcast RSS](https://img.shields.io/badge/Podcast-RSS%202.0-F26522?logo=rss&logoColor=white)
 
 > [!IMPORTANT]
@@ -55,16 +55,16 @@ flowchart LR
     subgraph Morning["모닝 브리핑 파이프라인"]
         M1["4개 매체 수집 (Guardian API · BBC · CNBC · NPR)"] --> M2["교차 매체·최근 3회차 URL 중복 제거"]
         M2 --> M3["1차 선별: Decision 2 + Embedding 2 하이브리드 (10~12건)"]
-        M3 --> M4["2차 대본·쇼노트: gemini-4-hydrogen (15~18분)"]
+        M3 --> M4["2차 대본·쇼노트: gemini-helium (15~18분)"]
         M4 --> M5["1인 TTS: gemini-3.8-flash-lite-tts (9종 여성 보이스 순환)"]
     end
 
     subgraph Deep["Deep Dive 파이프라인"]
         D1["학술 DB · RSS 수집 + 오프라인 WoS Core 인덱스"] --> D2["사전 선별: Embedding 2 이력 + Decision 2 2단계 검증 (Top 20)"]
-        D2 --> D3["문헌·백업 선별: gemini-4-hydrogen (thinking=low)"]
+        D2 --> D3["문헌·백업 선별: gemini-helium (thinking=low)"]
         D3 --> D4["전문 추출 + gemini-decision-2 본문 품질 게이트"]
-        D4 --> D5["Stage 1 연구 노트: gemini-4-hydrogen (thinking=medium)"]
-        D5 --> D6["Stage 2 대화 대본: gemini-4-hydrogen (thinking=low)"]
+        D4 --> D5["Stage 1 연구 노트: gemini-helium (thinking=medium)"]
+        D5 --> D6["Stage 2 대화 대본: gemini-helium (thinking=low)"]
         D6 --> D7["2인 대화 TTS: gemini-3.8-flash-tts"]
     end
 
@@ -92,8 +92,8 @@ flowchart LR
 - **4개 매체 균형 수집 & 전문 확보** ([`src/guardian_fetcher.py`](src/guardian_fetcher.py), [`src/rss_news_fetcher.py`](src/rss_news_fetcher.py)): **The Guardian**(Open Platform API) + **BBC · CNBC · NPR**(공식 RSS + 본문 전문 추출)에서 최근 24시간 후보를 수집하고(후보 18건 미만 시 36시간으로 자동 확장), 교차 매체 동일 속보 및 최근 3회차 기출 URL 중복을 제거합니다.
 - **Decision 2 기반 2-Pass 선별** ([`src/curator.py`](src/curator.py)):
   - **Pass 1**: `gemini-decision-2`로 각 후보의 노이즈 여부(컷 `≥0.72`, 완화 감점 `0.5×noise`), 중요도(`0~4`), 6개 카테고리(`테크·AI`, `경제·투자`, `글로벌 기업`, `인프라·에너지`, `건강·과학`, `글로벌 시사`)를 평가합니다.
-  - **Pass 2**: `gemini-embedding-2` 유사도(`≥0.74`)와 제목 키워드로 당일 중복 의심 쌍 및 최근 3회차 기출(`title_en`) 1:1 매칭 쌍을 추출하고, `gemini-decision-2`로 **당일 중복(`≥0.85`) 및 진전 없는 단순 재탕(`≥0.80`)**을 정밀 제거한 뒤 매체 상한(최대 7건) 내 **10~12건**을 최종 확정합니다. (Decisions API 오류 시 `gemini-4-hydrogen` / `gemini-3.5-flash-lite`(`thinking=medium`)로 자동 폴백)
-- **1인 앵커 해설 대본 & 쇼노트** ([`src/script_writer.py`](src/script_writer.py)): `gemini-4-hydrogen`이 15~18분 분량(공백 포함 약 6,500~7,600자)의 구어체 해설 대본과 기사별 핵심 요약 쇼노트를 한 번에 생성합니다.
+  - **Pass 2**: `gemini-embedding-2` 유사도(`≥0.74`)와 제목 키워드로 당일 중복 의심 쌍 및 최근 3회차 기출(`title_en`) 1:1 매칭 쌍을 추출하고, `gemini-decision-2`로 **당일 중복(`≥0.85`) 및 진전 없는 단순 재탕(`≥0.80`)**을 정밀 제거한 뒤 매체 상한(최대 7건) 내 **10~12건**을 최종 확정합니다. (Decisions API 오류 시 `gemini-helium` / `gemini-3.5-flash-lite`(`thinking=medium`)로 자동 폴백)
+- **1인 앵커 해설 대본 & 쇼노트** ([`src/script_writer.py`](src/script_writer.py)): `gemini-helium`이 15~18분 분량(공백 포함 약 6,500~7,600자)의 구어체 해설 대본과 기사별 핵심 요약 쇼노트를 한 번에 생성합니다. (무료 티어 503 시 유료 전환 전 무료 `gemini-4-hydrogen` 1회 보조 시도)
 - **웹 아카이브 & YouTube 친화 RSS 분리** ([`src/podcast_feed.py`](src/podcast_feed.py)): 루트 웹 아카이브(`index.html`)에는 기사별 상세 요약·원문 링크 전문을 수록하고, RSS `<description>`(`feed.xml`)에는 YouTube Podcasts 설명란에서 잘리지 않도록 인트로·헤드라인 목록·웹 아카이브 링크만 간결하게 제공합니다.
 - **TTS 합성 & 자동 폴백** ([`src/audio_generator.py`](src/audio_generator.py)): 기본 `gemini_tts`(`gemini-3.8-flash-lite-tts`, 9종의 공식 여성 보이스 매일 자동 순환 `auto_rotate`, `Vindemiatrix` 제외)를 사용하며, 필요 시 `google_cloud_tts`(Chirp3-HD/Neural2) 또는 `edge_tts`(`ko-KR-HyunsuMultilingualNeural`)로 전환·폴백합니다.
 
@@ -120,10 +120,10 @@ flowchart LR
 | :--- | :--- | :--- | :--- |
 | **1. 문헌 수집 & 검증** | 학술 API + WoS 인덱스 | — | OpenAlex·S2·Europe PMC·CORE v3·arXiv·Unpaywall·RSS 결합 및 오프라인 WoS(`SCIE`/`SSCI`/`AHCI`/`ESCI`) 검증 ([`sources.py`](src/deep_dive/sources.py), [`wos_index.py`](src/deep_dive/wos_index.py)) |
 | **2. 1차 사전 선별** | `gemini-decision-2` + `gemini-embedding-2` | — | 영속 이력(`history_embeddings.json`, 최대 365편)으로 미러 중복(≥0.92) 차단 · 임베딩(≥0.76) 후보 대상 `gemini-decision-2` 1:1 주제 피로도 검증(≥0.65) 후 최대 120건 후보를 정예 **Top 20** 풀로 압축 ([`curator.py`](src/deep_dive/curator.py), [`embedding_store.py`](src/deep_dive/embedding_store.py)) |
-| **3. 문헌·백업 선별** | `gemini-4-hydrogen` | `low` | `single_deep_dive`(1편) vs `multi_synthesis`(2~3편) 모드 판단 및 2~3순위 `backup_picks` 지정 ([`curator.py`](src/deep_dive/curator.py)) |
+| **3. 문헌·백업 선별** | `gemini-helium` | `low` | `single_deep_dive`(1편) vs `multi_synthesis`(2~3편) 모드 판단 및 2~3순위 `backup_picks` 지정 ([`curator.py`](src/deep_dive/curator.py)) |
 | **4. 본문 품질 게이트** | `gemini-decision-2` | — | 추출 본문의 도입·중간·결말 발췌를 검사해 페이월·깨진 인코딩·정오표/스텁 문헌 차단 후 백업 문헌으로 자동 전환 ([`curator.py`](src/deep_dive/curator.py)) |
-| **5. Stage 1 연구 노트** | `gemini-4-hydrogen` | `medium` | 원문 충실 구조화 요약 노트, 5대 핵심 탭 분류, 담백한 2인(기본) 대화 캐스팅 설계 ([`writer.py`](src/deep_dive/writer.py)) |
-| **6. Stage 2 대본 & TTS** | `gemini-4-hydrogen` + `gemini-3.8-flash-tts` | `low` | 컨텍스트 캐싱 최적화 묶음 대본(25~45분 자동 조절, 최대 60분) 및 2인 네이티브 멀티스피커 합성 ([`writer.py`](src/deep_dive/writer.py), [`audio_generator.py`](src/audio_generator.py)) |
+| **5. Stage 1 연구 노트** | `gemini-helium` | `medium` | 원문 충실 구조화 요약 노트, 5대 핵심 탭 분류, 담백한 2인(기본) 대화 캐스팅 설계 ([`writer.py`](src/deep_dive/writer.py)) |
+| **6. Stage 2 대본 & TTS** | `gemini-helium` + `gemini-3.8-flash-tts` | `low` | 컨텍스트 캐싱 최적화 묶음 대본(25~45분 자동 조절, 최대 60분) 및 2인 네이티브 멀티스피커 합성 ([`writer.py`](src/deep_dive/writer.py), [`audio_generator.py`](src/audio_generator.py)) |
 
 - **웹 리더 & YouTube 친화 RSS 분리** ([`src/deep_dive/web_publisher.py`](src/deep_dive/web_publisher.py), [`src/podcast_feed.py`](src/podcast_feed.py)): 에디토리얼 스타일의 반응형 웹 리더(`deep/index.html`, 개별 포스트 `deep/posts/*.html`, 라이트/다크 모드, 최대 60개 에피소드 보관)에는 전체 연구 노트와 전문 대화 대본을 수록하고, RSS `<description>`(`deep/feed.xml`·루트 `feed.xml`)에는 YouTube Podcasts 설명란에 맞춘 핵심 요약·챕터 구성·웹 리더 및 원문 링크만 간결히 담아 설명 잘림과 내부 비용 로그 노출을 방지합니다.
 - **Google Drive 아카이빙 *(선택)*** ([`src/deep_dive/drive_archiver.py`](src/deep_dive/drive_archiver.py)): `Deep-Dive-Briefing/<5대 핵심 분야>/[YYYY-MM-DD] <제목>/` 폴더에 **Markdown(Obsidian 호환) 요약 노트**, 대화 대본(`.md`), 원문 PDF·`full_text.txt`를 저장하고 `Master_Index` Google Sheet를 자동 업데이트합니다.
@@ -257,8 +257,8 @@ python -m unittest discover -s tests -v
 | `theme` | `auto` | `auto`, `ai_tech`, `science_mind`, `health_medicine`, `econ_geopolitics`, `humanities_society`, `weekend_special` |
 | `target_minutes` | `auto` | `auto`(25~45분 자동 조절, 최대 60분), `25`, `30`, `40`, `50`, `60` |
 | `api_tier` | `auto` | `auto`, `free`, `paid` |
-| `note_model` | `gemini-4-hydrogen` | `gemini-4-hydrogen`, `gemini-3.5-flash-lite` |
-| `script_model` | `gemini-4-hydrogen` | `gemini-4-hydrogen`, `gemini-3.5-flash-lite` |
+| `note_model` | `gemini-helium` | `gemini-helium`, `gemini-4-hydrogen`, `gemini-3.5-flash-lite` |
+| `script_model` | `gemini-helium` | `gemini-helium`, `gemini-4-hydrogen`, `gemini-3.5-flash-lite` |
 | `tts_provider` | `gemini_tts` | `gemini_tts`, `google_cloud_tts`, `edge_tts` |
 | `tts_model` | `gemini-3.8-flash-tts` | `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts` |
 | `source_url` | `""` | 자동 수집 대신 직접 분석할 논문·기사·PDF URL |

@@ -126,6 +126,10 @@ class DeepDiveCurationAndWriterTests(unittest.TestCase):
     def test_thinking_level_sanitization(self) -> None:
         from deep_dive.writer import sanitize_thinking_level
 
+        # gemini-helium은 minimal~xhigh 5단계 전체 허용
+        self.assertEqual(sanitize_thinking_level("gemini-helium", "minimal"), "minimal")
+        self.assertEqual(sanitize_thinking_level("gemini-helium", "low"), "low")
+        self.assertEqual(sanitize_thinking_level("gemini-helium", "xhigh"), "xhigh")
         # gemini-4-hydrogen은 minimal 미지원 -> low로 자동 보정
         self.assertEqual(sanitize_thinking_level("gemini-4-hydrogen", "minimal"), "low")
         self.assertEqual(sanitize_thinking_level("gemini-4-hydrogen", "high"), "high")
@@ -993,7 +997,10 @@ class DeepDiveCurationAndWriterTests(unittest.TestCase):
             [s for s, _ in recorded],
             ["문헌 선별", "원문 번역·구조화 요약", "대본 Part 1/3", "대본 Part 2/3", "대본 Part 3/3"],
         )
-        # 단발 선별 & Stage 1 요약 노트: cache_control={"mode": "off"}
+        # 단발 선별 & Stage 1 요약 노트: cache_control={"mode": "off"} 및 gemini-helium -> gemini-4-hydrogen 폴백
+        for _, call_kwargs in recorded:
+            self.assertEqual(call_kwargs.get("model"), "gemini-helium")
+            self.assertEqual(call_kwargs.get("free_fallback_model"), "gemini-4-hydrogen")
         self.assertEqual(recorded[0][1].get("cache_control"), {"mode": "off"})
         self.assertEqual(recorded[1][1].get("cache_control"), {"mode": "off"})
         # Stage 2 대본: Part 1/3, Part 2/3은 캐시 쓰기 유지(생략), 마지막 Part 3/3만 opt-out

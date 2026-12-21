@@ -284,7 +284,7 @@ class DeepDiveSourcesTests(unittest.TestCase):
         from deep_dive.themes import RssFeedSpec
 
         # 1) Curator 기본 모델이 gemini-4-hydrogen인지 및 backup_picks 스키마 검증
-        self.assertEqual(DEFAULT_CURATOR_MODEL, "gemini-4-hydrogen")
+        self.assertEqual(DEFAULT_CURATOR_MODEL, "gemini-helium")
         decision = CurationDecision(
             mode="single_deep_dive",
             unifying_angle_kr="1순위 핵심 주제",
