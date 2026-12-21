@@ -1001,5 +1001,85 @@ class DeepDiveCurationAndWriterTests(unittest.TestCase):
         self.assertNotIn("cache_control", recorded[3][1])
         self.assertEqual(recorded[4][1].get("cache_control"), {"mode": "off"})
 
+    def test_drive_archives_untruncated_full_text_while_writer_bounds_prompt(self) -> None:
+        from unittest import mock
+        from deep_dive.drive_archiver import archive_to_google_drive
+        from deep_dive.writer import SINGLE_DOC_LLM_CHAR_LIMIT, _build_documents_context
+
+        theme = resolve_theme_slot("science_mind")
+        note = _sample_note().model_copy(update={"primary_theme_id": "science_mind"})
+        decision = CurationDecision(
+            mode="single_deep_dive",
+            unifying_angle_kr="장문 원문 아카이빙 검증",
+            sub_subject_kr="인지과학",
+            picks=[CuratedPick(candidate_index=1, why_selected_kr="핵심 문헌")],
+        )
+
+        # Case A: 기존 65,000자 상한을 넘던 85,000자 문서는 이제 잘리지 않고 전문이 LLM에 투입됨
+        mid_marker = "MID_DOC_85K_MARKER_5521"
+        mid_text = ("M" * 55_000) + f"\n{mid_marker}\n" + ("N" * 30_000)
+        mid_doc = FetchedDocument(
+            candidate=SourceCandidate(
+                title="Medium Cognitive Science Paper",
+                url="https://example.org/mid-cogsci",
+                source_name="Example Journal",
+                theme_id="science_mind",
+            ),
+            full_text=mid_text,
+            text_source="html",
+        )
+        mid_prompt_context = _build_documents_context([mid_doc])
+        self.assertIn(mid_marker, mid_prompt_context)
+        self.assertNotIn("[... 중간 세부 생략 ...]", mid_prompt_context)
+
+        # Case B: 220,000자 초대형 문서는 Drive full_text.txt에 무생략 보존, LLM 입력만 200,000자 이하로 제한
+        middle_marker = "UNIQUE_MIDDLE_ARCHIVE_MARKER_7733"
+        long_text = (
+            ("A" * 160_000)
+            + f"\n{middle_marker}\n"
+            + ("Z" * 60_000)
+        )
+        long_doc = FetchedDocument(
+            candidate=SourceCandidate(
+                title="Long Cognitive Science Monograph",
+                url="https://example.org/long-cogsci",
+                source_name="Example Journal",
+                theme_id="science_mind",
+            ),
+            full_text=long_text,
+            text_source="html",
+        )
+
+        uploaded_files: dict[str, bytes] = {}
+
+        def _fake_upload(headers: dict, metadata: dict, content_bytes: bytes, content_mime: str) -> str:
+            uploaded_files[str(metadata.get("name"))] = content_bytes
+            return f"file_{len(uploaded_files)}"
+
+        with (
+            mock.patch("deep_dive.drive_archiver._get_auth_headers", return_value={"Authorization": "Bearer x"}),
+            mock.patch("deep_dive.drive_archiver._find_or_create_folder", side_effect=["root1", "cat1", "day1"]),
+            mock.patch("deep_dive.drive_archiver._upload_multipart_file", side_effect=_fake_upload),
+            mock.patch("deep_dive.drive_archiver._find_or_create_master_sheet", return_value="sheet1"),
+            mock.patch("deep_dive.drive_archiver._append_master_sheet_row"),
+        ):
+            archive_to_google_drive(
+                date_slug="2026-12-17",
+                theme=theme,
+                decision=decision,
+                note=note,
+                docs=[long_doc],
+            )
+
+        self.assertIn("full_text.txt", uploaded_files)
+        uploaded_full_text = uploaded_files["full_text.txt"].decode("utf-8")
+        self.assertIn(middle_marker, uploaded_full_text)
+
+        prompt_context = _build_documents_context([long_doc])
+        self.assertIn("[... 중간 세부 생략 ...]", prompt_context)
+        self.assertNotIn(middle_marker, prompt_context)
+        body_part = prompt_context.split("--- 원문 텍스트 시작 ---\n", 1)[1].split("\n--- 원문 텍스트 끝 ---", 1)[0]
+        self.assertLessEqual(len(body_part), SINGLE_DOC_LLM_CHAR_LIMIT)
+
 if __name__ == "__main__":
     unittest.main()

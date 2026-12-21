@@ -27,6 +27,9 @@ DEFAULT_NOTE_THINKING = "medium"     # Stage 1: 원문 정독·정확한 번역�
 DEFAULT_CHAPTER_THINKING = "low"     # Stage 2: 묶음 파트별 담백한 대화형 대본 전개
 DEFAULT_CHARS_PER_MINUTE = 400       # 대화형 턴 간 호흡 포함 한국어 낭독 기준 ~400자/분
 DEFAULT_NOTE_QUALITY_RETRIES = 1     # Stage 1 구조 붕괴 감지 시 최대 1회 재시도
+SINGLE_DOC_LLM_CHAR_LIMIT = 200_000
+MULTI_DOC_LLM_TOTAL_CHAR_LIMIT = 240_000
+MULTI_DOC_MIN_CHAR_LIMIT = 60_000
 
 _PLACEHOLDER_TOKENS = frozenset(
     {"a", "b", "c", "x", "n/a", "na", "none", "null", "tbd", "todo", "placeholder", "...", "---", "-", "."}
@@ -189,7 +192,11 @@ DIALOGUE_SCRIPT_SYSTEM_INSTRUCTION = """당신은 권위 있는 학술 논문·�
 def _build_documents_context(docs: list[FetchedDocument]) -> str:
     """여러 문헌의 전문을 프롬프트 투입용 블록으로 포맷합니다."""
     blocks: list[str] = []
-    per_doc_limit = 65_000 if len(docs) == 1 else max(22_000, 72_000 // len(docs))
+    per_doc_limit = (
+        SINGLE_DOC_LLM_CHAR_LIMIT
+        if len(docs) == 1
+        else max(MULTI_DOC_MIN_CHAR_LIMIT, MULTI_DOC_LLM_TOTAL_CHAR_LIMIT // len(docs))
+    )
 
     for idx, doc in enumerate(docs, start=1):
         c = doc.candidate

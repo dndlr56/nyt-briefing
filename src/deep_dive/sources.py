@@ -66,7 +66,7 @@ NCBI_ESUMMARY_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi
 NCBI_EFETCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
 
 MIN_FULLTEXT_CHARS = 2400  # 영문 기준 페이월/짧은 스텁 배제 기준 (한국어 문헌은 약 1,000자 기준 자동 적용)
-MAX_LLM_DOCUMENT_CHARS = 75_000  # 단일 문서 LLM 입력 상한 (~20K~25K 토큰)
+MAX_LLM_DOCUMENT_CHARS = 200_000  # 단일 문서 LLM 입력 상한 (실제 자르기는 writer._build_documents_context()에서 수행, FetchedDocument.full_text는 아카이브용 원문 전체 보존)
 MAX_PDF_BYTES = 25 * 1024 * 1024  # 25 MB 안전 상한
 
 _WS_RE = re.compile(r"\s+")
@@ -1283,14 +1283,15 @@ def collect_candidates_for_theme(theme: ThemeSlot) -> list[SourceCandidate]:
     return all_candidates
 
 
-def extract_text_from_pdf_bytes(pdf_bytes: bytes, max_pages: int = 65) -> str:
+def extract_text_from_pdf_bytes(pdf_bytes: bytes, max_pages: int | None = None) -> str:
     """PDF 바이트에서 본문 텍스트를 추출합니다 (2단 학술 논문 읽기 순서에 강한 PyMuPDF 우선, pypdf 폴백)."""
     try:
         import pymupdf  # type: ignore[import-not-found]
 
         pages_text: list[str] = []
         with pymupdf.open(stream=pdf_bytes, filetype="pdf") as doc:
-            for page in doc[:max_pages]:
+            pages = doc if max_pages is None else doc[:max_pages]
+            for page in pages:
                 # 기본 sort=False가 MuPDF의 다단(2-column) 읽기 순서를 자연스럽게 보존합니다.
                 txt = (page.get_text("text") or "").strip()
                 if txt:
@@ -1303,7 +1304,8 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes, max_pages: int = 65) -> str:
 
     reader = PdfReader(io.BytesIO(pdf_bytes))
     pages_text = []
-    for page in reader.pages[:max_pages]:
+    pages = reader.pages if max_pages is None else reader.pages[:max_pages]
+    for page in pages:
         txt = page.extract_text() or ""
         if txt.strip():
             pages_text.append(txt.strip())
@@ -1628,7 +1630,7 @@ def _safe_pdf_filename(title: str) -> str:
 def fetch_full_document(
     candidate: SourceCandidate,
     min_chars: int = MIN_FULLTEXT_CHARS,
-    max_llm_chars: int = MAX_LLM_DOCUMENT_CHARS,
+    max_llm_chars: int | None = None,
 ) -> FetchedDocument | None:
     """
     원칙적 전문(Full-text) 확보:
@@ -1739,7 +1741,7 @@ def fetch_full_document(
         return None
 
     truncated = False
-    if len(full_text) > max_llm_chars:
+    if max_llm_chars is not None and len(full_text) > max_llm_chars:
         head_len = int(max_llm_chars * 0.75)
         tail_len = max_llm_chars - head_len - 80
         full_text = (
@@ -1936,18 +1938,13 @@ def load_manual_source(
             theme_id=theme_id,
             source_kind="paper",
         )
-        truncated = len(text) > MAX_LLM_DOCUMENT_CHARS
-        if truncated:
-            head_len = int(MAX_LLM_DOCUMENT_CHARS * 0.75)
-            tail_len = MAX_LLM_DOCUMENT_CHARS - head_len - 80
-            text = text[:head_len] + "\n\n[... 중간 생략 ...]\n\n" + text[-tail_len:]
         return FetchedDocument(
             candidate=cand,
             full_text=text,
             text_source="manual_pdf",
             pdf_bytes=pdf_bytes,
             pdf_filename=pdf_path.name,
-            truncated_for_llm=truncated,
+            truncated_for_llm=False,
         )
 
     if source_url:

@@ -759,5 +759,70 @@ class DeepDiveSourcesTests(unittest.TestCase):
         self.assertIn("CEPR VoxEU", all_feed_names)
         self.assertIn("Epoch AI", all_feed_names)
 
+    def test_full_text_preserved_without_truncation_and_beyond_65_pages(self) -> None:
+        import pymupdf
+        from deep_dive.sources import (
+            extract_text_from_pdf_bytes,
+            fetch_full_document,
+            load_manual_source,
+        )
+
+        # 1) 70페이지 PDF에서 기본 호출 시 65페이지를 넘어 전체 페이지가 추출되고, 명시적 max_pages는 존중되는지 검증
+        pdf_doc = pymupdf.open()
+        for page_num in range(1, 71):
+            page = pdf_doc.new_page()
+            page.insert_text((72, 72), f"PAGE_{page_num:02d}_MARKER")
+        pdf_bytes = pdf_doc.tobytes()
+        pdf_doc.close()
+
+        extracted_all = extract_text_from_pdf_bytes(pdf_bytes)
+        self.assertIn("PAGE_01_MARKER", extracted_all)
+        self.assertIn("PAGE_70_MARKER", extracted_all)
+
+        extracted_two = extract_text_from_pdf_bytes(pdf_bytes, max_pages=2)
+        self.assertIn("PAGE_01_MARKER", extracted_two)
+        self.assertNotIn("PAGE_03_MARKER", extracted_two)
+
+        # 2) fetch_full_document가 75,000자 초과 문서도 중간 생략 없이 전체 보존하는지 검증
+        long_text = (
+            ("Head paragraph content for testing archival completeness. " * 750)
+            + "UNIQUE_MIDDLE_MARKER_9911"
+            + (" Tail paragraph content for testing archival completeness." * 750)
+        )
+        self.assertGreater(len(long_text), 80_000)
+
+        cand = SourceCandidate(
+            title="Long Monograph Essay",
+            url="https://example.org/long-monograph",
+            source_name="Example Press",
+            theme_id="humanities_society",
+        )
+        with patch(
+            "deep_dive.sources._extract_html_article_and_pdf_link",
+            return_value=(long_text, ""),
+        ):
+            doc = fetch_full_document(cand)
+
+        self.assertIsNotNone(doc)
+        assert doc is not None
+        self.assertEqual(doc.full_text, long_text)
+        self.assertIn("UNIQUE_MIDDLE_MARKER_9911", doc.full_text)
+        self.assertFalse(doc.truncated_for_llm)
+        self.assertEqual(doc.char_count, len(long_text))
+
+        # 3) load_manual_source(pdf_path=...) 역시 긴 PDF 텍스트를 자르지 않고 전체 보존하는지 검증
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_pdf = Path(tmpdir) / "long_manual.pdf"
+            tmp_pdf.write_bytes(b"%PDF-1.4\n%dummy")
+            with patch(
+                "deep_dive.sources.extract_text_from_pdf_bytes",
+                return_value=long_text,
+            ):
+                manual_doc = load_manual_source(pdf_path=tmp_pdf)
+
+        self.assertEqual(manual_doc.full_text, long_text)
+        self.assertIn("UNIQUE_MIDDLE_MARKER_9911", manual_doc.full_text)
+        self.assertFalse(manual_doc.truncated_for_llm)
+
 if __name__ == "__main__":
     unittest.main()
