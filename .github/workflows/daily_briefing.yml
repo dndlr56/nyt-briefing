@@ -1,14 +1,12 @@
 name: NYT Morning Briefing
 
 on:
-  schedule:
-    # 매일 한국시간(KST, UTC+9) 오전 6시 33분 = UTC 21시 33분 (기존 07:00 대비 27분 앞당김 + 비정각 분)
-    - cron: '33 21 * * *'
+  # 정기 실행은 외부 cron-job.org에서 workflow_dispatch API로 트리거 (GitHub Actions schedule 지연/누락 회피)
   workflow_dispatch:
     inputs:
       mode:
         description: '실행 모드 선택'
-        required: true
+        required: false
         default: 'podcast_only'
         type: choice
         options:
@@ -19,7 +17,7 @@ on:
           - text_only_test
       api_tier:
         description: 'Gemini API 모드 (auto=무료 우선 후 한도·503 시 유료 우회 / free=무료 전용 $0 / paid=유료 전용)'
-        required: true
+        required: false
         default: 'auto'
         type: choice
         options:
@@ -28,7 +26,7 @@ on:
           - paid
       tts_provider:
         description: 'TTS 엔진 선택 (기본값: gemini_tts 무료 티어)'
-        required: true
+        required: false
         default: 'gemini_tts'
         type: choice
         options:
@@ -45,7 +43,7 @@ on:
           - gemini-3.8-flash-tts
       voice:
         description: '앵커 목소리 선택 (auto_rotate: 매일 다른 Gemini 여성 목소리 자동 순환)'
-        required: true
+        required: false
         default: 'auto_rotate'
         type: choice
         options:
@@ -136,11 +134,11 @@ jobs:
           VOICE="auto_rotate"
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            MODE="${{ inputs.mode }}"
-            API_TIER="${{ inputs.api_tier }}"
-            TTS_PROVIDER="${{ inputs.tts_provider }}"
-            TTS_MODEL="${{ inputs.tts_model }}"
-            VOICE="${{ inputs.voice }}"
+            MODE="${{ inputs.mode || 'podcast_only' }}"
+            API_TIER="${{ inputs.api_tier || 'auto' }}"
+            TTS_PROVIDER="${{ inputs.tts_provider || 'gemini_tts' }}"
+            TTS_MODEL="${{ inputs.tts_model || 'gemini-3.8-flash-lite-tts' }}"
+            VOICE="${{ inputs.voice || 'auto_rotate' }}"
           fi
 
           export GEMINI_API_TIER="$API_TIER"
@@ -195,7 +193,7 @@ jobs:
           fi
 
       - name: Publish AntennaPod RSS feed to gh-pages
-        if: github.event_name == 'schedule' || inputs.mode == 'podcast_and_telegram_text' || inputs.mode == 'podcast_only'
+        if: github.event_name == 'schedule' || inputs.mode == '' || inputs.mode == 'podcast_and_telegram_text' || inputs.mode == 'podcast_only'
         run: |
           if [ ! -f _gh_pages/feed.xml ]; then
             echo "feed.xml not found; skipping gh-pages publish."
@@ -212,7 +210,7 @@ jobs:
           git push --force origin gh-pages
 
       - name: Notify Telegram on completion
-        if: success() && (github.event_name == 'schedule' || inputs.mode == 'podcast_only')
+        if: success() && (github.event_name == 'schedule' || inputs.mode == '' || inputs.mode == 'podcast_only')
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

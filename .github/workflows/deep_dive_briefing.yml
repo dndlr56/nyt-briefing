@@ -1,15 +1,12 @@
 name: Deep Dive Knowledge Briefing
 
 on:
-  schedule:
-    # 매일(평일·토·일 포함) 한국시간(KST, UTC+9) 오후 5시 17분 = UTC 08시 17분
-    # (자정까지 약 6시간 43분 여유 + 정각 :00 스탬피드 회피 + Gemini 무료 RPD 리셋(17:00 KST) 직후 + 모닝 브리핑과 시간대 분리)
-    - cron: '17 8 * * *'
+  # 정기 실행은 외부 cron-job.org에서 workflow_dispatch API로 트리거 (GitHub Actions schedule 지연/누락 회피)
   workflow_dispatch:
     inputs:
       theme:
         description: '테마 슬롯 선택 (auto=요일별 로테이션, 주말은 5대 핵심 탭에 자동 배정)'
-        required: true
+        required: false
         default: 'auto'
         type: choice
         options:
@@ -22,7 +19,7 @@ on:
           - weekend_special
       target_minutes:
         description: '목표 오디오 분량 (auto=문헌 수·길이에 따라 25~45분 자동 조절, 최대 60분)'
-        required: true
+        required: false
         default: 'auto'
         type: choice
         options:
@@ -34,7 +31,7 @@ on:
           - '60'
       api_tier:
         description: 'Gemini API 모드 (auto=무료 우선 후 한도 소진 시 유료 자동 전환 / free=무료 전용 / paid=유료 전용)'
-        required: true
+        required: false
         default: 'auto'
         type: choice
         options:
@@ -43,7 +40,7 @@ on:
           - paid
       note_model:
         description: 'Stage 1 원문 충실 요약 노트 모델 (기본: gemini-helium, thinking=medium)'
-        required: true
+        required: false
         default: 'gemini-helium'
         type: choice
         options:
@@ -52,7 +49,7 @@ on:
           - gemini-3.5-flash-lite
       script_model:
         description: 'Stage 2 다중 화자 대화형 대본 모델 (기본: gemini-helium, thinking=low)'
-        required: true
+        required: false
         default: 'gemini-helium'
         type: choice
         options:
@@ -61,7 +58,7 @@ on:
           - gemini-3.5-flash-lite
       tts_provider:
         description: '다중 화자 TTS 엔진 (gemini_tts=2인 네이티브 대화 기본 / google_cloud_tts=Chirp3-HD 병렬 / edge_tts=무료 무제한)'
-        required: true
+        required: false
         default: 'gemini_tts'
         type: choice
         options:
@@ -70,7 +67,7 @@ on:
           - edge_tts
       tts_model:
         description: 'gemini_tts 모델 선택 (기본: gemini-3.8-flash-tts)'
-        required: true
+        required: false
         default: 'gemini-3.8-flash-tts'
         type: choice
         options:
@@ -170,13 +167,13 @@ jobs:
           SKIP_AUDIO="false"
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            THEME="${{ inputs.theme }}"
-            TARGET_MINUTES="${{ inputs.target_minutes }}"
-            API_TIER="${{ inputs.api_tier }}"
-            NOTE_MODEL="${{ inputs.note_model }}"
-            SCRIPT_MODEL="${{ inputs.script_model }}"
-            TTS_PROVIDER="${{ inputs.tts_provider }}"
-            TTS_MODEL="${{ inputs.tts_model }}"
+            THEME="${{ inputs.theme || 'auto' }}"
+            TARGET_MINUTES="${{ inputs.target_minutes || 'auto' }}"
+            API_TIER="${{ inputs.api_tier || 'auto' }}"
+            NOTE_MODEL="${{ inputs.note_model || 'gemini-helium' }}"
+            SCRIPT_MODEL="${{ inputs.script_model || 'gemini-helium' }}"
+            TTS_PROVIDER="${{ inputs.tts_provider || 'gemini_tts' }}"
+            TTS_MODEL="${{ inputs.tts_model || 'gemini-3.8-flash-tts' }}"
             SOURCE_URL="${{ inputs.source_url }}"
             SEARCH_TITLE="${{ inputs.search_title }}"
             SKIP_AUDIO="${{ inputs.skip_audio }}"
