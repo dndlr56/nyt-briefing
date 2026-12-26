@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[인문·철학·역사·제도] 사회교환이론의 진화와 심리적 거래의 재발견 | 2026.12.18 — Deep Dive Knowledge Briefing</title>
+  <link rel="alternate" type="application/rss+xml" title="Deep Dive Knowledge Briefing" href="../feed.xml" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" />
+  <script>
+(function(){
+  try {
+    var saved = localStorage.getItem('briefing-color-mode');
+    if (saved === 'dark' || saved === 'light') {
+      document.documentElement.setAttribute('data-color-mode', saved);
+    }
+  } catch (e) {}
+})();
+</script>
+  <style>
+    
+    :root {
+      --surface-page: #F5F7FA;
+      --surface-sheet: #FFFFFF;
+      --surface-subtle: #EDF1F6;
+      --ink-primary: #0F172A;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --accent: #1E40AF;
+      --accent-hover: #1E3A8A;
+      --accent-soft: #EBF2FF;
+      --speaker-alt: #0F766E;
+      --border: #D8E0EA;
+      --border-strong: #BAC6D6;
+      --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --font-serif: "Noto Serif KR", Georgia, serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) {
+        --surface-page: #0B1018;
+        --surface-sheet: #121A26;
+        --surface-subtle: #1A2434;
+        --ink-primary: #E6EDF6;
+        --ink-secondary: #B4C2D4;
+        --ink-muted: #7C8FA6;
+        --accent: #7FB3FF;
+        --accent-hover: #A5C8FF;
+        --accent-soft: #172742;
+        --speaker-alt: #5EEAD4;
+        --border: #233044;
+        --border-strong: #33455F;
+      }
+    }
+    :root[data-color-mode="dark"] {
+      --surface-page: #0B1018;
+      --surface-sheet: #121A26;
+      --surface-subtle: #1A2434;
+      --ink-primary: #E6EDF6;
+      --ink-secondary: #B4C2D4;
+      --ink-muted: #7C8FA6;
+      --accent: #7FB3FF;
+      --accent-hover: #A5C8FF;
+      --accent-soft: #172742;
+      --speaker-alt: #5EEAD4;
+      --border: #233044;
+      --border-strong: #33455F;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      line-height: 1.78;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); text-decoration: underline; }
+    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .masthead {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .masthead-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .channel-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface-subtle);
+      padding: 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .channel-tab {
+      padding: 0.38rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-decoration: none;
+    }
+    .channel-tab:hover { color: var(--ink-primary); text-decoration: none; }
+    .channel-tab.active {
+      background: var(--surface-sheet);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .masthead-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.36rem 0.72rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tool-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+    .app-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem 1.25rem;
+      background: var(--surface-sheet);
+      border: 1px solid var(--border-strong);
+      border-left: 3.5px solid var(--accent);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.35rem;
+    }
+    .app-banner-body { flex: 1 1 320px; min-width: 0; }
+    .app-banner-eyebrow {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0.14rem 0.48rem;
+      border-radius: 4px;
+      margin-bottom: 0.35rem;
+    }
+    .app-banner-title {
+      margin: 0 0 0.25rem;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      letter-spacing: -0.01em;
+    }
+    .app-banner-desc {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+    .app-download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      white-space: nowrap;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.52rem 0.95rem;
+      border-radius: 7px;
+      text-decoration: none;
+      transition: opacity 120ms ease;
+    }
+    .app-download-btn:hover { opacity: 0.9; text-decoration: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .app-download-btn { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .app-download-btn { color: #0B1018; }
+    @media (max-width: 600px) {
+      .app-download-btn { width: 100%; justify-content: center; }
+    }
+
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      background: transparent; z-index: 40; pointer-events: none;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; background: var(--accent);
+      transition: width 80ms linear;
+    }
+    .reader-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.25rem;
+    }
+    @media (min-width: 1040px) {
+      .reader-shell {
+        grid-template-columns: 210px minmax(0, 740px);
+        justify-content: space-between;
+        align-items: start;
+      }
+    }
+    .toc-rail {
+      display: none;
+    }
+    @media (min-width: 1040px) {
+      .toc-rail {
+        display: block;
+        position: sticky;
+        top: 1.5rem;
+        padding-right: 0.75rem;
+        border-right: 1px solid var(--border);
+      }
+    }
+    .toc-heading {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin: 0 0 0.65rem;
+    }
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .toc-link {
+      display: block;
+      font-size: 0.83rem;
+      line-height: 1.4;
+      color: var(--ink-muted);
+      padding: 0.25rem 0.45rem;
+      border-radius: 5px;
+      text-decoration: none;
+    }
+    .toc-link:hover { color: var(--ink-primary); text-decoration: none; background: var(--surface-subtle); }
+    .toc-link.active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .paper-sheet {
+      background: var(--surface-sheet);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.25rem 2.25rem 2.75rem;
+    }
+    @media (max-width: 640px) {
+      .paper-sheet { padding: 1.4rem 1.15rem 2rem; border-radius: 10px; }
+    }
+    .date-meta {
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      margin-bottom: 0.55rem;
+    }
+    h1 {
+      font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+      line-height: 1.32;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.9rem;
+      color: var(--ink-primary);
+    }
+    .meta-tags, .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0.75rem 0 0.9rem;
+    }
+    .tag, .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.22rem 0.62rem;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+    .tag.primary, .badge:first-child {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+    .tag.muted, .badge.outline {
+      background: transparent;
+      color: var(--ink-muted);
+    }
+    .wos-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.1rem 0.44rem;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      vertical-align: middle;
+    }
+    .subtitle {
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      line-height: 1.7;
+      color: var(--ink-secondary);
+      margin: 0.6rem 0 1.4rem;
+    }
+    .audio-deck {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.05rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+    .audio-deck-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .audio-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+    .speed-group { display: inline-flex; gap: 0.25rem; }
+    .speed-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.18rem 0.48rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .speed-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .speed-btn.active { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .speed-btn.active { color: #0B1018; }
+    audio { width: 100%; height: 38px; display: block; }
+    main { max-width: 68ch; }
+    .tldr-box {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 1.05rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0 2rem;
+    }
+    .tldr-box h2 {
+      margin: 0 0 0.55rem;
+      padding: 0;
+      border: none;
+      font-size: 1.02rem;
+      color: var(--accent);
+    }
+    .tldr-box ul { margin: 0; padding-left: 1.2rem; }
+    .tldr-box li { margin-bottom: 0.4rem; }
+    .tldr-box li:last-child { margin-bottom: 0; }
+    section { margin: 2.15rem 0; scroll-margin-top: 1.2rem; }
+    section > h2 {
+      font-size: 1.2rem;
+      letter-spacing: -0.015em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+      margin: 0 0 0.95rem;
+      color: var(--ink-primary);
+    }
+    section p { margin: 0 0 0.9rem; color: var(--ink-primary); }
+    section p:last-child { margin-bottom: 0; }
+    .body-sec {
+      margin: 1.4rem 0;
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--border);
+    }
+    .body-sec h3 {
+      font-size: 1.04rem;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .sec-idx { color: var(--accent); margin-right: 0.2rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    .analysis-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: 2px solid var(--border-strong);
+    }
+    .analysis-table th, .analysis-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 0.85rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .analysis-table thead th {
+      background: var(--surface-subtle);
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .analysis-table tbody th {
+      width: 27%;
+      font-weight: 600;
+      color: var(--ink-primary);
+      background: transparent;
+    }
+    .quote-block {
+      background: var(--surface-subtle);
+      border-left: 3px solid var(--border-strong);
+      margin: 1.1rem 0;
+      padding: 1rem 1.2rem;
+      border-radius: 0 8px 8px 0;
+    }
+    .quote-en {
+      font-family: var(--font-serif);
+      font-size: 0.96rem;
+      line-height: 1.68;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .quote-kr {
+      font-size: 0.94rem;
+      margin: 0 0 0.4rem;
+      color: var(--ink-secondary);
+    }
+    .quote-block footer {
+      font-size: 0.81rem;
+      color: var(--ink-muted);
+    }
+    .chapter-list, .source-list { padding-left: 1.25rem; }
+    .chapter-list li, .source-list li { margin-bottom: 0.45rem; }
+    .src-venue, .sep { color: var(--ink-muted); }
+    .usage-meta {
+      margin-top: 2rem;
+      padding-top: 0.9rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+    .transcript {
+      margin-top: 2.5rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+    .transcript summary {
+      cursor: pointer;
+      padding: 0.95rem 1.15rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--ink-primary);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .transcript summary::-webkit-details-marker { display: none; }
+    .transcript summary::after {
+      content: "펼치기";
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .transcript[open] summary::after { content: "접기"; }
+    .transcript-body {
+      padding: 0.25rem 1.2rem 1.35rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .transcript-filter {
+      width: 100%;
+      margin: 0.9rem 0 1rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    .cast-box {
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin: 0.85rem 0 1.2rem;
+      font-size: 0.88rem;
+    }
+    .cast-reason { color: var(--ink-muted); font-size: 0.83rem; margin-top: 0.2rem; }
+    .transcript-body h3 {
+      font-size: 1rem;
+      margin: 1.4rem 0 0.6rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .turn { margin: 0.7rem 0; line-height: 1.74; font-size: 0.94rem; }
+    .turn.hidden { display: none; }
+    .speaker {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-right: 0.4rem;
+    }
+    .speaker.s2 { color: var(--speaker-alt); }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="reading-progress"></div></div>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <nav class="channel-tabs" aria-label="브리핑 채널 전환">
+        <a class="channel-tab" href="../../index.html">글로벌 모닝 뉴스</a>
+        <a class="channel-tab active" href="../index.html">Deep Dive 심층 연구</a>
+      </nav>
+      <div class="masthead-tools">
+        <button type="button" class="tool-btn" data-copy-rss="https://dndlr56.github.io/nyt-briefing/deep/feed.xml">RSS 주소 복사</button>
+        <button type="button" class="tool-btn" id="color-mode-btn">화면 테마 전환</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="reader-shell">
+    <aside class="toc-rail" aria-label="문서 목차">
+      <a class="back-link" href="../index.html">아카이브 목록으로</a>
+      <p class="toc-heading">문서 구성</p>
+      <ul class="toc-list" id="toc-list"></ul>
+    </aside>
+
+    <article class="paper-sheet">
+      <header>
+        <div class="date-meta">2026년 12월 18일 (Fri) KST</div>
+        <h1>사회교환이론의 진화와 심리적 거래의 재발견</h1>
+      </header>
+      <div class="audio-deck">
+          <div class="audio-deck-top">
+            <span class="audio-title">오디오 브리핑 / 2인 대화 (지수(진행), 현수(해설)) (00:16:56)</span>
+            <div class="speed-group" role="group" aria-label="재생 배속">
+              <button type="button" class="speed-btn active" data-speed="1">1.0x</button>
+              <button type="button" class="speed-btn" data-speed="1.25">1.25x</button>
+              <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
+              <button type="button" class="speed-btn" data-speed="1.75">1.75x</button>
+            </div>
+          </div>
+          <audio controls preload="metadata" src="../episodes/deep_dive_2026-12-18_humanities_society_191046.mp3"></audio>
+        </div>
+      <main id="article-main">
+        <div class="meta-tags">
+  <span class="tag primary">🏛️ 인문·철학·역사·제도</span>
+  <span class="tag">사회교환이론·협력·규범</span>
+  <span class="tag muted">1편 심층 분석</span>
+</div>
+<p class="subtitle">경제적·사회적 교환을 넘어 비활성 심리적 교환과 대안적 교환 규칙을 통합한 체계적 문헌 고찰</p>
+
+
+<section id="sec-tldr" class="tldr-box" data-toc="핵심 요약">
+  <h2>핵심 요약</h2>
+  <ul><li>기존 사회교환이론(SET) 연구가 가시적인 경제적·사회적 거래와 상호성 규칙에만 치우친 한계를 짚고, 1920~2020년 문헌을 분석해 &#x27;심리적 거래&#x27;와 &#x27;비활성 교환&#x27; 차원을 이론 틀에 통합했다.</li><li>ISI Web of Knowledge(1,267편)와 Scopus(1,954편)에서 추출한 3,221편 중 중복(1,526편)과 이론적 기여가 부족한 논문(1,648편)을 걸러내 최종 47편의 핵심 문헌을 고찰했다(초록에는 3,649편 검토·46편 선정으로 표기).</li><li>사회적 거리가 가까운 관계일수록 질투나 호의 같은 심리적 교환이 강하게 촉발되고, 이 심리적 자원의 축적이 다시 미래의 신뢰나 경쟁 관계를 형성하는 쌍방향 순환 모형을 도출했다.</li><li>상호성 외에 경쟁·이타주의·집단 이익 등 미탐구 교환 규칙을 조명하고, 타인의 명시적 개시 행동 없이 개인 내면에서 시작되는 비쌍방적·암묵적 교환을 향후 핵심 연구 과제로 제시했다.</li></ul>
+</section>
+
+<section id="sec-1" data-toc="1. 핵심 문제의식 및 테제">
+  <h2>1. 핵심 문제의식 및 테제</h2>
+  <p>1920년대 인류학(말리노프스키, 모스)에서 출발해 사회심리학(호만스, 티보와 켈리, 굴드너)과 사회학(블라우)을 거치며 발전한 사회교환이론(SET)은 행위자의 개시 행동, 대상의 호혜적 반응, 그 결과 형성되는 관계라는 3단계 틀로 직장 내 행동을 설명해 왔다. 그러나 현대 조직의 관계가 공식적 직무와 비공식적 친분이 얽힌 다중 관계로 복잡해졌음에도, 기존 연구는 눈에 보이는 활성 교환과 상호성 규칙, 그리고 경제적 지향성에 편중되어 핵심 개념들이 충분히 통합되지 못했다.</p><p>저자들은 크로판자노 등(2017)이 제시한 &#x27;비활성 교환&#x27; 개념을 토대로, 겉으로 드러나지 않지만 추적이 어려워 조직에 더 큰 손상을 입힐 수 있는 암묵적·심리적 거래를 독립된 분석 차원으로 정립하고자 했다. 나아가 타인의 명시적 개시 행동이 없어도 동료의 승진에 느끼는 질투처럼 개인의 내면적 감정만으로 교환이 작동하는 심리적 교환 관계의 메커니즘을 규명하고 향후 연구 방향을 제시하는 것이 목적이다.</p>
+</section>
+
+<section id="sec-2" data-toc="2. 연구 설계 및 검증 구조">
+  <h2>2. 연구 설계 및 검증 구조</h2>
+  <p>연구진은 야다브(2014)와 매키니스(2011)의 개념적 구분·통합 프레임워크를 적용해 1920년부터 2020년까지 100년간 발표된 SET 문헌의 내용 분석을 수행했다. 사회과학인용색인(SSCI), Scopus, ISI Web of Knowledge에서 경영·관리, 사회과학, 심리학 분야를 필터링하고 &#x27;social exchange theory&#x27;, &#x27;exchange relationships&#x27; 등의 키워드로 검색해 총 3,221편(Scopus 1,954편, ISI 1,267편)을 확보했다(초록에는 3,649편 검토 후 46편 선정으로 기재됨).</p><p>이후 두 데이터베이스 간 중복 논문 1,526편을 제거하고, 이론적 기여가 없는 실증 논문 1,202편과 이론 발전이나 모형 확장이 미미한 논문 446편을 맥락 분석으로 배제해 최종 47편의 핵심 문헌을 선정했다. 최종 문헌은 1920~1930년 2편을 시작으로 1971~1980년 9편, 2001~2010년 10편, 2011~2020년 9편으로 시대별 흐름을 고르게 반영하며, 이를 통해 교환 규칙, 교환 자원, 교환 관계의 3대 축을 추출해 개념 모형을 구축했다.</p>
+</section>
+
+<section id="sec-3" data-toc="3. 본문 핵심 분석 및 메커니즘">
+  <h2>3. 본문 핵심 분석 및 메커니즘</h2>
+  <div class='body-sec'><h3><span class='sec-idx'>1.</span> 상호성 규칙의 세 층위와 통제 불가 요인에 따른 암묵적 반응</h3><p>굴드너(1960)는 상호성을 상호의존적 거래, 인과응보식 믿음, 보편적 도덕 규범이라는 세 가지 층위로 정의했다. 상호의존적 거래는 당사자 간 지속적 순환을 통해 협력을 이끌어내며, 믿음으로서의 상호성은 공정한 세상 가설과 맞닿아 파괴적 행동을 억제한다. 클라크와 밀스(1979)는 개인이 보답에 반응하는 정도에 따라 높은 교환 지향성과 낮은 교환 지향성으로 구분했고, 이는 결근율, 조직시민행동, 직무 몰입 등 다양한 조직행동 연구로 확장되었다.</p><p>그러나 구성원이 항상 원하는 방식으로 보답할 수 있는 것은 아니다. 크로판자노 등(2017)은 부적절한 감독이나 경기 침체 같은 통제 불가능한 요인이 존재할 때, 직원이 이직이라는 명시적(활성) 교환 대신 직무 일탈이라는 암묵적(비활성) 교환을 선택한다고 설명했다. 또한 그레코 등(2019)은 부정적 직장 내 행동 역시 양 당사자 간에 유사한 강도와 수준으로 되갚아지는 경향이 있음을 보고했다.</p></div><div class='body-sec'><h3><span class='sec-idx'>2.</span> 상호성을 넘어선 여섯 가지 교환 규칙과 교환 자원의 이분법</h3><p>경영학 연구가 주로 상호성과 협상 규칙에 집중한 반면, 사회학과 인류학에서는 다른 교환 규칙에 주목해 왔다. 미커(1971)는 상호성과 합리성 외에도 타인의 이익을 우선하는 이타주의, 모두가 기여하고 원하는 만큼 취하는 집단 이익, 사회적 서열에 따라 혜택을 배분하는 지위 일관성(서열 균형), 그리고 자기 이익을 추구하며 이타주의와 대척점에 서는 경쟁 등 총 6가지 교환 규칙을 제시했다.</p><p>교환되는 대상에 대해서는 포아와 포아(1974, 1980)가 지위, 정보, 재화, 사랑, 돈, 서비스라는 6가지 자원을 분류하고, 이를 유형의 경제적 자원과 상징적인 사회정서적 자원으로 양분했다. 두 차원의 자원은 서로 다른 교환 규칙에 따라 작동하며, 현실의 교환 과정에서는 단일 규칙이 아니라 여러 교환 규칙이 동시에 작동할 수 있으나 이에 대한 조직행동 분야의 탐구는 아직 미진한 상태다.</p></div><div class='body-sec'><h3><span class='sec-idx'>3.</span> 거래 과정과 교환 관계의 분리 및 감정노동의 역설</h3><p>크로판자노와 미첼(2005)은 상호의존적 거래의 연속으로서의 &#x27;거래 과정&#x27;과 그 결과로 형성된 &#x27;대인 관계&#x27;를 구분해야 한다고 지적했다. 두 차원이 교차하는 2x2 매트릭스에서 거래 형태와 관계 형태가 일치하는 셀(1번과 4번)과 달리, 2번 셀(사회적 관계 속 경제적 거래)은 가족 간 상속 분쟁처럼 관계를 위협할 수도 있지만 아버지가 아들에게 대가 없이 돈을 주는 경우처럼 더 깊은 신뢰를 낳는 위험과 보상이 공존한다.</p><p>특히 3번 셀(경제적 관계 속 사회적·정서적 거래)은 병원이나 호텔·서비스업 종사자가 급여라는 경제적 대가를 받고 환자나 고객의 정서적 요구에 친절하게 응대하는 &#x27;감정노동&#x27;의 특수한 사례를 보여준다. 본래 가족이나 가까운 지인에게 기대되는 정서적 교류를 직무 수행을 위해 타인에게 제공해야 하므로, 당사자에게 높은 스트레스와 역할 갈등을 유발하는 구조적 트레이드오프가 발생한다.</p></div><div class='body-sec'><h3><span class='sec-idx'>4.</span> 심리적 거래를 추가한 3x3 확장과 쌍방향 순환 모형</h3><p>저자들은 기존 2x2 틀에 심리적 거래와 심리적 교환 관계를 더해 9개 셀로 확장한 모형을 제안했다. 여기서 심리적 거래는 대개 겉으로 드러나지 않는 비활성 교환이지만, 심리적 관계 자체는 당사자 간 깊은 이해에 기반한다. 다만 3번 셀이 보여주듯 모든 사회적 관계에서 심리적 교감이 일어나는 것은 아니며, 7번 셀(임상심리학자의 환자 치료나 상업적 이익 없는 코로나19 치료제 연구 같은 사회복지 지향)과 8번 셀(도요타의 전기차나 필립스의 절전 전구 출시처럼 경제적 수익을 겨냥한 거래)은 의도에 따라 명확히 구별된다.</p><p>저자들은 이를 설명하기 위해 두 가지 작동 모형을 도출했다. 첫째, 관계의 성격이 심리적 교환에 영향을 미친다(4.1절). 해외로 떠난 친구보다 매일 마주치는 동료나 급우처럼 사회적 거리가 가까울수록 사회적 비교가 일어나 긍정적·부정적 심리적 교환(예: 친한 친구의 좋은 성적에 대한 질투)이 강하게 촉발된다. 둘째, 심리적 교환이 다시 관계의 성격을 규정한다(4.2절). 오늘 발생한 심리적 거래의 결과물은 내일 교환될 긍정적·부정적 심리적 자원이 되어 사다리를 오르듯 누적되며, 상사-부하 교환(LMX)의 발전 과정처럼 교환의 시점과 누적이 미래 관계의 질(신뢰 또는 동료 간 경쟁)을 결정한다.</p></div><div class='body-sec'><h3><span class='sec-idx'>5.</span> 단일 주체의 내면적 개시와 향후 연구 방향</h3><p>기존 SET는 행위자의 명시적 개시 행동에서 교환이 시작된다고 보았으나, 저자들이 제안한 심리적 차원은 동료의 성취를 보고 혼자 질투를 느끼는 경우처럼 타인의 개시 행동 없이 개인 내부에서 단독으로 시작되는 비쌍방적 교환을 포괄한다. 이러한 암묵적·비활성 교환은 겉으로 드러나지 않다가 활성 교환으로 표출될 수 있으므로, 정치적 기술과 사회적 기술을 통해 부정적 감정을 통제하는 메커니즘을 규명해야 한다.</p><p>또한 기존 연구가 지각된 조직 지원(POS)과 상사-부하 교환(LMX), 혹은 조직과 고객·공급업체 간 관계에 집중했던 데서 벗어나 동료 간 수평적 관계와 외부인, 나아가 가족·친구·친척 간의 일상적 교환으로 시야를 넓혀야 한다. 상호성 외의 대안적 교환 규칙들이 심리적 거래에서 어떻게 주도적으로 작동하는지 검증하는 것이 SET 진화의 핵심 과제다.</p></div>
+</section>
+
+<section id="sec-4" data-toc="4. 주요 수치·내용 요약표">
+  <h2>4. 주요 수치·내용 요약표</h2>
+  <div class="table-wrap">
+    <table class="analysis-table">
+      <thead><tr><th scope="col">항목</th><th scope="col">원문 핵심 내용</th></tr></thead>
+      <tbody><tr><th scope='row'>문헌 선별 규모</th><td>총 3,221편(Scopus 1,954편, ISI 1,267편) 검색 후 중복 1,526편 및 이론 기여 미흡 1,648편 제외, 최종 47편 분석(초록은 3,649편/46편 표기)</td></tr><tr><th scope='row'>미커(1971)의 6대 교환 규칙</th><td>상호성, 합리성 외에 이타주의, 집단 이익, 지위 일관성(서열 균형), 경쟁을 포함하며 다중 규칙의 동시 작동 가능</td></tr><tr><th scope='row'>포아와 포아(1980)의 교환 자원</th><td>지위·정보·재화·사랑·돈·서비스 6개 자원을 경제적(유형) 자원과 사회정서적(상징적) 자원으로 구분</td></tr><tr><th scope='row'>거래-관계 불일치 사례(셀 3·7·8만 예시 등 3x3 모형 일부 내용 요약 -&gt; 거래-관계 불일치 사례(셀 3·7·8))</th><td>셀 3은 금전적 대가를 위한 감정노동(의료·서비스업), 셀 7은 사회복지 목적의 연구, 셀 8은 수익 목적의 친환경 제품 출시</td></tr><tr><th scope='row'>심리적 교환의 쌍방향 모형</th><td>사회적 거리가 가까운 일상적 관계일수록 심리적 교환이 강해지며(모형 1), 교환의 시간적 누적이 미래 관계의 질을 형성함(모형 2)</td></tr><tr><th scope='row'>비쌍방적·단독 심리 교환</th><td>직장 내 질투처럼 타인의 명시적 개시 행동 없이 단일 주체의 내면에서 시작되는 암묵적·비활성 교환</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="sec-5" data-toc="5. 원문 핵심 문장 발췌">
+  <h2>5. 원문 핵심 문장 발췌</h2>
+  <blockquote class='quote-block'><p class='quote-en'>“The shadow nature of the inactive exchanges can turn out to be more damaging for the organization as it is difficult to trace.”</p><p class='quote-kr'>비활성 교환의 이면적인 성격은 추적이 어렵기 때문에 조직에 훨씬 더 큰 손상을 입힐 수 있다.</p><footer>Ahmad et al. (2023)</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“This dimension is inevitable, and it nulls the first part of the definition of SET, that is, initiation by an actor. This is because no one is initiating, and an employee envies himself or inactive exchange is taking place.”</p><p class='quote-kr'>이 차원은 피할 수 없으며, 사회교환이론 정의의 첫 번째 요소인 &#x27;행위자에 의한 개시&#x27;를 무효화한다. 아무도 개시하지 않았음에도 직원이 스스로 질투를 느끼거나 비활성 교환이 일어나기 때문이다.</p><footer>Ahmad et al. (2023)</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“Hence, the output of a transaction today will form the psychological resource (both positive and negative) that can be exchanged tomorrow or anytime in the future.”</p><p class='quote-kr'>따라서 오늘 이루어진 거래의 결과물은 내일이나 미래의 어느 시점에라도 교환될 수 있는 긍정적 혹은 부정적 심리적 자원을 형성한다.</p><footer>Ahmad et al. (2023)</footer></blockquote>
+</section>
+
+<section id="sec-6" data-toc="6. 원문이 밝힌 한계 및 경계 조건">
+  <h2>6. 원문이 밝힌 한계 및 경계 조건</h2>
+  <ul><li>기존 SET 연구가 경제적 지향성과 상호성 규칙, 그리고 조직-직원(POS) 및 상사-부하(LMX) 관계에 편중되어 있어, 동료 간 수평적 관계나 외부인·가족·친구 간 교환을 충분히 설명하지 못하고 있다.</li><li>긍정적 교환과 부정적 교환이 동시에 발생하는 복합 상황이나, 경기 침체 등 통제 불가 요인 아래에서 구성원이 암묵적 일탈로 반응하는 비활성 교환 과정을 기존 틀이 명확히 포착하지 못한다.</li><li>본 연구는 조직 내 교환에 초점을 맞추어 심리적 거래 차원과 비쌍방적 개시, 대안적 교환 규칙의 주도성을 개념적으로 제안했으므로 향후 다양한 관계 맥락에서의 후속 검증이 필요하다.</li></ul>
+</section>
+
+<section id="sec-7" data-toc="7. 결론 및 연구·실천적 함의">
+  <h2>7. 결론 및 연구·실천적 함의</h2>
+  <ul><li>사회교환이론은 여러 사회과학 이론을 포괄하는 우산 프레임워크로서, 기존의 경제적·사회적 거래에 &#x27;심리적 거래와 심리적 교환 관계&#x27;라는 제3의 차원을 통합해야 현대 조직의 복잡한 상호작용을 온전히 설명할 수 있다.</li><li>추적이 어려운 비활성 심리적 교환은 조직에 더 큰 손상을 입힐 수 있으며, 상호성 외에도 경쟁·이타주의·집단 이익·지위 일관성·합리성 같은 덜 탐구된 교환 규칙이 심리적 거래에서 핵심적으로 작동한다.</li><li>심리적 교환은 타인의 명시적 개시 행동이 없어도 개인 내부에서 단독으로 촉발될 수 있으므로, 향후 연구는 정치적·사회적 기술을 통한 부정적 감정 통제와 비쌍방적·암묵적 교환의 전개 과정을 규명하는 데 집중해야 한다.</li></ul>
+</section>
+
+<section id="sec-8" data-toc="8. 오디오 챕터 구성">
+  <h2>8. 오디오 챕터 구성</h2>
+  <ol class="chapter-list"><li><strong>Ch.1. 사회교환이론의 100년 궤적과 체계적 문헌 선별</strong> — 1920년대 인류학에서 출발한 사회교환이론의 기본 정의와 현대 조직의 다중 관계 속에서 드러난 기존 연구의 편중을 짚는다. 이어 3,221편에서 47편으로 좁혀진 문헌 선별 과정을 소개한다.</li><li><strong>Ch.2. 상호성을 넘어선 여섯 가지 교환 규칙과 자원의 분류</strong> — 굴드너의 상호성 세 층위와 경기 침체 등 통제 불가 요인 아래 나타나는 암묵적 일탈 반응을 다룬다. 나아가 상호성 외에 미커(1971)가 제시한 대안적 교환 규칙과 포아와 포아(1980)의 자원 분류를 설명한다.</li><li><strong>Ch.3. 거래와 관계의 교차점: 감정노동과 불일치의 역학</strong> — 거래 과정과 대인 관계를 분리해 보는 2x2 매트릭스를 통해 두 차원이 일치하지 않을 때 발생하는 현실적 긴장과 트레이드오프를 살펴본다.</li><li><strong>Ch.4. 심리적 거래의 확장과 쌍방향 순환 모형</strong> — 기존 틀에 심리적 차원을 더한 3x3 확장 매트릭스의 주요 셀을 짚고, 사회적 거리가 심리적 교환을 유발하며 교환의 누적이 다시 관계를 형성하는 두 가지 개념 모형을 해설한다.</li><li><strong>Ch.5. 단독 개시 교환의 발견과 향후 연구 과제</strong> — 타인의 명시적 개시 행동 없이 개인 내면의 질투 등으로 촉발되는 비쌍방적 교환의 이론적 의미를 짚고, 논문에서 제시한 향후 연구 방향을 정리한다.</li></ol>
+</section>
+
+<section id="sec-sources" data-toc="원문 출처">
+  <h2>원문 출처</h2>
+  <ul class="source-list"><li><span class='wos-badge'>SSCI</span> <strong>Social exchange theory: Systematic review and future directions</strong> <span class='src-venue'>(Frontiers in Psychology (OpenAlex OA), 2023-01-12)</span> <a href='https://doi.org/10.3389/fpsyg.2022.1015921' target='_blank' rel='noopener'>원문 보기</a> <span class='sep'>/</span> <a href='https://pmc.ncbi.nlm.nih.gov/articles/PMC9878386/pdf/fpsyg-13-1015921.pdf' target='_blank' rel='noopener'>PDF 원문</a></li></ul>
+</section>
+
+<div class='usage-meta'><hr/><p><small><strong>📊 이번 회차 생성 리포트</strong><br/>• Gemini API (<code>gemini-embedding-2, gemini-decision-2, gemini-4-hydrogen, gemini-3.8-flash-tts</code>): 입력 84,793 + 출력 46,928 (추론 11,506 포함) = 총 131,721 토큰<br/>• 예상 API 비용: 무료 7회($0) + 유료 우회 7회 약 $0.2163 (약 303원 추정 · 전체 유료 환산 $0.4703)<br/>• 음성 합성(TTS): gemini_tts / <code>gemini-3.8-flash-tts</code> (<code>S1=Kore, S2=Charon</code>) · 7,290자 (무료 티어 $0 (유료 환산 $0.2299))</small></p></div>
+        <details class='transcript' id='sec-transcript' data-toc='전체 대화 대본'><summary>전체 대화 대본 (7,290자 / 41턴)</summary><div class='transcript-body'><div class='cast-box'><div><strong>진행 구성:</strong> 2인 대화 (지수(진행), 현수(해설))</div><div class='cast-reason'>단일 체계적 문헌 고찰 논문의 이론적 진화와 핵심 개념 모형을 차분히 짚어내기 위해 진행자 1명과 해설자 1명의 2인 구성을 선택했다.</div></div><input type='search' id='transcript-search' class='transcript-filter' placeholder='대본 내 키워드 검색' aria-label='대본 내 키워드 검색' /><h3>오프닝</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 살펴볼 문헌은 2023년 1월 프론티어스 인 사이콜로지에 실린 레한 아마드와 동료 연구자들의 체계적 문헌 고찰 논문입니다. 백 년 넘게 사회과학의 핵심 틀로 쓰여 온 사회교환이론이 현대 조직의 복잡한 관계를 설명하는 데 어떤 한계를 드러냈는지, 그리고 저자들이 새롭게 제안한 심리적 거래 차원이 무엇인지 짚어보겠습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 이 논문은 1920년대 인류학에서 출발한 사회교환이론의 궤적을 추적하면서, 기존의 경제적 교환과 사회적 교환만으로는 포착하기 어려운 비활성 심리적 교환을 독립된 분석 틀로 끌어올립니다. 먼저 이론의 기본 정의와 문헌 선별 과정을 살펴보고, 이어서 여섯 가지 교환 규칙과 자원 분류, 거래와 관계의 교차 역학, 그리고 심리적 거래의 확장 모형과 향후 연구 과제까지 차례로 정리해 보겠습니다.</p><h3>Chapter 1. 사회교환이론의 100년 궤적과 체계적 문헌 선별</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 사회교환이론은 직장 내 행동을 이해하는 표준처럼 쓰여 왔는데요. 논문에서는 이 이론의 출발점과 핵심 구조를 어떻게 정의하고 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 사회교환이론의 뿌리는 1920년대 말리노프스키와 모스의 인류학 연구로 거슬러 올라갑니다. 이후 호만스가 교환으로서의 사회행동을 제시했고, 티보와 켈리, 그리고 블라우가 권력과 교환 개념을 더하며 사회심리학과 사회학으로 확장됐습니다. 논문은 크로판자노 등이 2017년에 정리한 세 단계 틀로 이 이론을 정의합니다. 첫째 행위자가 대상을 향해 개시 행동을 하고, 둘째 대상이 이에 대해 호혜적인 태도나 행동으로 반응하며, 셋째 그 결과로 두 당사자 사이에 관계가 형성된다는 구조입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 직관적으로 명쾌한 틀인데, 왜 저자들은 지금 시점에서 이 이론을 다시 업데이트해야 한다고 본 건가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 현대 조직의 관계가 과거보다 훨씬 복잡해졌기 때문입니다. 직무로 얽힌 공식적 관계와 친분이 섞인 비공식적 관계가 동시에 작동하는 다중 관계가 늘어나고 있는데, 기존 연구들은 겉으로 드러나는 활성 교환과 상호성 규칙, 그리고 경제적 지향성에만 지나치게 편중되어 있었습니다. 크로판자노와 미첼이 지적했듯이 사회교환이론은 거의 모든 현상을 설명할 수 있을 만큼 넓지만, 정작 핵심 개념들이 충분히 통합되지 못한 상태였습니다. 특히 겉으로 보이지 않는 비활성 교환, 즉 바람직한 행동을 보류하거나 바람직하지 않은 행동을 숨기는 암묵적 거래는 추적이 어려워 조직에 더 큰 손상을 줄 수 있는데도 연구가 부족했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이 백 년의 진화 과정을 추적하기 위해 저자들이 문헌을 선별한 방식도 상당히 엄격해 보입니다. 구체적으로 어떤 과정을 거쳤나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 저자들은 사회교환이론이 태동한 1920년부터 2020년까지 백 년간의 문헌을 대상으로 삼았습니다. 스코퍼스에서 1,954편, ISI 웹 오브 날리지에서 1,267편을 검색해 총 3,221편의 논문을 모았습니다. 여기서 두 데이터베이스 간 중복 논문 1,526편을 먼저 걸러냈습니다. 그다음 이론적 기여가 없는 실증 연구 1,202편과 기존 모형이나 이론 발전에 기여가 미미한 논문 446편, 합쳐서 1,648편을 추가로 제외했습니다. 이렇게 최종적으로 본문 분석에 포함된 논문은 47편입니다. 참고로 논문 초록에는 46편으로 표기되어 있는데, 본문 선별 과정과 표에서는 47편으로 집계해 연대기별 이론 진화를 추적했습니다.</p><h3>Chapter 2. 상호성을 넘어선 여섯 가지 교환 규칙과 자원의 분류</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 선별된 문헌을 바탕으로 저자들은 먼저 교환의 규칙을 짚습니다. 가장 대표적인 규칙이 상호성인데, 논문에서는 이를 어떤 층위로 나누어 설명하나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 저자들은 굴드너가 1960년에 제시한 세 가지 상호성 층위를 중심으로 설명합니다. 첫째는 상호의존적 교환으로서의 거래, 둘째는 뿌린 대로 거둔다는 문화적 지향성에 가까운 신념으로서의 상호성, 셋째는 인간 사회에 보편적으로 내재된 도덕적 규범으로서의 상호성입니다. 물론 개인마다 교환 지향성이 높고 낮음에 따라 보답하는 정도가 다르고, 호의에 보답하는 긍정적 상호성과 부당한 대우에 앙갚음하는 부정적 상호성으로 나뉘기도 합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그런데 현실에서는 자신이 원하는 대로 똑같이 보답하거나 이직 같은 선택을 하기 어려운 상황도 많지 않나요? 그런 통제 불가능한 요인이 있을 때는 교환이 어떻게 나타나나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 그 지점에서 암묵적이고 비활성적인 교환이 작동합니다. 크로판자노 등이 지적했듯이, 상사의 부적절한 감독을 받더라도 경기가 나빠서 이직하기 어렵다면 직원은 회사를 떠나는 명시적 행동을 하지 못합니다. 대신 업무 태만이나 지각, 소극적 태도 같은 높은 수준의 직무 일탈을 보이는 비활성 교환으로 반응하게 됩니다. 겉으로는 관계가 유지되는 것처럼 보이지만 내부적으로는 부정적 상호성이 축적되는 셈입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 상호성이나 협상 외에 우리가 놓치고 있던 다른 교환 규칙에는 어떤 것들이 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 저자들은 미커가 1971년에 제안한 여섯 가지 교환 규칙을 다시 조명합니다. 우리가 잘 아는 상호성 외에 합리성, 이타주의, 집단 이익, 지위 일관성, 그리고 경쟁이 포함됩니다. 합리성은 자신의 선호에 따라 행동의 정당성을 따지는 사고 과정이고, 이타주의는 자신의 손해를 감수하고라도 타인의 선을 추구하는 규칙입니다. 집단 이익은 개인 간 교환을 넘어 집단 전체에 기여하고 원하는 만큼 혜택을 나누는 방식이며, 지위 일관성은 사회적 지위에 따라 이익을 배분하는 규칙입니다. 반대로 경쟁은 이타주의와 정반대로 자기 이익을 추구하는 규칙으로, 오늘날 직장 내 시기심이나 조직 정치를 설명하는 데 핵심적인 단서를 제공합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이런 다양한 규칙을 통해 실제로 오가는 교환 자원은 어떻게 분류할 수 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 포아와 포아가 1974년과 1980년에 걸쳐 제시한 분류가 기준이 됩니다. 이들은 교환 자원을 지위, 정보, 재화, 사랑, 돈, 서비스라는 여섯 가지로 나누고, 이를 다시 두 차원으로 묶었습니다. 돈이나 재화처럼 눈에 보이고 만질 수 있는 유형의 경제적 자원과, 사랑이나 지위처럼 상징적인 사회정서적 자원입니다. 중요한 점은 이 두 차원의 자원이 서로 다른 교환 규칙에 따라 작동하며, 어떤 자원을 주고받느냐에 따라 형성되는 관계의 성격도 달라진다는 사실입니다.</p><h3>Chapter 3. 거래와 관계의 교차점: 감정노동과 불일치의 역학</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 주고받는 자원의 성격에 따라 관계가 달라진다고 하셨는데, 실제로는 거래의 방식과 그 결과로 맺어지는 관계의 성격이 항상 일치하지는 않을 것 같습니다. 논문에서는 이 두 가지를 어떻게 구분해서 보고 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 크로판자노와 미첼은 관계라는 개념이 모호하게 쓰이는 점을 지적하면서 두 가지 차원을 명확히 분리했습니다. 하나는 서로 의존적인 거래가 연속적으로 이어지는 과정 자체이고, 다른 하나는 그 교환의 결과로 형성되는 대인 관계입니다. 논문은 이 두 축을 각각 경제적 차원과 사회적 차원으로 나누어 네 개의 칸으로 구성된 매트릭스로 정리했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 거래의 형태와 관계의 성격이 서로 일치하는 경우라면 이해하기 쉬울 텐데, 두 차원이 서로 어긋나는 불일치 상황에서는 어떤 일이 벌어지나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 경제적 거래가 경제적 관계로 이어지거나 사회적 거래가 사회적 관계로 이어지는 것은 자연스러운 일치입니다. 하지만 사회적 관계 안에서 경제적 거래가 일어나는 셀 2의 경우에는 위험과 보상이 동시에 존재합니다. 예를 들어 가족 사이에서 상속 문제를 두고 돈이 오가면 관계가 깨질 큰 위험에 놓이지만, 반대로 아버지가 아들에게 어디에 쓰는지 캐묻지 않고 돈을 건네는 경우라면 오히려 더 깊은 신뢰와 유대가 형성되기도 합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 같은 돈거래라도 관계의 맥락에 따라 신뢰를 무너뜨리기도 하고 반대로 강화하기도 한다는 점이 흥미롭네요. 그렇다면 반대로 경제적 관계 안에서 정서적이나 사회적인 거래가 일어나는 경우는 어떤 사례가 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그것이 바로 매트릭스의 셀 3에 해당하는 감정노동입니다. 호텔이나 서비스업 종사자가 급여라는 경제적 대가를 받고 고객에게 친절을 베풀거나, 정신병원과 의료 현장의 보건 인력이 환자의 정서적 필요를 돌보는 상황이 대표적입니다. 원래는 가족이나 가까운 사람과 나누어야 할 감정을 직무상 타인에게 제공해야 하기 때문에, 당사자에게는 매우 까다롭고 큰 직무 스트레스를 유발하는 불일치 상황입니다.</p><h3>Chapter 4. 심리적 거래의 확장과 쌍방향 순환 모형</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 기존의 경제적 차원과 사회적 차원만으로도 현실의 긴장을 꽤 잘 설명하는 것 같은데요. 저자들이 여기에 심리적 차원까지 더해서 아홉 칸짜리 매트릭스로 확장한 이유는 무엇인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 겉으로 드러나지 않는 암묵적 교환, 즉 비활성 교환을 포착하기 위해서입니다. 심리적 거래는 대체로 눈에 띄지 않는 비활성 교환이지만, 심리적 교환 관계 자체가 비활성 관계라는 뜻은 아닙니다. 두 당사자가 오랜 교환을 거쳐 서로를 심리적으로 깊이 이해하게 되는 경우도 있지만, 모든 사회적 관계에서 심리적 거래가 저절로 일어나는 것은 아니기 때문에 이 차원을 독립적으로 떼어내어 살펴볼 필요가 있었습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 아홉 칸으로 확장된 매트릭스에서는 기존에 보이지 않던 어떤 새로운 조합들이 눈에 띄나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 특히 사회적 관계와 경제적 관계 속에서 심리적 거래가 일어나는 셀 7과 셀 8의 대비가 뚜렷합니다. 셀 7은 정신과 의사가 환자와 공감적 관계를 맺거나, 연구자가 금전적 이득을 노리지 않고 코로나19 치료제 개발처럼 사회적 문제를 해결하기 위해 공감과 데이터를 쌓아가는 사회복지 지향의 사례입니다. 반면 셀 8은 도요타가 전기차를 출시하거나 필립스가 절전형 전구를 내놓아 전기세나 연료비를 아끼려는 소비자의 심리를 겨냥해 수익을 내는 경제적 수익 지향의 사례로 구분됩니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 같은 심리적 거래라도 지향하는 목적이 사회복지인지 경제적 수익인지에 따라 성격이 완전히 달라지는군요. 논문은 여기서 더 나아가 관계와 심리적 교환이 서로 영향을 주고받는 두 가지 모형도 제시했지요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 첫 번째 모형은 관계의 성격이 심리적 교환에 영향을 미친다는 것입니다. 여기서 핵심은 사회적 거리입니다. 멀리 유학을 간 친구의 성취보다 매일 얼굴을 마주하는 직장 동료나 학우의 성취가 우리에게 훨씬 큰 영향을 미치는데, 가까운 사람일수록 사회적 비교가 활발해져 심리적 교환의 강도가 커지기 때문입니다. 친한 친구가 좋은 성적을 받았을 때 질투를 느끼는 것처럼, 긍정적인 관계 안에서도 부정적인 심리적 교환이 일어날 수 있다는 점도 짚고 있습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 가까운 사이일수록 심리적 비교와 교환이 더 강하게 작동한다는 점이 현실적으로 와닿습니다. 그렇다면 반대로 이러한 심리적 교환이 다시 관계의 성격을 바꾸기도 하나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그것이 바로 두 번째 모형입니다. 조직 내 심리적 교환은 한 번으로 끝나지 않고 사다리를 오르듯 연속적으로 누적됩니다. 오늘 일어난 거래의 결과물이 긍정적이든 부정적이든 하나의 심리적 자원으로 쌓여서 내일의 교환에 쓰이고, 결국 두 사람의 관계 성격을 결정합니다. 리더와 구성원 간의 교환 관계인 LMX 발전 모델처럼, 서로의 의무를 시험하며 호혜성을 주고받는 타이밍과 누적된 자원의 방향에 따라 관계의 질이 긍정적으로 발전하거나 반대로 동료 간의 경쟁 관계로 굳어지게 됩니다.</p><h3>Chapter 5. 단독 개시 교환의 발견과 향후 연구 과제</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 앞선 설명을 들으니 심리적 교환이 관계를 바꾼다는 점은 분명해집니다. 그런데 전통적인 사회교환이론에서는 누군가 먼저 행동을 개시해야 교환이 시작된다고 보지 않았나요? 상대방의 명시적인 행동 없이도 이런 심리적 교환이 일어날 수 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 그 지점이 이 논문이 가장 강조하는 이론적 발견입니다. 기존 정의에 따르면 행위자의 개시 행동이 있어야 상대의 반응이 나오는데, 저자들은 사회교환이 반드시 두 사람 사이의 쌍방적 과정일 필요는 없다고 말합니다. 예를 들어 동료가 승진했을 때 느끼는 직장 내 질투를 생각해 볼 수 있습니다. 동료가 나에게 어떤 행동을 개시한 것이 아님에도, 개인 내면에서는 이미 비활성 형태의 심리적 교환이 단독으로 작동하는 셈입니다. 저자들은 이를 개인주의적이거나 단조로운 형태의 교환이라고 부르며, 질투 같은 감정이 겉으로 드러나는 활성 교환으로 이어져 조직에 이득이나 비용을 초래할 수 있다고 설명합니다. 결국 이는 행위자의 개시라는 기존 사회교환이론의 첫 번째 전제를 무력화하는 새로운 차원입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 상대가 아무것도 하지 않았는데 혼자서 감정을 느끼고 교환을 시작한다는 점이 기존 이론과 크게 다르네요. 그렇다면 이렇게 개인 내부에서 촉발된 부정적인 감정이나 비활성 교환은 조직 안에서 어떻게 다뤄져야 할까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 저자들은 질투 같은 부정적인 감정과 비활성 교환을 통제하기 위해 정치적 기술이나 사회적 기술 같은 개인의 역량이 어떤 역할을 하는지 규명할 필요가 있다고 제언합니다. 앞서 크로판자노 등은 경기 침체로 이직이 어렵거나 상사의 감독이 부적절한 통제 불가능한 상황에서 직원들이 원하는 대로 보답하지 못하고 암묵적 교환을 하게 된다고 보았습니다. 이번 논문은 한 걸음 더 나아가, 그러한 통제 불가능한 외부 요인이 없는 상황에서도 직원들이 어떻게 비활성 교환에 관여하게 되는지 그 전개 과정을 밝혀내야 한다고 강조합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 통제 불가능한 요인이 있을 때와 없을 때 모두 비활성 교환의 작동 방식을 살펴봐야 한다는 말씀이군요. 그런데 논문을 보면 기존 경영학 연구들이 이론의 핵심 토대를 충분히 활용하지 못하고 특정 영역에만 편중되어 있다는 비판도 담겨 있던데요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 저자들은 기존 연구자들이 사회교환이론의 기초 개념을 깊이 이해하지 못한 채, 상호성 원칙과 경제적 지향성이라는 제한된 영역에만 집중해 이론의 잠재력을 살리지 못했다고 지적합니다. 실제로 지금까지의 연구는 주로 조직 지원 인식인 POS, 즉 직원과 조직 간의 교환이나, 리더와 구성원 간의 교환인 LMX에 집중되어 있었습니다. 또한 기업과 고객, 공급업체 같은 기관 대 개인의 관계도 많이 다뤄졌지만, 정작 조직 내부의 동료 간 관계나 상사, 외부인과의 관계는 상대적으로 소홀했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 앞으로의 사회교환이론 연구는 구체적으로 어떤 방향과 영역으로 확장되어야 한다고 보나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 저자들은 먼저 직장 내 관계를 넘어 가족, 친구, 친척 같은 일상적인 사회적 교환으로 연구 범위를 넓혀야 이론의 스펙트럼이 완성된다고 말합니다. 또한 쿠퍼토머스와 모리슨이 지적했듯, 긍정적 교환과 부정적 교환이 동시에 일어나는 복합적인 상황에서 사회교환이론이 어떻게 작동하는지 규명해야 합니다. 나아가 돈과 신뢰를 넘어 포아와 포아가 분류한 지위, 정보, 상품, 사랑, 서비스 같은 유형적·사회정서적 자원이 관계에 미치는 영향을 살펴봐야 하며, 상호성 외에 덜 탐구된 교환 규칙과 사회적·경제적·심리적 관계 외의 또 다른 관계 유형까지 통합적으로 탐구해야 한다고 제언합니다.</p><h3>클로징</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 사회교환이론의 100년 궤적부터 새롭게 제안된 심리적 거래 차원까지 짚어보았습니다. 마지막으로 이 논문이 전하는 핵심 결론을 정리해 주시겠어요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 사회교환이론은 여러 사회과학 이론을 포괄하는 거대한 우산 프레임워크입니다. 저자들은 기존의 경제적, 사회적 거래에 심리적 거래와 심리적 교환 관계라는 제3의 차원을 통합해야만 현대 조직의 복잡한 상호작용을 온전히 설명할 수 있다고 결론짓습니다. 특히 추적이 어려운 비활성 심리 교환이 조직에 더 큰 손상을 입힐 수 있는 만큼, 상호성 외의 대안적 교환 규칙과 단독 개시 교환의 메커니즘을 규명하는 것이 앞으로의 핵심 과제입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 눈에 보이는 거래 너머의 심리적 교환까지 통합적으로 바라보는 시각이 인상적이었습니다. 오늘 브리핑은 여기서 마무리하겠습니다.</p></div></details>
+      </main>
+    </article>
+  </div>
+
+  <script>
+(function(){
+  var modeBtn = document.getElementById('color-mode-btn');
+  if (modeBtn) {
+    modeBtn.addEventListener('click', function(){
+      var root = document.documentElement;
+      var current = root.getAttribute('data-color-mode');
+      var isDark = current ? current === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var next = isDark ? 'light' : 'dark';
+      root.setAttribute('data-color-mode', next);
+      try { localStorage.setItem('briefing-color-mode', next); } catch (e) {}
+    });
+  }
+  document.querySelectorAll('[data-copy-rss]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var url = btn.getAttribute('data-copy-rss');
+      if (!url || !navigator.clipboard) return;
+      var orig = btn.textContent;
+      navigator.clipboard.writeText(url).then(function(){
+        btn.textContent = 'RSS 주소 복사됨';
+        setTimeout(function(){ btn.textContent = orig; }, 1800);
+      });
+    });
+  });
+  document.querySelectorAll('[data-speed]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var rate = parseFloat(btn.getAttribute('data-speed') || '1');
+      var container = btn.closest('.audio-deck') || document;
+      var audio = container.querySelector('audio');
+      if (audio) audio.playbackRate = rate;
+      container.querySelectorAll('[data-speed]').forEach(function(b){
+        b.classList.toggle('active', b === btn);
+      });
+    });
+  });
+})();
+</script>
+  <script>
+  (function(){
+    var bar = document.getElementById('reading-progress');
+    window.addEventListener('scroll', function(){
+      if (!bar) return;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - doc.clientHeight;
+      bar.style.width = max > 0 ? Math.min(100, (doc.scrollTop / max) * 100) + '%' : '0%';
+    }, { passive: true });
+
+    var tocList = document.getElementById('toc-list');
+    var mainEl = document.getElementById('article-main');
+    if (tocList && mainEl) {
+      var secs = Array.prototype.slice.call(mainEl.querySelectorAll('section, details.transcript'));
+      var links = [];
+      secs.forEach(function(sec, idx){
+        if (!sec.id) sec.id = 'auto-sec-' + (idx + 1);
+        var label = sec.getAttribute('data-toc');
+        if (!label) {
+          var h = sec.querySelector('h2, summary');
+          label = h ? h.textContent.replace(/^[^가-힣a-zA-Z0-9]+/, '').trim() : ('섹션 ' + (idx + 1));
+        }
+        if (label.length > 22) label = label.slice(0, 22) + '…';
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.className = 'toc-link';
+        a.href = '#' + sec.id;
+        a.textContent = label;
+        li.appendChild(a);
+        tocList.appendChild(li);
+        links.push({ sec: sec, link: a });
+      });
+
+      if ('IntersectionObserver' in window && links.length) {
+        var obs = new IntersectionObserver(function(entries){
+          entries.forEach(function(entry){
+            if (entry.isIntersecting) {
+              links.forEach(function(item){
+                item.link.classList.toggle('active', item.sec === entry.target);
+              });
+            }
+          });
+        }, { rootMargin: '-15% 0px -72% 0px' });
+        links.forEach(function(item){ obs.observe(item.sec); });
+      }
+    }
+
+    var tf = document.getElementById('transcript-search');
+    if (tf) {
+      tf.addEventListener('input', function(){
+        var q = tf.value.trim().toLowerCase();
+        document.querySelectorAll('.transcript-body .turn').forEach(function(p){
+          p.classList.toggle('hidden', Boolean(q) && p.textContent.toLowerCase().indexOf(q) === -1);
+        });
+      });
+    }
+  })();
+  </script>
+</body>
+</html>
