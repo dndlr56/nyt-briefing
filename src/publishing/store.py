@@ -7,6 +7,8 @@ from pathlib import Path
 import shutil
 from typing import Any, Callable
 
+from bs4 import BeautifulSoup
+
 from transcript_sync import build_timed_transcript_payload
 
 
@@ -68,6 +70,20 @@ def write_timed_transcript_file(
     return transcript_filename
 
 
+def _strip_audio_deck_from_post_html(article_path: Path) -> None:
+    """보관 정리로 오디오가 제거된 Deep Dive 웹 포스트 HTML에서 오디오 플레이어 영역만 삭제합니다."""
+    if not article_path.exists():
+        return
+    html_text = article_path.read_text(encoding="utf-8")
+    soup = BeautifulSoup(html_text, "html.parser")
+    decks = soup.select("div.audio-deck")
+    if not decks:
+        return
+    for deck in decks:
+        deck.decompose()
+    article_path.write_text(str(soup), encoding="utf-8")
+
+
 def upsert_and_prune_episodes(
     *,
     episodes: list[dict[str, Any]],
@@ -76,11 +92,15 @@ def upsert_and_prune_episodes(
     episodes_dir: Path,
     max_episodes: int,
     posts_dir: Path | None = None,
+    max_audio_episodes: int | None = None,
+    max_audio_bytes: int | None = None,
 ) -> list[dict[str, Any]]:
     """
     동일 조건의 기존 에피소드를 교체(이전 MP3/대본 및 선택적 HTML 정리)하고,
     `published_iso` 내림차순 정렬 후 `max_episodes`를 초과한 오래된 오디오·대본을 정리합니다.
     (Deep Dive 웹 포스트 HTML은 RSS/보관 한도 초과 정리 시에도 아카이브 열람용으로 보존합니다.)
+    또한 `max_audio_episodes` 또는 `max_audio_bytes`가 지정되면 메타데이터와 웹 노트는 보존한 채
+    오래된 MP3·타임스탬프 대본 및 포스트 내 오디오 플레이어만 분리 정리합니다.
     """
     new_mp3 = (new_entry.get("mp3_filename") or "").strip()
     new_tx = (new_entry.get("transcript_filename") or "").strip()
@@ -113,5 +133,41 @@ def upsert_and_prune_episodes(
             old_tx = old_ep.get("transcript_filename")
             if old_tx:
                 (episodes_dir / "transcripts" / old_tx).unlink(missing_ok=True)
+
+    if max_audio_episodes is not None or max_audio_bytes is not None:
+        kept_audio_count = 0
+        kept_audio_bytes = 0
+        for ep in updated:
+            mp3_filename = (ep.get("mp3_filename") or "").strip()
+            if not mp3_filename:
+                continue
+            mp3_path = episodes_dir / mp3_filename
+            ep_bytes = int(ep.get("file_size_bytes") or 0)
+            if ep_bytes <= 0 and mp3_path.exists():
+                ep_bytes = mp3_path.stat().st_size
+
+            should_prune = False
+            if kept_audio_count > 0:
+                if max_audio_episodes is not None and kept_audio_count >= max_audio_episodes:
+                    should_prune = True
+                elif max_audio_bytes is not None and kept_audio_bytes + ep_bytes > max_audio_bytes:
+                    should_prune = True
+
+            if should_prune:
+                mp3_path.unlink(missing_ok=True)
+                old_tx = (ep.get("transcript_filename") or "").strip()
+                if old_tx:
+                    (episodes_dir / "transcripts" / old_tx).unlink(missing_ok=True)
+                    ep.pop("transcript_filename", None)
+                ep["mp3_filename"] = ""
+                ep["file_size_bytes"] = 0
+                ep["audio_archived"] = True
+                if posts_dir is not None:
+                    art_fn = (ep.get("article_filename") or "").strip()
+                    if art_fn:
+                        _strip_audio_deck_from_post_html(posts_dir / art_fn)
+            else:
+                kept_audio_count += 1
+                kept_audio_bytes += ep_bytes
 
     return updated

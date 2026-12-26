@@ -53,6 +53,8 @@ DEFAULT_DEEP_PODCAST_DESCRIPTION = (
 DEFAULT_DEEP_PODCAST_AUTHOR = "Deep Dive Knowledge Briefing"
 DEFAULT_COVER_PATH = Path(__file__).resolve().parent.parent.parent / "assets" / "cover.jpg"
 MAX_DEEP_EPISODES = 60
+MAX_DEEP_AUDIO_EPISODES = 20
+MAX_DEEP_AUDIO_BYTES = 380 * 1024 * 1024
 
 
 @dataclass
@@ -1291,6 +1293,8 @@ def publish_deep_dive(
     drive_doc_url: str | None = None,
     usage_footer_html: str | None = None,
     max_episodes: int = MAX_DEEP_EPISODES,
+    max_audio_episodes: int = MAX_DEEP_AUDIO_EPISODES,
+    max_audio_bytes: int = MAX_DEEP_AUDIO_BYTES,
     part_measurements: list[tuple[int, float, float]] | None = None,
 ) -> PublishedDeepDive:
     """웹 리더 페이지(posts/*.html), 독립 RSS(feed.xml), 아카이브(index.html)를 갱신합니다."""
@@ -1444,6 +1448,8 @@ def publish_deep_dive(
         episodes_dir=episodes_dir,
         max_episodes=max_episodes,
         posts_dir=posts_dir,
+        max_audio_episodes=max_audio_episodes,
+        max_audio_bytes=max_audio_bytes,
     )
     save_metadata_list(metadata_path, episodes)
 

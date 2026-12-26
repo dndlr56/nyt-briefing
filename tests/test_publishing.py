@@ -956,6 +956,362 @@ class PublishingTests(unittest.TestCase):
             self.assertTrue((pages_dir / "deep" / "index.html").exists())
             self.assertTrue((pages_dir / "deep" / "posts" / "d1.html").exists())
 
+    def test_audio_retention_count_and_byte_caps_preserve_web_notes(self) -> None:
+        import json
+
+        from podcast_feed import _render_index_html, publish_podcast_episode, rebuild_unified_root_feed
+        from publishing.store import upsert_and_prune_episodes
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+
+            # 1) Deep Dive: byte cap + count cap
+            deep_dir = tmp_path / "deep"
+            ep_dir = deep_dir / "episodes"
+            tx_dir = ep_dir / "transcripts"
+            posts_dir = deep_dir / "posts"
+            ep_dir.mkdir(parents=True)
+            tx_dir.mkdir(parents=True)
+            posts_dir.mkdir(parents=True)
+
+            sample_html = (
+                "<html><body>"
+                "<div class='audio-deck'><audio controls src='../episodes/x.mp3'></audio></div>"
+                "<main><section id='sec-tldr'><h2>핵심</h2><p>보존 본문</p></section>"
+                "<details class='transcript'><summary>대본</summary><p>대화 내용</p></details></main>"
+                "</body></html>"
+            )
+            for name in ("ep_new.mp3", "ep_mid.mp3", "ep_old.mp3"):
+                (ep_dir / name).write_bytes(b"X" * 100)
+            for name in ("ep_new.json", "ep_mid.json", "ep_old.json"):
+                (tx_dir / name).write_text("{}", encoding="utf-8")
+            for name in ("ep_new.html", "ep_mid.html", "ep_old.html"):
+                (posts_dir / name).write_text(sample_html, encoding="utf-8")
+
+            existing = [
+                {
+                    "guid": "g-mid",
+                    "date_slug": "2026-12-25",
+                    "published_iso": "2026-12-25T18:00:00+09:00",
+                    "mp3_filename": "ep_mid.mp3",
+                    "file_size_bytes": 100,
+                    "transcript_filename": "ep_mid.json",
+                    "article_filename": "ep_mid.html",
+                    "title": "Mid",
+                    "pub_date_rfc2822": "Fri, 25 Dec 2026 18:00:00 +0900",
+                },
+                {
+                    "guid": "g-old",
+                    "date_slug": "2026-12-24",
+                    "published_iso": "2026-12-24T18:00:00+09:00",
+                    "mp3_filename": "ep_old.mp3",
+                    "file_size_bytes": 100,
+                    "transcript_filename": "ep_old.json",
+                    "article_filename": "ep_old.html",
+                    "title": "Old",
+                    "pub_date_rfc2822": "Thu, 24 Dec 2026 18:00:00 +0900",
+                },
+            ]
+            new_entry = {
+                "guid": "g-new",
+                "date_slug": "2026-12-26",
+                "published_iso": "2026-12-26T18:00:00+09:00",
+                "mp3_filename": "ep_new.mp3",
+                "file_size_bytes": 100,
+                "transcript_filename": "ep_new.json",
+                "article_filename": "ep_new.html",
+                "title": "New",
+                "pub_date_rfc2822": "Sat, 26 Dec 2026 18:00:00 +0900",
+            }
+            # max_audio_bytes=50 (< single ep 100) => 최신 1개는 반드시 유지, 나머지는 오디오만 아카이빙
+            updated_bytes = upsert_and_prune_episodes(
+                episodes=[dict(e) for e in existing],
+                new_entry=dict(new_entry),
+                is_replaced=lambda _ep: False,
+                episodes_dir=ep_dir,
+                max_episodes=10,
+                posts_dir=posts_dir,
+                max_audio_episodes=5,
+                max_audio_bytes=50,
+            )
+            self.assertEqual(len(updated_bytes), 3)
+            self.assertEqual(updated_bytes[0]["mp3_filename"], "ep_new.mp3")
+            self.assertTrue((ep_dir / "ep_new.mp3").exists())
+            self.assertIn("audio-deck", (posts_dir / "ep_new.html").read_text(encoding="utf-8"))
+
+            for archived in updated_bytes[1:]:
+                self.assertEqual(archived["mp3_filename"], "")
+                self.assertEqual(archived["file_size_bytes"], 0)
+                self.assertTrue(archived.get("audio_archived"))
+                self.assertNotIn("transcript_filename", archived)
+            self.assertFalse((ep_dir / "ep_mid.mp3").exists())
+            self.assertFalse((ep_dir / "ep_old.mp3").exists())
+            self.assertFalse((tx_dir / "ep_mid.json").exists())
+            self.assertFalse((tx_dir / "ep_old.json").exists())
+
+            mid_html = (posts_dir / "ep_mid.html").read_text(encoding="utf-8")
+            self.assertNotIn("audio-deck", mid_html)
+            self.assertIn("보존 본문", mid_html)
+            self.assertIn("대화 내용", mid_html)
+
+            # 2) count cap 테스트 (ep_a, ep_b만 유지하고 ep_c만 아카이빙)
+            for name in ("ep_a.mp3", "ep_b.mp3", "ep_c.mp3"):
+                (ep_dir / name).write_bytes(b"Y" * 10)
+            updated_count = upsert_and_prune_episodes(
+                episodes=[
+                    {
+                        "guid": "g-b",
+                        "published_iso": "2026-12-25T10:00:00+09:00",
+                        "mp3_filename": "ep_b.mp3",
+                        "file_size_bytes": 10,
+                    },
+                    {
+                        "guid": "g-c",
+                        "published_iso": "2026-12-24T10:00:00+09:00",
+                        "mp3_filename": "ep_c.mp3",
+                        "file_size_bytes": 10,
+                    },
+                ],
+                new_entry={
+                    "guid": "g-a",
+                    "published_iso": "2026-12-26T10:00:00+09:00",
+                    "mp3_filename": "ep_a.mp3",
+                    "file_size_bytes": 10,
+                },
+                is_replaced=lambda _ep: False,
+                episodes_dir=ep_dir,
+                max_episodes=10,
+                max_audio_episodes=2,
+            )
+            self.assertTrue((ep_dir / "ep_a.mp3").exists())
+            self.assertTrue((ep_dir / "ep_b.mp3").exists())
+            self.assertFalse((ep_dir / "ep_c.mp3").exists())
+            self.assertEqual(updated_count[2]["mp3_filename"], "")
+            self.assertTrue(updated_count[2].get("audio_archived"))
+
+            # 3) Morning 브리핑 아카이빙 후 웹 아카이브 렌더링 & 통합 RSS 제외 검증
+            pages_dir = tmp_path / "pages"
+            m_ep_dir = pages_dir / "episodes"
+            m_ep_dir.mkdir(parents=True)
+            old_morning_mp3 = m_ep_dir / "global_briefing_20261224_070000.mp3"
+            old_morning_mp3.write_bytes(b"OLD_MP3")
+            (m_ep_dir / "metadata.json").write_text(
+                json.dumps(
+                    [
+                        {
+                            "guid": "global-briefing-20261224-070000",
+                            "date_slug": "20261224",
+                            "title": "Old Morning",
+                            "pub_date_rfc2822": "Thu, 24 Dec 2026 07:00:00 +0900",
+                            "published_iso": "2026-12-24T07:00:00+09:00",
+                            "mp3_filename": "global_briefing_20261224_070000.mp3",
+                            "file_size_bytes": len(b"OLD_MP3"),
+                            "duration_seconds": 600,
+                            "summary_plain": "old summary",
+                            "description_html": "<p>old notes</p>",
+                        }
+                    ],
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            new_morning_mp3 = tmp_path / "new_morning.mp3"
+            new_morning_mp3.write_bytes(b"NEW_MP3_DATA")
+            publish_podcast_episode(
+                pages_dir=pages_dir,
+                base_url="https://example.github.io/site",
+                mp3_path=new_morning_mp3,
+                episode_title="New Morning",
+                duration_seconds=600,
+                date_slug="20261226",
+                max_episodes=10,
+                max_audio_episodes=1,
+            )
+            self.assertFalse(old_morning_mp3.exists())
+            root_html = (pages_dir / "index.html").read_text(encoding="utf-8")
+            self.assertIn("텍스트 아카이브", root_html)
+            self.assertEqual(root_html.count("<audio "), 1)
+
+            rss_xml = rebuild_unified_root_feed(
+                pages_dir=pages_dir, base_url="https://example.github.io/site"
+            ).read_text(encoding="utf-8")
+            self.assertIn("New Morning", rss_xml)
+            self.assertNotIn("Old Morning", rss_xml)
+
+            archived_only_html = _render_index_html(
+                episodes=[
+                    {
+                        "guid": "g-arch",
+                        "date_slug": "20261224",
+                        "title": "Archived Only",
+                        "mp3_filename": "",
+                        "duration_seconds": 0,
+                        "description_html": "<p>summary</p>",
+                    }
+                ],
+                base_url="https://example.github.io/site",
+            )
+            self.assertNotIn("<div class='audio-deck'>", archived_only_html)
+            self.assertNotIn("<audio ", archived_only_html)
+            self.assertIn("텍스트 아카이브", archived_only_html)
+
+    def test_gh_pages_sync_sparse_fetch_and_orphan_publish(self) -> None:
+        import json
+        import os
+        import subprocess
+
+        scripts_dir = REPO_ROOT / "scripts"
+        if str(scripts_dir) not in sys.path:
+            sys.path.insert(0, str(scripts_dir))
+        import gh_pages_sync  # noqa: E402
+
+        def _git(args: list[str], cwd: Path | None = None) -> str:
+            res = subprocess.run(
+                ["git", *args],
+                cwd=str(cwd) if cwd is not None else None,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            return res.stdout
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            origin = base / "origin.git"
+            seed = base / "seed"
+            work = base / "work"
+
+            _git(["init", "--bare", "-b", "gh-pages", str(origin)])
+            _git(["config", "uploadpack.allowFilter", "true"], cwd=origin)
+            origin_url = origin.resolve().as_uri()
+
+            # 1) 초기 원격 gh-pages 시드 생성 (큰 랜덤 MP3 2개 + HTML + metadata.json)
+            (seed / "episodes").mkdir(parents=True)
+            (seed / "deep" / "episodes").mkdir(parents=True)
+            (seed / "deep" / "posts").mkdir(parents=True)
+
+            keep_mp3_bytes = os.urandom(512 * 1024)
+            prune_mp3_bytes = os.urandom(512 * 1024)
+            (seed / "deep" / "episodes" / "keep.mp3").write_bytes(keep_mp3_bytes)
+            (seed / "deep" / "episodes" / "prune.mp3").write_bytes(prune_mp3_bytes)
+            (seed / "episodes" / "morning.mp3").write_bytes(os.urandom(256 * 1024))
+            (seed / "index.html").write_text("<html>root</html>", encoding="utf-8")
+            (seed / "deep" / "posts" / "keep.html").write_text("<html>v1</html>", encoding="utf-8")
+            (seed / "deep" / "posts" / "del.html").write_text("<html>old</html>", encoding="utf-8")
+            (seed / "deep" / "feed.xml").write_text("<rss/>", encoding="utf-8")
+            (seed / "episodes" / "metadata.json").write_text(
+                json.dumps([{"guid": "m1", "mp3_filename": "morning.mp3"}]),
+                encoding="utf-8",
+            )
+            (seed / "deep" / "episodes" / "metadata.json").write_text(
+                json.dumps(
+                    [
+                        {"guid": "d-keep", "mp3_filename": "keep.mp3"},
+                        {"guid": "d-prune", "mp3_filename": "prune.mp3"},
+                    ]
+                ),
+                encoding="utf-8",
+            )
+
+            _git(["init", "-b", "gh-pages"], cwd=seed)
+            _git(["config", "user.email", "test@example.com"], cwd=seed)
+            _git(["config", "user.name", "Test"], cwd=seed)
+            _git(["add", "-A"], cwd=seed)
+            _git(["commit", "-m", "seed"], cwd=seed)
+            _git(["remote", "add", "origin", origin_url], cwd=seed)
+            _git(["push", "origin", "gh-pages"], cwd=seed)
+
+            # 기존 keep.mp3 blob SHA 기록
+            seed_tree = _git(["ls-tree", "-r", "gh-pages"], cwd=origin)
+            keep_sha = next(
+                line.split()[2]
+                for line in seed_tree.splitlines()
+                if line.endswith("\tdeep/episodes/keep.mp3")
+            )
+
+            # 2) sparse fetch: MP3 미체크아웃 + 로컬 pack 크기 최소
+            fetch_info = gh_pages_sync.fetch_gh_pages(
+                repo_url=origin_url, work_dir=work, timeout_seconds=30, retries=2
+            )
+            self.assertTrue(fetch_info["branch_existed"])
+            self.assertTrue((work / "deep" / "posts" / "keep.html").exists())
+            self.assertFalse((work / "deep" / "episodes" / "keep.mp3").exists())
+            self.assertFalse((work / "deep" / "episodes" / "prune.mp3").exists())
+            self.assertFalse((work / "episodes" / "morning.mp3").exists())
+
+            pack_bytes_before = sum(
+                p.stat().st_size for p in (work / ".git" / "objects").rglob("*") if p.is_file()
+            )
+            self.assertLess(pack_bytes_before, 100 * 1024)
+
+            # 3) HTML 수정/삭제, 신규 MP3 추가, metadata에서 prune.mp3 제거 후 publish
+            (work / "deep" / "posts" / "keep.html").write_text("<html>v2</html>", encoding="utf-8")
+            (work / "deep" / "posts" / "del.html").unlink()
+            (work / "deep" / "episodes" / "new.mp3").write_bytes(b"NEW_MP3_PAYLOAD")
+            (work / "deep" / "episodes" / "metadata.json").write_text(
+                json.dumps(
+                    [
+                        {"guid": "d-new", "mp3_filename": "new.mp3"},
+                        {"guid": "d-keep", "mp3_filename": "keep.mp3"},
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            pub_info = gh_pages_sync.publish_gh_pages(
+                work_dir=work,
+                repo_url=origin_url,
+                scope="deep",
+                commit_message="update deep",
+                require_file="deep/feed.xml",
+                timeout_seconds=30,
+                retries=2,
+            )
+            self.assertTrue(pub_info["published"])
+            self.assertEqual(pub_info["mode"], "sparse_orphan")
+            self.assertEqual(pub_info["removed_mp3s"], ["deep/episodes/prune.mp3"])
+
+            # 기존 MP3를 lazy-fetch하지 않았는지 검증
+            pack_bytes_after = sum(
+                p.stat().st_size for p in (work / ".git" / "objects").rglob("*") if p.is_file()
+            )
+            self.assertLess(pack_bytes_after, 100 * 1024)
+
+            # 원격 트리 상태 검증
+            remote_tree = _git(["ls-tree", "-r", "gh-pages"], cwd=origin)
+            self.assertIn(f"{keep_sha}\tdeep/episodes/keep.mp3", remote_tree)
+            self.assertIn("episodes/morning.mp3", remote_tree)
+            self.assertIn("deep/episodes/new.mp3", remote_tree)
+            self.assertNotIn("deep/episodes/prune.mp3", remote_tree)
+            self.assertNotIn("deep/posts/del.html", remote_tree)
+            self.assertEqual(
+                _git(["show", "gh-pages:deep/posts/keep.html"], cwd=origin),
+                "<html>v2</html>",
+            )
+            self.assertEqual(_git(["rev-list", "--count", "gh-pages"], cwd=origin).strip(), "1")
+
+            # 4) 빈 원격 저장소(gh-pages 브랜치 없음)에서도 정상 동작
+            empty_origin = base / "empty_origin.git"
+            empty_work = base / "empty_work"
+            _git(["init", "--bare", "-b", "main", str(empty_origin)])
+            empty_url = empty_origin.resolve().as_uri()
+            empty_fetch = gh_pages_sync.fetch_gh_pages(
+                repo_url=empty_url, work_dir=empty_work, timeout_seconds=30, retries=2
+            )
+            self.assertFalse(empty_fetch["branch_existed"])
+            (empty_work / "deep" / "feed.xml").write_text("<rss/>", encoding="utf-8")
+            empty_pub = gh_pages_sync.publish_gh_pages(
+                work_dir=empty_work,
+                repo_url=empty_url,
+                scope="deep",
+                commit_message="initial",
+                require_file="deep/feed.xml",
+                timeout_seconds=30,
+                retries=2,
+            )
+            self.assertTrue(empty_pub["published"])
+            self.assertEqual(empty_pub["mode"], "initial")
+            self.assertEqual(_git(["rev-list", "--count", "gh-pages"], cwd=empty_origin).strip(), "1")
+
 
 if __name__ == "__main__":
     unittest.main()

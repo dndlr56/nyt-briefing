@@ -37,6 +37,8 @@ DEFAULT_PODCAST_DESCRIPTION = (
 DEFAULT_PODCAST_AUTHOR = "Global Morning Briefing"
 DEFAULT_COVER_PATH = Path(__file__).resolve().parent.parent / "assets" / "cover.jpg"
 MAX_EPISODES = 30
+MAX_MORNING_AUDIO_EPISODES = 14
+MAX_MORNING_AUDIO_BYTES = 180 * 1024 * 1024
 
 
 def _format_itunes_duration(seconds: int) -> str:
@@ -181,8 +183,27 @@ def _render_index_html(
 
     cards: list[str] = []
     for idx, ep in enumerate(episodes[:20]):
-        mp3_rel = f"episodes/{esc(ep['mp3_filename'], quote=True)}"
-        dur = _format_itunes_duration(ep.get("duration_seconds", 0))
+        mp3_filename = (ep.get("mp3_filename") or "").strip()
+        meta_info = (
+            f"재생 시간 {esc(_format_itunes_duration(ep.get('duration_seconds', 0)))}"
+            if mp3_filename
+            else "텍스트 아카이브"
+        )
+        audio_deck_html = (
+            "<div class='audio-deck'>"
+            "<div class='audio-deck-top'>"
+            "<span class='audio-title'>1인 앵커 해설 오디오</span>"
+            "<div class='speed-group' role='group' aria-label='재생 배속'>"
+            "<button type='button' class='speed-btn active' data-speed='1'>1.0x</button>"
+            "<button type='button' class='speed-btn' data-speed='1.25'>1.25x</button>"
+            "<button type='button' class='speed-btn' data-speed='1.5'>1.5x</button>"
+            "<button type='button' class='speed-btn' data-speed='1.75'>1.75x</button>"
+            "</div></div>"
+            f"<audio controls preload='none' src='episodes/{esc(mp3_filename, quote=True)}'></audio>"
+            "</div>"
+            if mp3_filename
+            else ""
+        )
         raw_ds = (ep.get("date_slug") or "").strip()
         if len(raw_ds) == 8 and raw_ds.isdigit():
             date_str = f"{raw_ds[:4]}.{raw_ds[4:6]}.{raw_ds[6:]}"
@@ -196,19 +217,9 @@ def _render_index_html(
 
         cards.append(
             f"<article class='card{featured_cls}' data-search='{esc(search_blob, quote=True)}'>"
-            f"<div class='card-top'>{latest_tag}<span class='meta-date'>{esc(date_str)}</span><span class='meta-info'>재생 시간 {esc(dur)}</span></div>"
+            f"<div class='card-top'>{latest_tag}<span class='meta-date'>{esc(date_str)}</span><span class='meta-info'>{meta_info}</span></div>"
             f"<h2>{esc(ep['title'])}</h2>"
-            "<div class='audio-deck'>"
-            "<div class='audio-deck-top'>"
-            "<span class='audio-title'>1인 앵커 해설 오디오</span>"
-            "<div class='speed-group' role='group' aria-label='재생 배속'>"
-            "<button type='button' class='speed-btn active' data-speed='1'>1.0x</button>"
-            "<button type='button' class='speed-btn' data-speed='1.25'>1.25x</button>"
-            "<button type='button' class='speed-btn' data-speed='1.5'>1.5x</button>"
-            "<button type='button' class='speed-btn' data-speed='1.75'>1.75x</button>"
-            "</div></div>"
-            f"<audio controls preload='none' src='{mp3_rel}'></audio>"
-            "</div>"
+            f"{audio_deck_html}"
             f"<details class='notes-drawer'{open_attr}>"
             "<summary>선별 기사 요약 및 원문 링크</summary>"
             f"<div class='notes'>{ep.get('description_html', '')}</div>"
@@ -345,6 +356,8 @@ def publish_podcast_episode(
     briefing: DailyBriefing | None = None,
     usage_footer_html: str | None = None,
     max_episodes: int = MAX_EPISODES,
+    max_audio_episodes: int = MAX_MORNING_AUDIO_EPISODES,
+    max_audio_bytes: int = MAX_MORNING_AUDIO_BYTES,
     script: Any | None = None,
     part_measurements: list[tuple[int, float, float]] | None = None,
 ) -> Path:
@@ -425,6 +438,8 @@ def publish_podcast_episode(
         is_replaced=lambda ep: ep.get("date_slug") == date_slug or ep.get("guid") == guid,
         episodes_dir=episodes_dir,
         max_episodes=max_episodes,
+        max_audio_episodes=max_audio_episodes,
+        max_audio_bytes=max_audio_bytes,
     )
     save_metadata_list(metadata_path, episodes)
 

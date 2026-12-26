@@ -94,7 +94,7 @@ concurrency:
 jobs:
   run-deep-dive:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     permissions:
       contents: write
 
@@ -130,13 +130,11 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Fetch existing gh-pages snapshot (read history & preserve news feed)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          mkdir -p _gh_pages/deep
-          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
-            git fetch origin gh-pages --depth=1
-            git archive origin/gh-pages | tar -x -C _gh_pages
-            mkdir -p _gh_pages/deep
-          fi
+          python scripts/gh_pages_sync.py fetch --work-dir _gh_pages --timeout 180 --retries 3
 
       - name: Run Deep Dive Knowledge Briefing
         env:
@@ -221,33 +219,19 @@ jobs:
 
       - name: Publish Deep Dive Web Reader & Unified RSS to gh-pages
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           PODCAST_OWNER_EMAIL: ${{ secrets.PODCAST_OWNER_EMAIL }}
           ROOT_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
         run: |
-          if [ ! -f _gh_pages/deep/feed.xml ]; then
-            echo "deep/feed.xml not found; skipping gh-pages publish."
-            exit 0
-          fi
-
-          # 최신 origin/gh-pages를 다시 받아 _gh_pages/deep 병합 후 루트 통합 feed.xml 재생성
-          mkdir -p _gh_pages_merge
-          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
-            git fetch origin gh-pages --depth=1
-            git archive origin/gh-pages | tar -x -C _gh_pages_merge
-          fi
-          rm -rf _gh_pages_merge/deep
-          cp -r _gh_pages/deep _gh_pages_merge/deep
-          python -c "import os, sys; from pathlib import Path; sys.path.insert(0, 'src'); from podcast_feed import rebuild_unified_root_feed; p = rebuild_unified_root_feed(Path('_gh_pages_merge'), os.environ['ROOT_BASE_URL']); print('Unified RSS updated:', p)"
-          touch _gh_pages_merge/.nojekyll
-
-          cd _gh_pages_merge
-          git init -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "Publish Deep Dive Knowledge Briefing ($(date -u +%Y-%m-%d))"
-          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-          git push --force origin gh-pages
+          python scripts/gh_pages_sync.py publish \
+            --work-dir _gh_pages \
+            --scope deep \
+            --require-file deep/feed.xml \
+            --rebuild-unified-root-base-url "$ROOT_BASE_URL" \
+            --commit-message "Publish Deep Dive Knowledge Briefing ($(date -u +%Y-%m-%d))" \
+            --timeout 180 \
+            --retries 3
 
       - name: Notify Telegram on completion
         if: success()

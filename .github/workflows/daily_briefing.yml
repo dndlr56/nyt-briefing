@@ -70,7 +70,7 @@ concurrency:
 jobs:
   send-briefing:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: write
 
@@ -108,12 +108,11 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Prepare existing gh-pages podcast directory
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          mkdir -p _gh_pages
-          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
-            git fetch origin gh-pages --depth=1
-            git archive origin/gh-pages | tar -x -C _gh_pages
-          fi
+          python scripts/gh_pages_sync.py fetch --work-dir _gh_pages --timeout 180 --retries 3
 
       - name: Run Global Morning Briefing (AntennaPod RSS + Telegram Text)
         env:
@@ -194,20 +193,17 @@ jobs:
 
       - name: Publish AntennaPod RSS feed to gh-pages
         if: github.event_name == 'schedule' || inputs.mode == '' || inputs.mode == 'podcast_and_telegram_text' || inputs.mode == 'podcast_only'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          if [ ! -f _gh_pages/feed.xml ]; then
-            echo "feed.xml not found; skipping gh-pages publish."
-            exit 0
-          fi
-          touch _gh_pages/.nojekyll
-          cd _gh_pages
-          git init -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "Publish Global Morning Briefing podcast feed ($(date -u +%Y-%m-%d))"
-          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-          git push --force origin gh-pages
+          python scripts/gh_pages_sync.py publish \
+            --work-dir _gh_pages \
+            --scope morning \
+            --require-file feed.xml \
+            --commit-message "Publish Global Morning Briefing podcast feed ($(date -u +%Y-%m-%d))" \
+            --timeout 180 \
+            --retries 3
 
       - name: Notify Telegram on completion
         if: success() && (github.event_name == 'schedule' || inputs.mode == '' || inputs.mode == 'podcast_only')
