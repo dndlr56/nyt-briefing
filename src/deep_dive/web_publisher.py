@@ -53,8 +53,8 @@ DEFAULT_DEEP_PODCAST_DESCRIPTION = (
 DEFAULT_DEEP_PODCAST_AUTHOR = "Deep Dive Knowledge Briefing"
 DEFAULT_COVER_PATH = Path(__file__).resolve().parent.parent.parent / "assets" / "cover.jpg"
 MAX_DEEP_EPISODES = 60
-MAX_DEEP_AUDIO_EPISODES = 20
-MAX_DEEP_AUDIO_BYTES = 380 * 1024 * 1024
+MAX_DEEP_AUDIO_EPISODES = 35
+MAX_DEEP_AUDIO_BYTES = 600 * 1024 * 1024
 
 
 @dataclass

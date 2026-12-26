@@ -37,8 +37,8 @@ DEFAULT_PODCAST_DESCRIPTION = (
 DEFAULT_PODCAST_AUTHOR = "Global Morning Briefing"
 DEFAULT_COVER_PATH = Path(__file__).resolve().parent.parent / "assets" / "cover.jpg"
 MAX_EPISODES = 30
-MAX_MORNING_AUDIO_EPISODES = 14
-MAX_MORNING_AUDIO_BYTES = 180 * 1024 * 1024
+MAX_MORNING_AUDIO_EPISODES = 20
+MAX_MORNING_AUDIO_BYTES = 240 * 1024 * 1024
 
 
 def _format_itunes_duration(seconds: int) -> str:
