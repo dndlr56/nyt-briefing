@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[종합과학·뇌인지] 감정과 동기, 의사결정의 통합 신경과학: 안와전두피질·전대상피질·편도체 | 2026.12.29 — Deep Dive Knowledge Briefing</title>
+  <link rel="alternate" type="application/rss+xml" title="Deep Dive Knowledge Briefing" href="../feed.xml" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" />
+  <script>
+(function(){
+  try {
+    var saved = localStorage.getItem('briefing-color-mode');
+    if (saved === 'dark' || saved === 'light') {
+      document.documentElement.setAttribute('data-color-mode', saved);
+    }
+  } catch (e) {}
+})();
+</script>
+  <style>
+    
+    :root {
+      --surface-page: #F5F7FA;
+      --surface-sheet: #FFFFFF;
+      --surface-subtle: #EDF1F6;
+      --ink-primary: #0F172A;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --accent: #1E40AF;
+      --accent-hover: #1E3A8A;
+      --accent-soft: #EBF2FF;
+      --speaker-alt: #0F766E;
+      --border: #D8E0EA;
+      --border-strong: #BAC6D6;
+      --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --font-serif: "Noto Serif KR", Georgia, serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) {
+        --surface-page: #0B1018;
+        --surface-sheet: #121A26;
+        --surface-subtle: #1A2434;
+        --ink-primary: #E6EDF6;
+        --ink-secondary: #B4C2D4;
+        --ink-muted: #7C8FA6;
+        --accent: #7FB3FF;
+        --accent-hover: #A5C8FF;
+        --accent-soft: #172742;
+        --speaker-alt: #5EEAD4;
+        --border: #233044;
+        --border-strong: #33455F;
+      }
+    }
+    :root[data-color-mode="dark"] {
+      --surface-page: #0B1018;
+      --surface-sheet: #121A26;
+      --surface-subtle: #1A2434;
+      --ink-primary: #E6EDF6;
+      --ink-secondary: #B4C2D4;
+      --ink-muted: #7C8FA6;
+      --accent: #7FB3FF;
+      --accent-hover: #A5C8FF;
+      --accent-soft: #172742;
+      --speaker-alt: #5EEAD4;
+      --border: #233044;
+      --border-strong: #33455F;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      line-height: 1.78;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); text-decoration: underline; }
+    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .masthead {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .masthead-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .channel-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface-subtle);
+      padding: 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .channel-tab {
+      padding: 0.38rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-decoration: none;
+    }
+    .channel-tab:hover { color: var(--ink-primary); text-decoration: none; }
+    .channel-tab.active {
+      background: var(--surface-sheet);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .masthead-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.36rem 0.72rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tool-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+    .app-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem 1.25rem;
+      background: var(--surface-sheet);
+      border: 1px solid var(--border-strong);
+      border-left: 3.5px solid var(--accent);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.35rem;
+    }
+    .app-banner-body { flex: 1 1 320px; min-width: 0; }
+    .app-banner-eyebrow {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0.14rem 0.48rem;
+      border-radius: 4px;
+      margin-bottom: 0.35rem;
+    }
+    .app-banner-title {
+      margin: 0 0 0.25rem;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      letter-spacing: -0.01em;
+    }
+    .app-banner-desc {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+    .app-download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      white-space: nowrap;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.52rem 0.95rem;
+      border-radius: 7px;
+      text-decoration: none;
+      transition: opacity 120ms ease;
+    }
+    .app-download-btn:hover { opacity: 0.9; text-decoration: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .app-download-btn { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .app-download-btn { color: #0B1018; }
+    @media (max-width: 600px) {
+      .app-download-btn { width: 100%; justify-content: center; }
+    }
+
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      background: transparent; z-index: 40; pointer-events: none;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; background: var(--accent);
+      transition: width 80ms linear;
+    }
+    .reader-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.25rem;
+    }
+    @media (min-width: 1040px) {
+      .reader-shell {
+        grid-template-columns: 210px minmax(0, 740px);
+        justify-content: space-between;
+        align-items: start;
+      }
+    }
+    .toc-rail {
+      display: none;
+    }
+    @media (min-width: 1040px) {
+      .toc-rail {
+        display: block;
+        position: sticky;
+        top: 1.5rem;
+        padding-right: 0.75rem;
+        border-right: 1px solid var(--border);
+      }
+    }
+    .toc-heading {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin: 0 0 0.65rem;
+    }
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .toc-link {
+      display: block;
+      font-size: 0.83rem;
+      line-height: 1.4;
+      color: var(--ink-muted);
+      padding: 0.25rem 0.45rem;
+      border-radius: 5px;
+      text-decoration: none;
+    }
+    .toc-link:hover { color: var(--ink-primary); text-decoration: none; background: var(--surface-subtle); }
+    .toc-link.active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .paper-sheet {
+      background: var(--surface-sheet);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.25rem 2.25rem 2.75rem;
+    }
+    @media (max-width: 640px) {
+      .paper-sheet { padding: 1.4rem 1.15rem 2rem; border-radius: 10px; }
+    }
+    .date-meta {
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      margin-bottom: 0.55rem;
+    }
+    h1 {
+      font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+      line-height: 1.32;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.9rem;
+      color: var(--ink-primary);
+    }
+    .meta-tags, .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0.75rem 0 0.9rem;
+    }
+    .tag, .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.22rem 0.62rem;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+    .tag.primary, .badge:first-child {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+    .tag.muted, .badge.outline {
+      background: transparent;
+      color: var(--ink-muted);
+    }
+    .wos-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.1rem 0.44rem;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      vertical-align: middle;
+    }
+    .subtitle {
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      line-height: 1.7;
+      color: var(--ink-secondary);
+      margin: 0.6rem 0 1.4rem;
+    }
+    .audio-deck {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.05rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+    .audio-deck-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .audio-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+    .speed-group { display: inline-flex; gap: 0.25rem; }
+    .speed-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.18rem 0.48rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .speed-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .speed-btn.active { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .speed-btn.active { color: #0B1018; }
+    audio { width: 100%; height: 38px; display: block; }
+    main { max-width: 68ch; }
+    .tldr-box {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 1.05rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0 2rem;
+    }
+    .tldr-box h2 {
+      margin: 0 0 0.55rem;
+      padding: 0;
+      border: none;
+      font-size: 1.02rem;
+      color: var(--accent);
+    }
+    .tldr-box ul { margin: 0; padding-left: 1.2rem; }
+    .tldr-box li { margin-bottom: 0.4rem; }
+    .tldr-box li:last-child { margin-bottom: 0; }
+    section { margin: 2.15rem 0; scroll-margin-top: 1.2rem; }
+    section > h2 {
+      font-size: 1.2rem;
+      letter-spacing: -0.015em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+      margin: 0 0 0.95rem;
+      color: var(--ink-primary);
+    }
+    section p { margin: 0 0 0.9rem; color: var(--ink-primary); }
+    section p:last-child { margin-bottom: 0; }
+    .body-sec {
+      margin: 1.4rem 0;
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--border);
+    }
+    .body-sec h3 {
+      font-size: 1.04rem;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .sec-idx { color: var(--accent); margin-right: 0.2rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    .analysis-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: 2px solid var(--border-strong);
+    }
+    .analysis-table th, .analysis-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 0.85rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .analysis-table thead th {
+      background: var(--surface-subtle);
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .analysis-table tbody th {
+      width: 27%;
+      font-weight: 600;
+      color: var(--ink-primary);
+      background: transparent;
+    }
+    .quote-block {
+      background: var(--surface-subtle);
+      border-left: 3px solid var(--border-strong);
+      margin: 1.1rem 0;
+      padding: 1rem 1.2rem;
+      border-radius: 0 8px 8px 0;
+    }
+    .quote-en {
+      font-family: var(--font-serif);
+      font-size: 0.96rem;
+      line-height: 1.68;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .quote-kr {
+      font-size: 0.94rem;
+      margin: 0 0 0.4rem;
+      color: var(--ink-secondary);
+    }
+    .quote-block footer {
+      font-size: 0.81rem;
+      color: var(--ink-muted);
+    }
+    .chapter-list, .source-list { padding-left: 1.25rem; }
+    .chapter-list li, .source-list li { margin-bottom: 0.45rem; }
+    .src-venue, .sep { color: var(--ink-muted); }
+    .usage-meta {
+      margin-top: 2rem;
+      padding-top: 0.9rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+    .transcript {
+      margin-top: 2.5rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+    .transcript summary {
+      cursor: pointer;
+      padding: 0.95rem 1.15rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--ink-primary);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .transcript summary::-webkit-details-marker { display: none; }
+    .transcript summary::after {
+      content: "펼치기";
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .transcript[open] summary::after { content: "접기"; }
+    .transcript-body {
+      padding: 0.25rem 1.2rem 1.35rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .transcript-filter {
+      width: 100%;
+      margin: 0.9rem 0 1rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    .cast-box {
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin: 0.85rem 0 1.2rem;
+      font-size: 0.88rem;
+    }
+    .cast-reason { color: var(--ink-muted); font-size: 0.83rem; margin-top: 0.2rem; }
+    .transcript-body h3 {
+      font-size: 1rem;
+      margin: 1.4rem 0 0.6rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .turn { margin: 0.7rem 0; line-height: 1.74; font-size: 0.94rem; }
+    .turn.hidden { display: none; }
+    .speaker {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-right: 0.4rem;
+    }
+    .speaker.s2 { color: var(--speaker-alt); }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="reading-progress"></div></div>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <nav class="channel-tabs" aria-label="브리핑 채널 전환">
+        <a class="channel-tab" href="../../index.html">글로벌 모닝 뉴스</a>
+        <a class="channel-tab active" href="../index.html">Deep Dive 심층 연구</a>
+      </nav>
+      <div class="masthead-tools">
+        <button type="button" class="tool-btn" data-copy-rss="https://dndlr56.github.io/nyt-briefing/deep/feed.xml">RSS 주소 복사</button>
+        <button type="button" class="tool-btn" id="color-mode-btn">화면 테마 전환</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="reader-shell">
+    <aside class="toc-rail" aria-label="문서 목차">
+      <a class="back-link" href="../index.html">아카이브 목록으로</a>
+      <p class="toc-heading">문서 구성</p>
+      <ul class="toc-list" id="toc-list"></ul>
+    </aside>
+
+    <article class="paper-sheet">
+      <header>
+        <div class="date-meta">2026년 12월 29일 (Tue) KST</div>
+        <h1>감정과 동기, 의사결정의 통합 신경과학: 안와전두피질·전대상피질·편도체</h1>
+      </header>
+      <div class="audio-deck">
+          <div class="audio-deck-top">
+            <span class="audio-title">오디오 브리핑 / 2인 대화 (지수(진행), 현수(해설)) (00:34:14)</span>
+            <div class="speed-group" role="group" aria-label="재생 배속">
+              <button type="button" class="speed-btn active" data-speed="1">1.0x</button>
+              <button type="button" class="speed-btn" data-speed="1.25">1.25x</button>
+              <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
+              <button type="button" class="speed-btn" data-speed="1.75">1.75x</button>
+            </div>
+          </div>
+          <audio controls preload="metadata" src="../episodes/deep_dive_2026-12-29_science_mind_175031.mp3"></audio>
+        </div>
+      <main id="article-main">
+        <div class="meta-tags">
+  <span class="tag primary">🧠 종합과학·뇌인지</span>
+  <span class="tag">감정·동기·의사결정 뇌과학</span>
+  <span class="tag muted">1편 심층 분석</span>
+</div>
+<p class="subtitle">보상과 처벌의 단일 유전자 지정 체계가 동기와 감정을 통합하고, 인간 뇌의 유효 연결성 근거는 주관적 감정의 중심을 편도체에서 안와전두피질로 이동시킨다.</p>
+
+
+<section id="sec-tldr" class="tldr-box" data-toc="핵심 요약">
+  <h2>핵심 요약</h2>
+  <ul><li>동기는 보상 획득·처벌 회피를 위해 도구적 행동을 수행하는 결과 이전 단계이고, 감정은 보상·처벌의 수령·누락·종료 결과로 유발되는 단계로서 약 100개의 유전자 지정 일차 강화물을 공유한다.</li><li>영장류·인간 뇌의 7T fMRI 유효 연결성(171명, 피질 360개 영역) 분석에서 내측 OFC(11·13영역)는 보상 가치를, 외측 OFC(12/47영역)는 처벌·비보상을 표상하며, 언어 영역(47l·47s, Broca 44·45영역)과 연결되어 주관적 감정 보고를 가능하게 한다.</li><li>인간 편도체는 신피질로 되돌아가는 유효 연결성이 매우 약해 선언적 감정보다 뇌간을 통한 자율신경·조건화 반응에 주로 관여하며, 행위-결과 학습은 등쪽 ACC와 전운동피질 회로가, 기억 공고화는 OFC·전무릎 ACC에서 해마와 콜린성 핵으로 이어지는 회로가 담당한다.</li><li>대규모 과제 영상(19세 1,140명·14세 1,877명)에서 우울 증상군은 비보상에 대한 외측 OFC 과활성·과연결과 보상에 대한 내측 OFC 둔감화·저연결을 보였고, 설치류는 교뇌 미각 영역 존재·무과립형 OFC·중심와 시각 부재 때문에 인간 감정·보상 모델로 직접 외삽하기 어렵다.</li></ul>
+</section>
+
+<section id="sec-1" data-toc="1. 핵심 문제의식 및 테제">
+  <h2>1. 핵심 문제의식 및 테제</h2>
+  <p>기존 신경과학에서는 안와전두피질(OFC)과 편도체가 감정과 동기에 모두 관여한다는 사실은 알려졌으나 두 기능의 관계는 불분명했고, 특히 설치류 공포 조건화 연구를 근거로 편도체를 인간 주관적 감정의 핵심으로 과대 해석하는 경향이 강했다. 에드먼드 롤스(Edmund T. Rolls)는 이러한 혼선을 해소하기 위해 보상과 처벌이라는 도구적 강화물을 중심으로 감정과 동기를 하나의 프레임워크로 통합한다. 핵심 테제는 유전자가 고정된 행동 대신 약 100개의 일차 강화물을 지정함으로써 최소한의 유전 비용으로 유연한 행동 학습을 구현하며, 동일한 강화물 체계가 목표 추구 단계에서는 동기를, 결과 수령 이후 단계에서는 감정을 산출한다는 것이다. 아울러 인간 커넥톰 프로젝트(HCP)의 최신 유효 연결성·기능적 연결성·확산 트랙토그래피 데이터를 결합해, 인간에게서 주관적 감정과 가치 평가의 핵심 축은 편도체가 아닌 OFC임을 제시하고 전대상피질(ACC)의 행위-결과 학습 및 해마 기억 공고화 경로를 해부학적·계산적으로 규명한다.</p>
+</section>
+
+<section id="sec-2" data-toc="2. 연구 설계 및 검증 구조">
+  <h2>2. 연구 설계 및 검증 구조</h2>
+  <p>이 리뷰는 영장류(마카크 원숭이) 단일 뉴런 기록, 인간 및 비인간 영장류 뇌 손상 연구, 과제 기반 fMRI, 그리고 인간 뇌 유효 연결성 분석을 교차 검증하는 시스템 신경과학 근거 구조를 취한다. 핵심 연결성 근거는 HCP 7T 영상(171명)을 대상으로 멀티모달 구획 지도(HCP-MMP)의 피질 360개 영역과 피질하 영역 간에 시간 지연을 반영하는 호프(Hopf) 계산 모델(최댓값 0.2)로 유효 연결성을 측정하고, 이를 기능적 연결성 및 확산 트랙토그래피로 보완한 결과다. 보상 가치와 지각의 분리는 포만 시 신경 반응 감소를 확인하는 보상 가치절하(감각 특이적 포만감) 실험(20% 포도당 용액을 단계별 50ml씩 섭취)과 시각-미각 연상을 단 1회 시행 만에 역전시키는 규칙 기반 역전 학습 과제에서 확인되었다. 대규모 인간 영상 근거로는 금전 보상 지연 과제(19세 1,140명, 14세 중복 1,877명)와 행동 전환 정지 신호 과제(1,709명), 그리고 주요우울장애 환자의 복셀 수준 기능적 연결성 연구들이 포함된다.</p>
+</section>
+
+<section id="sec-3" data-toc="3. 본문 핵심 분석 및 메커니즘">
+  <h2>3. 본문 핵심 분석 및 메커니즘</h2>
+  <div class='body-sec'><h3><span class='sec-idx'>1.</span> 유전자 지정 일차 강화물과 감정·동기의 단일 체계 통합</h3><p>감정은 보상과 처벌의 제시, 종료, 누락이라는 강화 수반성에 의해 유발되는 상태로 조작적 정의된다. 보상(S+) 제공은 기쁨을, 처벌(S−) 제공은 공포를, 기대한 보상의 누락·종료는 능동 대처가 가능할 때 좌절·분노를, 불가능할 때 슬픔·우울을, 처벌의 회피·종료는 안도감을 낳는다. 여기에 강화물의 강도, 단일 자극의 복수 강화 연상(갈등·죄책감), 서로 다른 일차·이차 강화물의 고유 정서, 인지 상태, 능동·수동 반응 가능성이라는 6가지 요인이 결합하면 제한 없는 스펙트럼의 감정이 설명된다. 동기는 바로 이 보상·처벌을 얻거나 피하기 위해 임의의 도구적 행동을 수행하는 결과 이전 단계이며, 감정은 결과가 전달되거나 무산된 이후 단계다. 단맛·쓴맛·통증·신생아 울음소리·친족 이타성 같은 약 100개의 유전자 지정 일차 강화물이 동기와 감정을 동시에 정의하므로 유전적 경제성이 극대화된다. 반대로 습관화된 자극-반응 행동은 보상 가치절하 후에도 유지되는데, 롤스는 과학습된 습관이나 뇌간 구강안면 반사만으로 &#x27;원함&#x27;과 &#x27;좋아함&#x27;의 주관적 괴리를 추론하는 해석을 경계한다.</p></div><div class='body-sec'><h3><span class='sec-idx'>2.</span> 내측·외측 안와전두피질의 가치 분화와 끌개 의사결정 회로</h3><p>영장류의 1단계 감각 피질(섬엽 일차 미각 피질, 하측두 시각 피질)은 자극의 정체성을 보상 가치와 독립적으로 표상하며, 2단계인 OFC에서 비로소 보상 가치가 계산된다. 마카크 OFC 뉴런은 포도당으로 포만해지면 포도당에 대한 발화율이 0으로 떨어지는 반면 섭취하지 않은 블랙커런트 주스에는 계속 반응하는 감각 특이적 포만감을 보인다. 내측 OFC(11·13영역)는 보상을, 외측 OFC(12/47영역)는 처벌과 비보상을 표상하며, 금전 보상 지연 과제(19세 1,140명, 14세 1,877명)에서 두 영역의 상호작용은 각각 p = 10^-50, p &lt; 10^-72 수준으로 뚜렷했다. 마카크 OFC의 비보상 뉴런(초기 연구 18/494개 3.6%, 후속 10/140개 7.1%)은 기대 보상보다 실제 결과가 낮을 때 발화해 단 1회 시행 만에 선택을 바꾸는 규칙 기반 역전 학습을 주도하며, 인간 외측 OFC 역시 정지 신호 과제(1,709명)에서 행동 전환 시 활성화된다. 한편 OFC에서 가치 정보를 받은 복내측 전전두피질(vmPFC, 14·10m·10r영역)은 억제성 개재뉴런으로 경쟁하는 재귀 연결 끌개 신경망을 통해 선택을 확정한다. 뉴런 발화의 푸아송 잡음 때문에 의사결정은 확률적으로 이루어지므로 승산이 엇비슷한 결정은 최소 3회 이상 반복 숙고하는 것이 합리적이며, 보상은 공통 척도로 비교되되 공통 화폐로 환원되지 않고 구체적 보상 정체성으로 유지되어야 목표 지향 행동을 이끌 수 있다.</p></div><div class='body-sec'><h3><span class='sec-idx'>3.</span> 전대상피질의 행위-결과 학습과 해마 기억 공고화 경로</h3><p>OFC는 자극의 보상 가치만 표상하고 행동 자체는 표상하지 않으므로, 행동을 선택하려면 2단계 학습 회로가 필요하다. 세포구축과 연결성 기준으로 전대상피질(ACC)은 보상에 반응하는 전무릎 ACC(s32·a24·p24·p32·d32영역)와 처벌·비보상에 반응하는 등쪽 ACC(뇌량상부 ACC: a32pr·a24pr·33pr·p32pr·p23pr영역)로 나뉜다. 등쪽 ACC는 내측 OFC와 전무릎 ACC로부터 보상·처벌 결과 신호를 받고, 중대상 전운동피질 등 신체 운동 영역과 강하게 연결되어 행위-결과 학습을 수행한다. 통증이 전무릎 ACC보다 10~30mm 후상방의 등쪽 ACC를 활성화하는 이유도 회피·도주·사지 철회 같은 신체 행동 학습과 맞물려 있기 때문이다. 반대로 전무릎 ACC는 내측 OFC·vmPFC와 함께 해마·내후각·주후각·후대상 기억 영역으로 유효 연결성을 보내 일화 기억에 정서·보상 가치를 결합하고 공간 길찾기의 목표를 제공한다. 동시에 내측 OFC(pOFC)는 기저전뇌 메이너트 핵으로, 전무릎 ACC는 중격핵으로 연결되어 아세틸콜린성 투사를 통해 해마와 신피질의 기억 공고화를 촉진하므로, vmPFC·ACC 손상은 단순한 감정 변화뿐 아니라 기억 장애로 이어진다.</p></div><div class='body-sec'><h3><span class='sec-idx'>4.</span> 인간 편도체의 역할 재평가와 설치류 모델의 구조적 한계</h3><p>인간 유효 연결성 지도에서 편도체는 전측두엽(A5·STGa·TGd)과 후각 피질, 해마계 등에서 입력을 받지만, 신피질로 되돌아가는 유효 연결성은 OFC에 비해 현저히 빈약하다. 대신 편도체 출력은 주로 시상하부·연수 등 뇌간 영역으로 향해 자율신경 반응, 피질 각성, 조건화된 동결 행동을 매개한다. 실제로 인간 편도체 손상은 주관적·선언적 감정 경험에 미미한 영향만 남기는 반면, OFC 손상은 주관적 감정 둔화, 얼굴·음성 정서 인식 장애, 역전 학습 실패, 충동성을 유발한다. 외측 OFC(47l·47s영역)가 상측두고랑·브로카 영역(44·45영역)과 직접 연결되어 있기 때문에, 르두(LeDoux)가 제기한 &#x27;편도체가 아니라면 주관적 감정 경험은 어디서 오는가&#x27;라는 난제의 해답은 인간 OFC다. 또한 설치류는 교뇌 미각 영역(PbN)이 대뇌피질을 우회해 시상하부·편도체로 직접 투사하고, 배고픔이 고립속핵(NTS)과 후각구 등 말초 단계에서 감각 처리를 변조해 지각과 보상이 뒤섞여 있다. 인간은 포만 시 풍미 강도는 유지된 채 쾌감만 0으로 떨어져 배부른 상태에서도 먹이 위치를 학습할 수 있는 반면, 설치류는 과립형 OFC·후대상피질·중심와 시각이 없어 인간 보상·감정 신경회로의 직접 모델로 삼기 어렵다.</p></div><div class='body-sec'><h3><span class='sec-idx'>5.</span> 인지적 하향 조절, 우울증 회로, 그리고 이기적 유전자 대 이기적 표현형</h3><p>단어 수준의 인지 맥락과 선택적 주의는 보상 가치 표상의 깊은 단계인 OFC와 전무릎 ACC까지 하향 조절한다. 동일한 이소발레르산 냄새를 &#x27;체다 치즈&#x27;로 표시할 때가 &#x27;체취&#x27;로 표시할 때보다 쾌감 평정과 내측 OFC·전무릎 ACC 활성이 높았으며, 쾌감에 주의를 기울이면 OFC가, 강도에 주의를 기울이면 섬엽 일차 미각 피질이 조절되었다. 이러한 보상 민감도의 개인차는 성격과 정신병리로 확장되는데, 우울증에서는 비보상 담당 외측 OFC가 쐐기앞소엽·후대상피질·각이랑과 과연결되어 부정적 자존감과 언어적 반추를 유지하고, 보상 담당 내측 OFC는 해마방회·기억계와 저연결되어 행복한 기억 처리가 약화된다. 한편 인간에게는 다단계 구문 추론(&#x27;만약 A라면 B다&#x27;)을 통해 즉각 보상을 유예하는 이성적 계획 경로가 존재하며, 이는 유전자가 지정한 감정 목표를 따르는 &#x27;이기적 유전자&#x27;와 개체(표현형)의 장기 이익을 택하는 &#x27;이기적 표현형(Selfish Phene)&#x27; 간 경쟁 구도를 만든다. 아울러 이성적 계획의 오류를 점검·수정하는 상위 차원 구문 사고(HOST) 체계가 작동할 때 의식과 주관적 감각질이 발생한다. 끝으로 선조체·도파민계는 OFC에서 보상 예측 오류 입력을 받아 느린 자극-반응 습관 학습을 보조하는 하위 경로에 가깝고, 동물 복지 평가에서는 반사나 습관이 아닌 도구적 목표 지향 선택을 측정해 종별 가치를 계량화해야 한다.</p></div>
+</section>
+
+<section id="sec-4" data-toc="4. 주요 수치·내용 요약표">
+  <h2>4. 주요 수치·내용 요약표</h2>
+  <div class="table-wrap">
+    <table class="analysis-table">
+      <thead><tr><th scope="col">항목</th><th scope="col">원문 핵심 내용</th></tr></thead>
+      <tbody><tr><th scope='row'>내측 안와전두피질 (11·13영역)</th><td>맛·냄새·촉각·시각 입력을 받아 보상 가치와 주관적 쾌감 표상. 감각 특이적 포만감 구현 및 기저전뇌 메이너트 핵 연결. 우울증에서 보상 민감도와 해마방회 연결성 감소.</td></tr><tr><th scope='row'>외측 안와전두피질 (12/47영역)</th><td>처벌과 기대 보상 누락(비보상 뉴런 3.6~7.1%) 표상, 1회 시행 규칙 기반 역전 학습 및 정지 신호 행동 전환 주도. 47l·47s영역은 언어 영역(브로카 44·45영역)과 연결되어 감정 보고 매개. 우울증에서 과활성·과연결.</td></tr><tr><th scope='row'>복내측 전전두피질 (14·10m·10r영역)</th><td>OFC 가치 입력을 받아 경쟁적 끌개 신경망을 통해 보상 간 의사결정 수행. 선택 변수 차이와 결정 확신도에 비례해 활성 증가.</td></tr><tr><th scope='row'>전무릎 전대상피질 (s32·a24·p24·p32·d32)</th><td>보상에 반응하며 공통 가치 척도 표상. 해마·후대상피질 연결로 일화 기억의 정서 성분과 길찾기 목표 제공, 중격핵 콜린성 투사로 기억 공고화 지원.</td></tr><tr><th scope='row'>등쪽 전대상피질 (뇌량상부 ACC)</th><td>처벌·비보상 및 통증(전무릎 ACC보다 10~30mm 후상방)에 반응. 중대상 전운동피질 등 운동 영역과 연결해 신체적 행위-결과 학습 수행.</td></tr><tr><th scope='row'>인간 편도체</th><td>신피질로 되돌아가는 유효 연결성이 매우 약하고 뇌간 출력이 우세. 선언적·주관적 감정보다 자율신경 반응, 피질 각성, 조건화 동결 반응 매개.</td></tr><tr><th scope='row'>선조체·도파민 체계</th><td>OFC(일부 고삐핵 경유)로부터 보상 예측 오류 입력을 받아 과학습 기반 자극-반응 습관 형성 담당. 구체적 보상 정체성이나 유연한 목표 지향 감정 제어와는 구분.</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="sec-5" data-toc="5. 원문 핵심 문장 발췌">
+  <h2>5. 원문 핵심 문장 발췌</h2>
+  <blockquote class='quote-block'><p class='quote-en'>“In this unified theory of emotion and motivation, motivational states are states in which instrumental goal-directed actions are performed to obtain rewards or avoid punishers, and emotional states are states that are elicited when the reward or punisher is or is not received.”</p><p class='quote-kr'>이 감정과 동기의 통합 이론에서 동기 상태는 보상을 얻거나 처벌을 피하기 위해 도구적 목표 지향 행동을 수행하는 상태이며, 감정 상태는 그 보상이나 처벌을 받거나 받지 못했을 때 유발되는 상태다.</p><footer>Rolls (2023), Brain Structure &amp; Function</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“Given the paucity of amygdalo-neocortical effective connectivity in humans, and the richness of its subcortical outputs in rodents and in humans, it is proposed that the human amygdala is involved primarily in autonomic and conditioned responses via brainstem connectivity, rather than in reported (declarative) emotion.”</p><p class='quote-kr'>인간에서 편도체-신피질 유효 연결성이 빈약하고 피질하 출력이 풍부하다는 점을 고려하면, 인간 편도체는 보고되는(선언적) 감정보다는 뇌간 연결을 통한 자율신경 및 조건화 반응에 주로 관여한다고 제안된다.</p><footer>Rolls (2023), Brain Structure &amp; Function</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“The orbitofrontal cortex provides the answer to LeDoux’s conundrum: if not the amygdala for subjective emotional experience, then what?”</p><p class='quote-kr'>안와전두피질은 &#x27;주관적 감정 경험이 편도체가 아니라면 도대체 무엇인가&#x27;라는 르두의 난제에 대한 해답을 제시한다.</p><footer>Rolls (2023), Brain Structure &amp; Function</footer></blockquote>
+</section>
+
+<section id="sec-6" data-toc="6. 원문이 밝힌 한계 및 경계 조건">
+  <h2>6. 원문이 밝힌 한계 및 경계 조건</h2>
+  <ul><li>유효 연결성 분석은 뇌 영역 간 시간 지연을 활용해 인과 방향의 징후를 포착하지만, 인과성을 최종 증명하려면 개입 실험 등 추가 근거가 필요하다.</li><li>설치류는 교뇌 미각 영역의 피질 우회 투사, 말초 단계 배고픔 변조, 미발달된 무과립형 OFC, 후대상피질 부재, 중심와 시각 부재 때문에 인간 감정·보상 회로의 모델로 적합하지 않다.</li><li>마카크 OFC 신경독성 손상 연구는 역전 학습 관련 뉴런의 정확한 위치와 전체 비활성화 여부가 불분명하고 과제가 지나치게 복잡한 경우가 있어 해석에 제약이 따른다.</li><li>특정 뇌 영역의 계산 기전이 인간의 구체적 성격 특성과 어떻게 연결되는지에 관한 연구는 아직 초기 단계다.</li></ul>
+</section>
+
+<section id="sec-7" data-toc="7. 결론 및 연구·실천적 함의">
+  <h2>7. 결론 및 연구·실천적 함의</h2>
+  <ul><li>감정과 동기를 도구적 강화물(보상·처벌) 수령 전후 단계로 통합하면, 약 100개의 유전자 지정 일차 강화물만으로 두 체계와 유연한 행동 학습을 간결하게 설명할 수 있다.</li><li>영장류·인간 OFC는 자극-강화물 연상 및 1회 시행 역전 학습과 주관적 감정의 핵심이며, 등쪽 ACC는 행위-결과 학습을, OFC·vmPFC·전무릎 ACC는 해마 일화 기억·장기 의미 기억 공고화와 길찾기 목표 제공을 담당한다.</li><li>인간 편도체는 신피질 피드백 연결이 빈약하므로 주관적·선언적 감정보다는 뇌간 매개 자율신경 및 조건화 반응으로 그 기능을 재평가해야 한다.</li><li>우울증 치료는 외측 OFC의 과활성·과연결(반추)을 낮추는 기존 접근을 넘어, 내측 OFC의 활성과 기억계 연결성을 높이는 새로운 개입(예: 케타민 가능성)을 모색해야 한다.</li><li>동물 복지를 평가할 때는 반사·고정행동패턴·습관을 제외하고 목표 지향적 도구적 선택을 통해 각 종이 부여하는 보상과 회피의 가치를 측정해야 한다.</li></ul>
+</section>
+
+<section id="sec-8" data-toc="8. 오디오 챕터 구성">
+  <h2>8. 오디오 챕터 구성</h2>
+  <ol class="chapter-list"><li><strong>Ch.1. 동기와 감정은 왜 같은 유전자 지정 체계인가</strong> — 감정과 동기를 보상·처벌 수령 전후 단계로 정의하는 통합 이론을 소개하고, 유전자가 고정된 행동 대신 약 100개의 일차 강화물을 지정하는 진화적 경제성을 설명한다. 아울러 습관·반사와 목표 지향 행동을 구분해 &#x27;원함 대 좋아함&#x27; 논란을 정리한다.</li><li><strong>Ch.2. 안와전두피질: 보상 가치, 비보상, 그리고 끌개 의사결정</strong> — 감각 정체성과 보상 가치를 분리하는 영장류 뇌의 계층 구조를 설명하고, 내측 OFC와 외측 OFC의 기능 분화를 단일 뉴런 기록과 대규모 fMRI 근거로 제시한다. 이어 vmPFC의 경쟁적 끌개 신경망이 확률적 선택을 내리는 메커니즘을 다룬다.</li><li><strong>Ch.3. 전대상피질과 해마: 행동 학습과 정서 기억 공고화</strong> — 가치만 표상하는 OFC를 넘어 행동을 학습하는 등쪽 ACC와, 정서·보상 가치를 일화 기억과 길찾기 목표로 전달하는 전무릎 ACC의 이원 구조를 해부한다. 콜린성 경로를 통한 기억 공고화 기전까지 연결한다.</li><li><strong>Ch.4. 인간 편도체의 재평가와 설치류 모델의 한계</strong> — HCP 7T 유효 연결성(171명, 피질 360개 영역) 근거를 바탕으로 인간 편도체가 주관적 감정의 중심이 아님을 논증한다. 또한 설치류와 영장류의 미각·시각·피질 구조 차이를 대조해 동물 연구 해석의 경계를 긋는다.</li><li><strong>Ch.5. 우울증 회로, 이성적 추론, 그리고 동물 복지 함의</strong> — 인지적 맥락·주의의 하향 조절과 우울증의 내·외측 OFC 불균형을 짚고, 이기적 유전자와 이기적 표현형(Selfish Phene)의 경쟁 및 상위 차원 구문 사고(HOST) 의식 이론으로 확장한다. 마지막으로 도파민 습관계의 위치와 동물 복지 선택 측정 제언을 정리한다.</li></ol>
+</section>
+
+<section id="sec-sources" data-toc="원문 출처">
+  <h2>원문 출처</h2>
+  <ul class="source-list"><li><span class='wos-badge'>SCIE</span> <strong>Emotion, motivation, decision-making, the orbitofrontal cortex, anterior cingulate cortex, and the amygdala.</strong> <span class='src-venue'>(Brain structure &amp; function (Europe PMC OA), 2023-05-13)</span> <a href='https://europepmc.org/article/PMC/PMC10250292' target='_blank' rel='noopener'>원문 보기</a> <span class='sep'>/</span> <a href='https://europepmc.org/articles/PMC10250292?pdf=render' target='_blank' rel='noopener'>PDF 원문</a></li></ul>
+</section>
+
+<div class='usage-meta'><hr/><p><small><strong>📊 이번 회차 생성 리포트</strong><br/>• Gemini API (<code>gemini-embedding-2, gemini-decision-2, gemini-helium, gemini-3.8-flash-tts</code>): 입력 214,922 (캐시 40,960 포함) + 출력 70,236 (추론 2,705 포함) = 총 285,158 토큰<br/>• 예상 API 비용: 무료 14회($0) + 유료 우회 4회 약 $0.0159 (약 22원 추정 · 전체 유료 환산 $0.8383)<br/>• 음성 합성(TTS): gemini_tts / <code>gemini-3.8-flash-tts</code> (<code>S1=Kore, S2=Charon</code>) · 14,558자 (무료+유료 혼합 (유료분 추정 $0.0147 / 전체 환산 $0.4653))</small></p></div>
+        <details class='transcript' id='sec-transcript' data-toc='전체 대화 대본'><summary>전체 대화 대본 (14,558자 / 67턴)</summary><div class='transcript-body'><div class='cast-box'><div><strong>진행 구성:</strong> 2인 대화 (지수(진행), 현수(해설))</div><div class='cast-reason'>단일 통합 신경과학 리뷰 논문의 이론 구조와 해부학적·수치 근거를 명료하게 풀어내기 위해 진행자 1명과 해설자 1명의 기본 2인 구성을 선택했다.</div></div><input type='search' id='transcript-search' class='transcript-filter' placeholder='대본 내 키워드 검색' aria-label='대본 내 키워드 검색' /><h3>오프닝</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 살펴볼 문헌은 2023년 5월 학술지 Brain structure &amp; function에 게재된 에드먼드 롤스의 종설 논문입니다. 안와전두피질과 전대상피질, 편도체를 중심으로 감정과 동기, 그리고 의사결정이 하나의 신경과학적 틀에서 어떻게 통합되는지 다룬 연구죠. 이 논문이 기존 연구들의 어떤 공백을 채우려 하는지부터 정리해 주시겠습니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 기존 뇌과학에서는 안와전두피질과 편도체가 감정과 동기에 모두 관여한다는 사실은 잘 알려져 있었지만, 두 기능이 서로 어떻게 연결되는지는 불분명했습니다. 특히 설치류의 공포 조건화 실험을 토대로 편도체를 인간 주관적 감정의 중심으로 해석하는 경향이 강했죠. 롤스는 보상과 처벌이라는 도구적 강화물 개념으로 감정과 동기를 단일 체계에 묶고, 인간 커넥톰 프로젝트의 최신 유효 연결성 데이터를 근거로 인간 감정의 중심축을 편도체에서 안와전두피질로 재정립합니다. 오늘 브리핑에서는 통합 이론과 유전자 지정 체계, 안와전두피질의 가치 표상과 의사결정, 전대상피질과 해마의 기억 공고화, 편도체 재평가, 그리고 우울증 회로와 동물 복지 함의까지 다섯 장으로 나누어 짚어보겠습니다.</p><h3>Chapter 1. 동기와 감정은 왜 같은 유전자 지정 체계인가</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 먼저 감정과 동기를 하나의 이론으로 묶는다는 발상부터 짚어보죠. 직관적으로는 무언가를 원하는 동기 상태와 기쁘거나 슬픈 감정 상태가 꽤 다른 마음의 작용처럼 느껴지는데, 롤스는 이 둘을 어떤 기준으로 구분하고 통합합니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 핵심은 도구적 강화물, 즉 보상과 처벌을 받는 시점의 전후 관계에 있습니다. 여기서 보상은 동물이 그것을 얻기 위해 기꺼이 행동하는 대상을, 처벌은 피하거나 벗어나기 위해 행동하는 대상을 뜻합니다. 롤스의 통합 이론에 따르면 동기는 보상이나 처벌이라는 목표물을 얻거나 피하기 위해 행동을 수행하는 결과 이전 단계의 상태입니다. 반면 감정은 그 보상이나 처벌이 실제로 주어지거나, 끝나거나, 혹은 기대했는데 주어지지 않았을 때 유발되는 결과 이후 단계의 상태죠. 예를 들어 배고플 때 음식을 찾아 움직이는 상태가 동기라면, 음식을 받았을 때의 기쁨이나 기대한 음식을 받지 못했을 때의 좌절은 감정입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 단순히 보상을 받으면 기쁘고 처벌을 받으면 무섭다는 수준을 넘어서, 같은 강화물이라도 상황에 따라 아주 다른 감정이 생길 것 같습니다. 원문에서는 감정의 종류를 어떻게 분류하고 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 롤스는 강화 수반성이라는 틀을 제시합니다. 보상이 제시될 때는 행복 같은 감정이, 처벌이 제시될 때는 공포가 유발됩니다. 반대로 기대했던 보상이 누락되거나 종료될 때는 대처할 행동이 가능하면 좌절이나 분노가 생기지만, 아무런 행동도 할 수 없는 수동적 조건이라면 슬픔이나 우울이 나타납니다. 처벌이 누락되거나 종료될 때는 안도감이 생기죠. 이 강화 수반성에 더해 강화물의 강도, 하나의 자극이 보상과 처벌을 동시에 동반하는 복합적 연상, 서로 다른 일차 강화물의 종류, 맥락이 다른 이차 강화물, 인지 상태와 의미 지식, 그리고 능동적 혹은 수동적 행동 가능 여부라는 여섯 가지 요인이 결합하면서 인간이 겪는 방대한 감정의 스펙트럼을 모두 설명할 수 있게 됩니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그 설명에서 가장 흥미로운 대목이 유전자가 동기와 감정을 지정하는 방식입니다. 유전자가 행동을 직접 입력해 두는 대신 목표물만 지정한다는 건 어떤 진화적 이점이 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 닭이 곡식 낱알을 쪼는 것처럼 고정된 자극과 반응 쌍을 유전자에 일일이 새겨 넣는 방식은 유전적 비용이 너무 크고 환경 변화에 대처할 유연성이 떨어집니다. 그래서 롤스는 유전자가 고정된 행동 대신 단맛이나 통증, 접촉, 사회적 수용 같은 약 100개의 학습되지 않은 일차 강화물만 지정한다고 봅니다. 이렇게 해두면 동물은 살아가는 환경에 맞춰 어떤 임의의 도구적 행동이든 자유롭게 학습해 보상을 얻고 처벌을 피할 수 있죠. 더 나아가 동일한 일차 강화물 세트가 결과 이전에는 동기의 목표로, 결과 이후에는 감정의 원천으로 동시에 작동하기 때문에 유전자 설계 차원에서 엄청난 생물학적 경제성이 확보됩니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 배고픔이나 갈증 같은 생리적 상태는 이 체계 안에서 어떤 역할을 하나요? 흔히 배고픔을 줄이는 것 자체가 보상이라고 생각하기 쉬운데, 원문에서는 다르게 보고 있습니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 중요한 구분입니다. 롤스는 배고픔이나 갈증 같은 동기 상태가 보상을 만들어내는 것이 아니라, 특정 일차 강화물의 보상 가치를 조절하는 역할을 한다고 설명합니다. 예를 들어 혈당이나 위 팽만, 대사 호르몬 같은 신호가 음식의 맛과 냄새가 지닌 보상 가치를 높이거나 낮추는 식이죠. 실제로 위장 안에 음식을 직접 넣어 배고픔을 줄이는 것보다, 입안에 음식 한 방울이 닿는 감각 입력이 훨씬 강력한 보상으로 작용합니다. 배고픔 뉴런의 발화를 인위적으로 줄여도 보상 효과는 미미하다는 근거 역시, 보상 자체가 동기 신호의 감소가 아니라 감각 입력에서 발생함을 뒷받침합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 동기 체계가 그렇게 목표 지향적이라면, 반대로 아무리 배가 불러도 습관처럼 손을 뻗는 행동은 어떻게 설명해야 할까요? 신경과학에서 오래 논란이 된 원함과 좋아함의 분리 문제도 여기와 맞닿아 있을 것 같습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 그 지점을 명확히 나누기 위해 롤스는 행동으로 이어지는 여러 신경 경로를 계층적으로 구분합니다. 가장 아래에는 척수와 뇌간 수준의 반사가 있고, 그 위에는 편도체와 안와전두피질이 관여하는 학습된 자율신경 반응, 그리고 기저핵 특히 복측 선조체와 도파민이 담당하는 자극-반응 습관 경로가 있습니다. 목표 지향적 행동은 안와전두피질에서 전대상피질로 이어지는 행위-결과 학습 경로에서 일어납니다. 어떤 행동이 정말로 목표의 가치에 통제되는 동기 행동인지 확인하려면 가치절하 실험을 하면 됩니다. 예를 들어 음식을 포만감에 이를 때까지 먹여 가치를 떨어뜨렸을 때, 바로 다음 번에 그 음식이 제시되어도 얻으려는 행동을 멈춘다면 목표 지향적 행동입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그 기준을 적용하면 기존에 &#x27;좋아하지 않는데도 원한다&#x27;고 해석했던 현상들은 다르게 보일 수 있겠군요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 롤스는 단맛에 대한 구강안면 반사나 과도하게 훈련된 자극-반응 습관을 주관적 감정 용어인 &#x27;좋아함&#x27;이나 &#x27;원함&#x27;으로 곧바로 해석한 데서 혼동이 생겼다고 지적합니다. 구강안면 반사는 대뇌를 제거하고 뇌간만 남은 상태에서도 나타날 만큼 원시적인 반사이기 때문에, 목표를 추구하는 도구적 보상 가치와 동일시하기 어렵습니다. 또한 과학습으로 형성된 습관은 보상이 가치절하된 뒤에도 자동으로 반응이 이어지는데, 이것을 좋아하지 않으면서 원한다고 부르기보다는 목표 가치의 통제에서 벗어난 습관 시스템이 작동한 것으로 보아야 한다는 겁니다. 정상적으로 습관이 굳어지기 전에는, 유전자가 보상을 지정해 주었기 때문에 우리가 그것을 좋아하고, 바로 좋아하기 때문에 원하게 된다는 것이 롤스의 결론입니다.</p><h3>Chapter 2. 안와전두피질: 보상 가치, 비보상, 그리고 끌개 의사결정</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이제 뇌 영역으로 구체적으로 들어가 보죠. 영장류와 인간의 뇌에서 보상 가치와 감정이 처음으로 계산되는 곳이 안와전두피질이라고 했는데, 그 이전 감각 피질 단계에서는 가치 판단이 전혀 이루어지지 않나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 롤스가 제시한 영장류 감정 처리의 3계층 구조에서 1계층은 감각의 정체성을 표상하는 단계입니다. 시각의 하측두피질이나 미각의 앞쪽 뇌섬엽 일차 미각피질이 여기에 속하죠. 이 영역들은 눈앞의 물체가 무엇인지, 혹은 맛의 농도가 얼마나 진한지를 보상 가치와 완전히 독립적으로 처리합니다. 그 정보가 2계층인 안와전두피질로 들어와야 비로소 이것이 지금 나에게 보상이 되는지, 처벌이 되는지라는 가치 표상이 처음으로 만들어집니다. 이렇게 감각 정체성과 쾌락적 가치를 분리해 두면, 배가 불러서 음식이 더 이상 보상이 되지 않더라도 음식의 모습이나 맛을 인식하는 능력 자체는 잃지 않기 때문에 나중에 필요할 때 음식이 어디 있었는지 기억하는 데 유리합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 실제로 가치 판단이 안와전두피질에서 시작된다는 것을 보여주는 대표적인 단일 뉴런 실험 결과가 있을까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 마카크 원숭이에게 20% 포도당 용액을 한 번에 50밀리리터씩 포만감에 이를 때까지 반복해서 먹인 가치절하 실험이 대표적입니다. 처음 배고플 때는 안와전두피질의 미각 뉴런이 포도당 맛에 강하게 발화했지만, 포도당을 충분히 먹어 행동적으로도 거부 반응을 보일 즈음에는 이 뉴런의 발화율이 0에 가깝게 떨어졌습니다. 그런데 흥미로운 점은 같은 시점에 블랙커런트 주스를 주었을 때는 뉴런의 반응과 선호도가 거의 줄어들지 않았다는 사실입니다. 이처럼 포만감이 방금 먹은 특정 보상에 대해서만 선택적으로 작동하는 현상을 감각 특이적 포만감이라고 합니다. 반대로 일차 미각피질이나 하측두피질 뉴런에서는 이런 가치절하 효과가 나타나지 않았습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 안와전두피질 안에서도 내측과 외측의 역할이 뚜렷하게 갈린다고 하던데, 인간을 대상으로 한 대규모 뇌영상 연구에서는 어떤 수치가 확인되었나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 인간 안와전두피질은 크게 내측이 보상을, 외측이 처벌과 비보상을 담당하도록 분화되어 있습니다. 여기서 비보상은 기대했던 보상을 얻지 못한 상태를 말하죠. 2021년 발표된 금전 보상 지연 과제 연구에서는 19세 참가자 1,140명과 14세 참가자 1,877명을 대상으로 큰 승리, 작은 승리, 무승리 조건을 비교했습니다. 그 결과 보상 액수가 커질수록 내측 안와전두피질의 활성이 증가한 반면, 보상을 받지 못한 무승리 조건에서는 외측 안와전두피질의 활성이 뚜렷하게 높아졌습니다. 내측과 외측의 이런 상반된 민감도를 보여주는 상호작용 유의성은 19세 집단에서 p값이 10의 마이너스 50제곱, 14세 집단에서는 10의 마이너스 72제곱 미만으로 매우 강력하게 나타났습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 기대한 보상을 받지 못했을 때 외측 안와전두피질이 반응한다면, 이 신호는 단순히 실망감을 표시하는 데서 그치지 않고 다음 행동을 바꾸는 스위치 역할도 하겠군요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 시각 변별 역전 학습 실험에서 마카크 원숭이 안와전두피질 뉴런 중 약 3.6%에서 7.1%는 기대했던 과일 주스 대신 쓴 소금물이 나올 때, 즉 보상이 누락되는 바로 그 순간에만 강하게 발화하는 비보상 뉴런이었습니다. 이 뉴런이 몇 초 동안 발화를 유지한 직후, 원숭이는 연상을 천천히 다시 배우는 대신 규칙에 기반해 곧바로 다음 시행에서 다른 시각 자극을 선택하는 1회 시행 역전 학습을 해냅니다. 인간에서도 이 역할이 동일하게 나타납니다. 1,709명이 참여한 정지 신호 과제에서 화면의 화살표를 보고 버튼을 누르다가 정지 신호가 떴을 때 행동을 성공적으로 멈춘 시행을 비교해 보니, 외측 안와전두피질과 하전두회를 포함한 영역의 활성이 크게 증가했습니다. 반대로 이 부위가 손상된 환자들은 보상 규칙이 바뀌었는데도 이전에 보상받던 선택을 계속 고집하는 장애를 보입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이렇게 안와전두피질이 보상과 비보상 가치를 계산해 주면, 최종적으로 둘 중 하나를 선택하는 의사결정은 어디에서 어떤 원리로 이루어집니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 안와전두피질에서 신호를 받는 복내측 전전두피질, 즉 vmPFC가 보상 관련 의사결정의 핵심 무대입니다. 롤스는 대뇌 피질의 전형적인 회로인 재귀 측지 시냅스로 연결된 끌개 신경망 모델로 선택 과정을 설명합니다. 두 가지 보상 대안에 대한 가치 입력이 동시에 들어오면, 각 대안을 표상하는 뉴런 집단이 억제성 중간뉴런을 통해 서로 경쟁하다가 결국 한쪽이 높은 발화율의 안정 상태, 즉 끌개 상태로 떨어지며 선택이 확정됩니다. 중요한 점은 이 망이 보상을 단순히 하나의 공통 화폐로 뭉개버리지 않는다는 것입니다. 비교를 위해 가치의 크기 눈금은 맞추지만, 최종 출력은 승리한 특정 보상의 정체성을 그대로 유지해 행동의 목표로 삼습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그 끌개 신경망이 작동할 때 뇌 안의 무작위적인 잡음이 결정에 영향을 미친다는 대목도 인상적입니다. 실생활의 의사결정에 어떤 시사점을 주나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 뉴런의 발화 시점은 평균 발화율 주위에서 푸아송 분포에 가까운 무작위성을 띱니다. 이런 신경 잡음 덕분에 끌개 신경망은 동일한 입력을 받아도 어느 안정 상태로 넘어갈지가 확률적으로 결정됩니다. 물론 이 잡음은 행동의 예측 불가능성을 높이고 창의적 사고를 촉진하는 장점도 있습니다. 하지만 두 대안의 가치가 거의 비슷할 때는 단 한 번의 결정이 뇌의 우연한 잡음에 휘둘릴 수 있다는 뜻이기도 합니다. 그래서 롤스는 승산이나 가치가 엇비슷한 중요한 결정을 내릴 때는 적어도 세 번 이상 반복해서 숙고하는 것이 현명하다고 조언합니다.</p><h3>Chapter 3. 전대상피질과 해마: 행동 학습과 정서 기억 공고화</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 방금까지 살펴본 안와전두피질과 복내측 전전두피질은 보상과 처벌의 가치를 계산하고 어떤 목표를 고를지 결정하는 영역이었습니다. 그런데 원문을 보면 안와전두피질 뉴런들은 가치만 표상할 뿐, 그 보상을 얻기 위한 구체적인 신체 행동은 표상하지 않는다고 하더군요. 그렇다면 뇌는 어떤 경로를 통해 그 가치 정보를 실제 행동 학습으로 연결하나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 그 지점에서 전대상피질이 핵심적인 역할을 맡습니다. 안와전두피질이 자극과 강화물 사이의 연상을 담당한다면, 전대상피질은 특정 행동과 그 행동이 가져온 보상이나 처벌이라는 결과를 묶어 학습하는 행위-결과 학습의 중추입니다. 연구진은 세포구축학과 유효 연결성, 기능을 바탕으로 인간 전대상피질을 크게 두 부분으로 나눕니다. 뇌량의 앞쪽 아래에 있는 전무릎 전대상피질과, 뇌량 위쪽에 자리한 등쪽 혹은 뇌량상부 전대상피질입니다. 이 가운데 신체적 행동을 학습해 목표를 쟁취하거나 위험을 피하는 역할을 주로 수행하는 곳이 등쪽 전대상피질입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 같은 전대상피질 안에서도 앞쪽과 위쪽의 기능이 뚜렷하게 갈린다는 말씀이네요. 등쪽 전대상피질이 신체 행동과 연결된다는 해부학적 근거나 기능적 특징을 조금 더 구체적으로 짚어 주시겠습니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 인간 커넥톰 프로젝트의 유효 연결성 데이터를 보면 등쪽 전대상피질은 중대상 운동 영역을 비롯한 전운동 피질과 강하게 연결되어 있습니다. 그러면서 동시에 내측 안와전두피질과 전무릎 전대상피질로부터 보상과 처벌이라는 결과 가치 신호를 전달받습니다. 실제로 통증이나 불쾌한 냄새, 비보상 같은 혐오 자극을 줄 때 활성화되는 위치를 보면 전무릎 전대상피질보다 10에서 30밀리미터 정도 뒤쪽 위, 즉 등쪽 전대상피질 영역이 반응합니다. 고통이나 위험을 피하려면 팔다리를 빼거나 도망치는 식의 신체 행동이 곧바로 뒤따라야 하기 때문에, 처벌 신호가 운동 피질과 맞닿은 등쪽 전대상피질로 모이는 구조가 매우 합리적입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 반대로 보상에 반응하는 전무릎 전대상피질은 뇌 안에서 어떤 다른 작업을 수행하나요? 단순히 등쪽 전대상피질에 가치 신호를 넘겨주는 중간 정거장 역할만 하는 것은 아닐 것 같습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 전무릎 전대상피질은 기분 좋은 촉감이나 적당한 온도, 단맛, 구강 내 지방의 부드러운 질감, 갈증이 있을 때의 물맛, 그리고 금전적 보상처럼 다양한 보상에 비례해 활성화됩니다. 흥미로운 점은 이 영역이 후대상피질의 기억 관련 부위를 거쳐, 그리고 직접적으로 해마 기억 시스템과 유효 연결성을 맺고 있다는 사실입니다. 내측 안와전두피질과 복내측 전전두피질 역시 같은 경로로 해마와 연결됩니다. 롤스는 이 연결망이 일화 기억에 정서와 보상 가치를 결합하는 핵심 통로라고 제안합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 일화 기억에 보상 가치를 결합한다는 말이 인상적입니다. 우리가 어떤 사건을 기억할 때 무엇이, 어디서, 언제 일어났는지만 저장되는 게 아니라는 뜻이군요. 이 회로가 공간 길찾기와도 이어진다는 대목은 어떻게 이해하면 될까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 인간과 영장류의 해마 뉴런 가운데는 특정 공간의 풍경과 그 장소에서 얻을 수 있는 보상 가치를 동시에 조합해 반응하는 세포들이 있습니다. 우리가 일상에서 길을 찾는 행위 자체가 대부분 먹이나 안전한 장소 같은 목표, 즉 보상을 향해 여러 단계를 이동하는 과정입니다. 따라서 내측 안와전두피질과 복내측 전전두피질, 전무릎 전대상피질이 해마로 보내는 가치 정보는 단순한 감정 꼬리표에 그치지 않고, 해마가 길찾기의 목표를 설정하고 경로를 기억하는 데 필수적인 입력 신호로 작동합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 안와전두피질과 전무릎 전대상피질이 해마로 가치 정보를 보내는 것 외에, 기억을 오래 굳히는 기억 공고화 과정 자체에도 직접 개입하는 신경 경로가 있다고 논문에서 강조하던데요. 어떤 기전인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 아세틸콜린을 분비하는 콜린성 신경핵들과의 연결입니다. 인간의 내측 안와전두피질은 기저전뇌에 있는 메이너트 핵으로 유효 연결성을 보내고, 전무릎 전대상피질은 중격핵으로 연결됩니다. 메이너트 핵의 콜린성 뉴런들은 신피질 전반으로, 중격핵의 콜린성 뉴런들은 해마로 뻗어 나가 기억 공고화를 촉진합니다. 가치와 감정이 실린 일화 기억은 이 경로 덕분에 해마에서 더 자주 반복 회상되고, 결국 장기적인 신피질 의미 기억이나 자전적 기억으로 굳어질 가능성이 커집니다. 실제로 복내측 전전두피질이나 전대상피질이 손상된 환자들에게 기억 장애가 나타나는 이유도 이 시스템이 기억 저장고 자체가 아니라, 기억에 가치를 부여하고 공고화를 돕는 가치 시스템이기 때문입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 한 가지 더 궁금한 점이 있습니다. 이렇게 전대상피질이 보상을 얻는 행동을 학습하고 기억까지 강화한다면, 전대상피질 아래쪽의 뇌 영역들은 자율신경 반응이나 성격적 차이에도 영향을 미치나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 뇌량 아래쪽의 무릎밑 전대상피질, 즉 브로드만 25영역은 안와전두피질 및 앞쪽 아래 섬엽과 함께 보상과 처벌을 자율신경계 출력과 연결하는 역할을 합니다. 또 내측 안와전두피질과 전대상피질 사이의 기능적 연결성 강도는 개인차와도 맞물립니다. 원문이 인용한 연구들에 따르면 자극을 추구하는 성향이 강하거나 위험을 기꺼이 감수하는 사람들, 그리고 음식의 감각적 특성에 과도하게 자극받아 체질량지수가 높은 사람들에게서 이 두 영역의 기능적 연결성이 더 높게 나타납니다.</p><h3>Chapter 4. 인간 편도체의 재평가와 설치류 모델의 한계</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이제 뇌과학에서 감정의 대명사처럼 여겨져 온 편도체 이야기로 넘어가 보겠습니다. 대중적으로는 공포나 분노 같은 감정의 중심이 편도체라는 통념이 매우 강한데요. 롤스 교수는 최신 인간 뇌 연결성 데이터를 근거로 이 통념에 정면으로 문제를 제기합니다. 어떤 데이터에서 그런 결론이 나왔나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 인간 커넥톰 프로젝트에서 7테슬라 자기공명영상으로 171명의 뇌를 촬영해 피질 360개 영역과 피질하 영역 사이의 유효 연결성을 분석한 결과입니다. 유효 연결성은 두 뇌 영역 사이의 시간 지연을 고려해 신호가 어느 방향으로 얼마나 강하게 영향을 미치는지 인과적 방향성을 추정하는 지표입니다. 분석해 보니 인간 편도체는 상측두이랑이나 측두극 같은 앞쪽 측두엽과 청각 피질, 후각 피질, 해마 등으로부터 입력을 받기는 합니다. 하지만 정작 편도체가 신피질로 되돌려 보내는 피드백 유효 연결성은 해마와 측두극, 외측 안와전두피질 일부를 제외하면 매우 빈약했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 편도체가 신피질로 신호를 거의 되돌려 보내지 못한다면, 인간 편도체가 실제로 가장 강하게 연결된 곳은 어디이며 어떤 기능을 담당하고 있다는 뜻인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 인간 편도체는 신피질보다는 시상하부나 뇌간, 복측 선조체 같은 피질하 구조로 향하는 출력이 훨씬 우세합니다. 따라서 롤스는 인간 편도체가 말로 보고할 수 있는 주관적이고 선언적인 감정의 중심이 아니라, 위협 자극에 몸이 굳는 동결 반응이나 심박수·혈압 변화 같은 자율신경 반응, 그리고 피질 각성을 일으키는 뇌간 매개 조건화 반응에 주로 관여한다고 재평가합니다. 실제로 편도체가 손상된 인간 환자들의 임상 보고를 보면, 조건화된 자율신경 반응은 달라지더라도 주관적으로 느끼고 보고하는 감정 경험의 손상은 안와전두피질 손상 환자에 비해 훨씬 미미합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그러고 보니 공포 조건화 연구로 유명한 조지프 르두 교수 역시 인간 편도체가 주관적 감정 경험에는 거의 관여하지 않는다는 점을 강조하며, 그렇다면 주관적 감정은 뇌의 어디에서 만들어지는가라는 난제를 던진 바 있습니다. 롤스 교수는 이 질문에 어떻게 답하나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 롤스의 답은 명확하게 인간의 안와전두피질입니다. 안와전두피질은 편도체와 달리 신피질 전반과 광범위하고 강한 양방향 유효 연결성을 지닙니다. 특히 외측 안와전두피질의 47l과 47s 영역은 측두극과 상측두구 피질, 그리고 브로카 영역인 44 및 45영역을 포함한 하전두이랑의 언어 시스템과 직접 연결되어 있습니다. 이 통로 덕분에 인간은 어떤 자극이 쾌적한지 불쾌한지 그 정서적 가치를 의식적으로 통합하고 언어로 보고할 수 있습니다. 또한 원숭이 실험에서도 자극과 보상의 관계가 바뀔 때 편도체 뉴런보다 안와전두피질 뉴런이 훨씬 빠르게 반응을 수정하고 최근 보상 이력을 반영합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 애초에 편도체가 인간 감정의 핵심으로 과대평가된 배경에는 설치류 공포 조건화 실험 결과를 인간에게 그대로 확장해 해석한 오류가 있다는 지적이군요. 논문에서는 설치류와 영장류의 뇌 구조가 근본적으로 다르다고 꽤 강하게 강조하던데, 구체적으로 어떤 차이들이 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 첫째로 미각 경로의 구조가 완전히 다릅니다. 쥐 같은 설치류에는 뇌간의 교뇌에 부완핵이라는 교뇌 미각 영역이 있어서, 미각 신호가 대뇌 피질을 거치지 않고 곧바로 시상하부와 편도체, 복측 선조체로 우회 투사됩니다. 게다가 설치류는 고립로핵과 후각구 같은 말초 단계에서 이미 배고픔 신호에 의해 미각과 후각 반응이 변조됩니다. 즉 감각 정보와 보상 가치가 초기 단계부터 뒤섞여 있습니다. 반면 영장류와 인간은 교뇌 미각 영역이 없고 신호가 일차 미각 피질인 앞쪽 섬엽을 먼저 거칩니다. 그래서 배가 불러도 음식의 맛 강도는 그대로 느끼면서 쾌적함, 즉 보상 가치만 안와전두피질에서 0으로 떨어지는 분리가 일어납니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 감각의 정체성과 보상 가치를 분리해 처리하기 때문에 우리가 배가 불러도 음식이 무엇인지 인식하고 그 위치를 기억할 수 있다는 점이 참 정교합니다. 안와전두피질 자체나 시각 시스템에서도 설치류와 영장류의 차이가 크다고 했지요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 설치류의 안와전두피질은 아주 좁은 무과립형 피질만 존재할 뿐, 인간과 영장류 안와전두피질의 대부분을 차지하는 과립형 피질에 해당하는 구조가 거의 없습니다. 설치류에게는 후대상피질도 없고 전전두피질의 구성도 영장류와 크게 다릅니다. 시각 시스템 역시 결정적인 차이가 있는데, 설치류에게는 중심와 시각이 없습니다. 영장류는 중심와 덕분에 복잡한 자연 장면 속에서 한두 개의 물체나 얼굴을 고정해 정밀하게 인식하고 그 사회적 의미를 안와전두피질로 보낼 수 있지만, 설치류의 시각 피질은 단순히 동물이 움직이기만 해도 발화율이 크게 출렁이는 등 영장류의 하측두 시각 피질과는 작동 방식 자체가 다릅니다. 따라서 설치류에서 관찰된 동결이나 자율신경 반응을 근거로 인간의 주관적 감정을 추론할 때는 매우 신중해야 합니다.</p><h3>Chapter 5. 우울증 회로, 이성적 추론, 그리고 동물 복지 함의</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 지금까지 안와전두피질이 감각 정보와 보상 가치를 결합하는 핵심 축이라는 점을 살펴봤습니다. 그런데 똑같은 냄새나 맛이라도 우리가 어떤 단어 설명을 듣고 있느냐, 혹은 어디에 주의를 두느냐에 따라 느끼는 쾌감이 달라지곤 하잖아요. 뇌 회로에서도 이런 인지적 맥락이 안와전두피질 깊숙이까지 영향을 미치나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 바로 그 지점을 보여 주는 흥미로운 실험들이 있습니다. 똑같은 표준 냄새, 구체적으로 이소발레르산과 체다 치즈 향을 섞은 냄새를 코로 맡게 하면서 화면에 단어 라벨을 띄웠는데요. 한 시행에서는 체다 치즈라고 표기하고, 다른 시행에서는 체취라고 표기했습니다. 그 결과 참가자들은 똑같은 화학 물질임에도 체다 치즈라는 단어를 봤을 때 훨씬 더 쾌적하다고 평가했고, 실제로 내측 안와전두피질과 전무릎 전대상피질의 활성도 크게 달라졌습니다. 맛과 향미 실험에서도 풍부하고 맛있는 풍미라는 언어적 설명이 주어졌을 때 안와전두피질과 전무릎 전대상피질, 복측 선조체의 활성은 높아졌지만, 미각의 물리적 강도를 처리하는 섬엽의 일차 미각 피질은 전혀 변하지 않았습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 말로 주어진 맥락이 감정과 보상 가치를 계산하는 영역까지 직접 내려와 작동한다는 거군요. 그러면 의도적으로 주의를 돌리는 것도 뇌의 반응 부위를 바꿀 수 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 음식이나 냄새를 접할 때 쾌적함에 선택적으로 주의를 기울이면 안와전두피질의 표상이 조절되지만, 물리적 강도에 주의를 기울이면 일차 미각 피질 같은 감각 영역의 활성이 조절됩니다. 이런 하향 조절은 전전두피질이 단기 기억 속에 맥락 정보를 유지하면서 편향된 활성화 신호를 보내는 방식으로 작동하는데요. 롤스는 이 원리가 음악이나 예술 같은 심미적 보상을 더 깊이 누리는 데 쓰일 수 있을 뿐 아니라, 부정적인 생각을 되풀이하는 반추에서 벗어나 우울증이나 통증을 다루는 데도 활용될 수 있다고 짚습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 우울증 이야기가 나왔으니 좀 더 자세히 들여다보고 싶습니다. 롤스는 우울증을 내측과 외측 안와전두피질의 불균형으로 설명하던데, 구체적으로 뇌 연결성에서 어떤 차이가 나타나나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 핵심은 두 영역의 상반된 변화입니다. 기대했던 보상을 받지 못하면 슬픔이나 우울감이 생기는데, 우울증 환자에서는 비보상과 처벌을 처리하는 외측 안와전두피질이 과민하고 과도하게 연결되어 있습니다. 특히 쐐기앞소엽, 후대상피질, 각이랑, 하전두이랑 같은 영역들과의 기능적 연결성이 높아지는데, 롤스는 이것이 부정적인 자존감과 언어 기반의 반추 사고를 유지하는 끌개 신경망의 과활성으로 이어진다고 해석합니다. 반대로 보상을 처리하는 내측 안와전두피질은 해마곁이랑 같은 기억계와 연결성이 떨어져 있어 행복한 기억을 떠올리고 처리하는 힘이 약해집니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 실제로 천 명 이상을 대상으로 한 대규모 연구에서도 그 패턴이 확인됐습니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 천 명 넘는 참가자가 수행한 금전적 보상 과제에서 우울 증상이 있는 집단은 보상을 못 얻는 조건에 외측 안와전두피질이 더 크게 반응했고, 보상을 얻는 조건에서는 내측 안와전두피질의 민감도가 낮아졌습니다. 기존 약물 치료는 주로 외측 안와전두피질의 높아진 연결성을 정상 수준으로 낮추는 데 작용해 왔는데요. 롤스는 앞으로 내측 안와전두피질의 활성과 기억계 연결성을 높이는 새로운 치료 접근이 필요하며, 케타민이 그런 역할을 구현할 가능성이 있다고 제안합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 지금까지는 유전자가 지정한 보상과 처벌을 따르는 정서적 경로를 중심으로 봤는데요. 인간은 때로 눈앞의 보상을 미루고 장기적인 계획을 세워 행동하기도 합니다. 논문에서 말하는 이기적 유전자와 이기적 표현형의 경쟁은 이 지점에서 나오는 건가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 뇌에는 두 가지 큰 행동 경로가 있습니다. 첫 번째는 유전자가 지정한 보상과 처벌을 목표로 삼아 즉각적으로 반응하는 암묵적 정서 경로로, 결국 이기적 유전자의 생존과 번식에 유리한 선택을 이끕니다. 반면 두 번째는 만약 A가 이렇게 하면 B가 저렇게 반응할 것이라는 식의 다단계 구문 추론을 사용하는 이성적 계획 경로입니다. 언어 체계와 전전두피질의 단기 기억을 활용하는 이 경로 덕분에 인간은 즉각적인 보상을 유예할 수 있고, 때로는 아이를 낳지 않고 과학이나 음악, 문학에 헌신하는 것처럼 유전자의 이익이 아니라 개체, 즉 이기적 표현형의 이익에 맞는 결정을 내릴 수도 있습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 유전자가 설계한 감정 시스템과 개체가 추론하는 이성 시스템이 서로 다른 이익을 두고 경쟁하는 셈이네요. 그렇다면 이 다단계 추론 과정에서 오류가 생겼을 때 이를 바로잡고 의식적 경험을 만들어 내는 장치는 무엇인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 롤스는 이를 상위 차원 구문 사고, 줄여서 HOST 이론으로 설명합니다. 다단계 계획이 실패했을 때 어느 단계가 잘못됐는지 찾아 고치려면, 자신의 일차 구문 사고를 다시 대상 삼아 계산할 수 있는 상위 차원 사고 체계가 필요합니다. 롤스는 바로 이 상위 차원 구문 사고 체계가 작동할 때 자신의 생각을 들여다보는 주관적 느낌이 생겨나며, 이 체계가 다루는 정보가 의식적 경험과 감각질이 된다고 제안합니다. 물론 두 시스템의 힘이 비슷하게 경쟁할 때는 뇌 속 뉴런 발화의 무작위성, 즉 잡음이 작용해 같은 조건에서도 확률적으로 다른 선택이 나올 수 있다고 덧붙입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 한편 일상에서는 보상이나 중독을 이야기할 때 도파민을 가장 먼저 떠올리곤 합니다. 이 통합 모델에서 선조체와 도파민 체계는 어떤 위치에 놓이나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 롤스는 도파민 체계를 정서와 목표 지향 행동의 중심이 아니라 상대적으로 보조적인 위치에 둡니다. 도파민 뉴런은 보상 예측 오차 신호를 선조체로 보내 자극과 반응을 묶는 느린 습관 학습을 강화하거나 약화시키는데, 그 입력 자체를 안와전두피질로부터 받습니다. 게다가 도파민 뉴런은 음식의 맛인지 지방의 질감인지 같은 구체적 보상의 정체성을 부호화하지 못합니다. 따라서 목표의 가치에 따라 유연하게 행동을 바꾸고 감정을 경험하는 데는 도파민 습관계보다 안와전두피질과 전대상피질 회로가 훨씬 핵심적이라는 것이 논문의 입장입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 마지막으로 이 이론이 동물 복지 평가에도 실질적인 기준을 제시한다고 했는데, 어떤 부분을 주의해서 측정해야 하나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 인간이 동물의 마음을 의인화해 섣불리 짐작하기보다, 신경경제학에서 쓰는 것처럼 각 종이 서로 다른 보상과 회피 자극 사이에 어떤 가치를 두는지 선택 실험으로 계량화해야 한다는 제언입니다. 예를 들어 먹이, 깔짚, 다른 개체와의 거리, 수영이나 횃대 같은 환경을 두고 실제로 어느 쪽을 얼마나 자주 선택하는지 측정하는 것입니다. 이때 반드시 지켜야 할 조건이 있는데, 단순한 반사나 고정 행동 패턴, 혹은 과잉 훈련으로 굳어진 습관이 아니라 목표 가치에 따라 움직이는 도구적 선택을 측정해야만 진정한 보상과 고통의 가치를 파악할 수 있습니다.</p><h3>클로징</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 살펴본 롤스의 통합 이론을 정리해 보면, 동기와 감정은 서로 다른 체계가 아니라 유전자가 지정한 약 백 개의 일차 강화물을 수령하기 전과 후의 단계를 나눈 하나의 경제적 설계였습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 영장류와 인간에게서 주관적 감정과 가치 평가, 역전 학습의 중심은 편도체가 아니라 안와전두피질이며, 전대상피질이 행위-결과 학습과 해마 기억 공고화를 이어 줍니다. 인간 편도체는 신피질 피드백이 빈약하므로 뇌간 매개 자율신경과 조건화 반응 중심으로 재평가해야 하고, 우울증 치료에서는 외측 안와전두피질 억제를 넘어 내측 안와전두피질과 기억계의 연결성을 높이는 전략이 필요합니다. 여기에 이성적 추론과 목표 지향 선택이라는 기준까지 더하면, 인간의 마음과 동물 복지를 모두 더 정밀하게 이해할 수 있다는 것이 이 연구의 최종 결론입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 방대한 신경과학 근거를 한눈에 꿰어 준 뜻깊은 브리핑이었습니다. 오늘 이야기는 여기서 마치겠습니다.</p></div></details>
+      </main>
+    </article>
+  </div>
+
+  <script>
+(function(){
+  var modeBtn = document.getElementById('color-mode-btn');
+  if (modeBtn) {
+    modeBtn.addEventListener('click', function(){
+      var root = document.documentElement;
+      var current = root.getAttribute('data-color-mode');
+      var isDark = current ? current === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var next = isDark ? 'light' : 'dark';
+      root.setAttribute('data-color-mode', next);
+      try { localStorage.setItem('briefing-color-mode', next); } catch (e) {}
+    });
+  }
+  document.querySelectorAll('[data-copy-rss]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var url = btn.getAttribute('data-copy-rss');
+      if (!url || !navigator.clipboard) return;
+      var orig = btn.textContent;
+      navigator.clipboard.writeText(url).then(function(){
+        btn.textContent = 'RSS 주소 복사됨';
+        setTimeout(function(){ btn.textContent = orig; }, 1800);
+      });
+    });
+  });
+  document.querySelectorAll('[data-speed]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var rate = parseFloat(btn.getAttribute('data-speed') || '1');
+      var container = btn.closest('.audio-deck') || document;
+      var audio = container.querySelector('audio');
+      if (audio) audio.playbackRate = rate;
+      container.querySelectorAll('[data-speed]').forEach(function(b){
+        b.classList.toggle('active', b === btn);
+      });
+    });
+  });
+})();
+</script>
+  <script>
+  (function(){
+    var bar = document.getElementById('reading-progress');
+    window.addEventListener('scroll', function(){
+      if (!bar) return;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - doc.clientHeight;
+      bar.style.width = max > 0 ? Math.min(100, (doc.scrollTop / max) * 100) + '%' : '0%';
+    }, { passive: true });
+
+    var tocList = document.getElementById('toc-list');
+    var mainEl = document.getElementById('article-main');
+    if (tocList && mainEl) {
+      var secs = Array.prototype.slice.call(mainEl.querySelectorAll('section, details.transcript'));
+      var links = [];
+      secs.forEach(function(sec, idx){
+        if (!sec.id) sec.id = 'auto-sec-' + (idx + 1);
+        var label = sec.getAttribute('data-toc');
+        if (!label) {
+          var h = sec.querySelector('h2, summary');
+          label = h ? h.textContent.replace(/^[^가-힣a-zA-Z0-9]+/, '').trim() : ('섹션 ' + (idx + 1));
+        }
+        if (label.length > 22) label = label.slice(0, 22) + '…';
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.className = 'toc-link';
+        a.href = '#' + sec.id;
+        a.textContent = label;
+        li.appendChild(a);
+        tocList.appendChild(li);
+        links.push({ sec: sec, link: a });
+      });
+
+      if ('IntersectionObserver' in window && links.length) {
+        var obs = new IntersectionObserver(function(entries){
+          entries.forEach(function(entry){
+            if (entry.isIntersecting) {
+              links.forEach(function(item){
+                item.link.classList.toggle('active', item.sec === entry.target);
+              });
+            }
+          });
+        }, { rootMargin: '-15% 0px -72% 0px' });
+        links.forEach(function(item){ obs.observe(item.sec); });
+      }
+    }
+
+    var tf = document.getElementById('transcript-search');
+    if (tf) {
+      tf.addEventListener('input', function(){
+        var q = tf.value.trim().toLowerCase();
+        document.querySelectorAll('.transcript-body .turn').forEach(function(p){
+          p.classList.toggle('hidden', Boolean(q) && p.textContent.toLowerCase().indexOf(q) === -1);
+        });
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

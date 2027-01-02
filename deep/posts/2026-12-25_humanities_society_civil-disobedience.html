@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[인문·철학·역사·제도] 시민불복종: 개념의 경계, 정당화 논리, 그리고 민주주의 국가의 대응 | 2026.12.25 — Deep Dive Knowledge Briefing</title>
+  <link rel="alternate" type="application/rss+xml" title="Deep Dive Knowledge Briefing" href="../feed.xml" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" />
+  <script>
+(function(){
+  try {
+    var saved = localStorage.getItem('briefing-color-mode');
+    if (saved === 'dark' || saved === 'light') {
+      document.documentElement.setAttribute('data-color-mode', saved);
+    }
+  } catch (e) {}
+})();
+</script>
+  <style>
+    
+    :root {
+      --surface-page: #F5F7FA;
+      --surface-sheet: #FFFFFF;
+      --surface-subtle: #EDF1F6;
+      --ink-primary: #0F172A;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --accent: #1E40AF;
+      --accent-hover: #1E3A8A;
+      --accent-soft: #EBF2FF;
+      --speaker-alt: #0F766E;
+      --border: #D8E0EA;
+      --border-strong: #BAC6D6;
+      --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --font-serif: "Noto Serif KR", Georgia, serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) {
+        --surface-page: #0B1018;
+        --surface-sheet: #121A26;
+        --surface-subtle: #1A2434;
+        --ink-primary: #E6EDF6;
+        --ink-secondary: #B4C2D4;
+        --ink-muted: #7C8FA6;
+        --accent: #7FB3FF;
+        --accent-hover: #A5C8FF;
+        --accent-soft: #172742;
+        --speaker-alt: #5EEAD4;
+        --border: #233044;
+        --border-strong: #33455F;
+      }
+    }
+    :root[data-color-mode="dark"] {
+      --surface-page: #0B1018;
+      --surface-sheet: #121A26;
+      --surface-subtle: #1A2434;
+      --ink-primary: #E6EDF6;
+      --ink-secondary: #B4C2D4;
+      --ink-muted: #7C8FA6;
+      --accent: #7FB3FF;
+      --accent-hover: #A5C8FF;
+      --accent-soft: #172742;
+      --speaker-alt: #5EEAD4;
+      --border: #233044;
+      --border-strong: #33455F;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      line-height: 1.78;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); text-decoration: underline; }
+    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .masthead {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .masthead-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .channel-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface-subtle);
+      padding: 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .channel-tab {
+      padding: 0.38rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-decoration: none;
+    }
+    .channel-tab:hover { color: var(--ink-primary); text-decoration: none; }
+    .channel-tab.active {
+      background: var(--surface-sheet);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .masthead-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.36rem 0.72rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tool-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+    .app-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem 1.25rem;
+      background: var(--surface-sheet);
+      border: 1px solid var(--border-strong);
+      border-left: 3.5px solid var(--accent);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.35rem;
+    }
+    .app-banner-body { flex: 1 1 320px; min-width: 0; }
+    .app-banner-eyebrow {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0.14rem 0.48rem;
+      border-radius: 4px;
+      margin-bottom: 0.35rem;
+    }
+    .app-banner-title {
+      margin: 0 0 0.25rem;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      letter-spacing: -0.01em;
+    }
+    .app-banner-desc {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+    .app-download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      white-space: nowrap;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.52rem 0.95rem;
+      border-radius: 7px;
+      text-decoration: none;
+      transition: opacity 120ms ease;
+    }
+    .app-download-btn:hover { opacity: 0.9; text-decoration: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .app-download-btn { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .app-download-btn { color: #0B1018; }
+    @media (max-width: 600px) {
+      .app-download-btn { width: 100%; justify-content: center; }
+    }
+
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      background: transparent; z-index: 40; pointer-events: none;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; background: var(--accent);
+      transition: width 80ms linear;
+    }
+    .reader-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.25rem;
+    }
+    @media (min-width: 1040px) {
+      .reader-shell {
+        grid-template-columns: 210px minmax(0, 740px);
+        justify-content: space-between;
+        align-items: start;
+      }
+    }
+    .toc-rail {
+      display: none;
+    }
+    @media (min-width: 1040px) {
+      .toc-rail {
+        display: block;
+        position: sticky;
+        top: 1.5rem;
+        padding-right: 0.75rem;
+        border-right: 1px solid var(--border);
+      }
+    }
+    .toc-heading {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin: 0 0 0.65rem;
+    }
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .toc-link {
+      display: block;
+      font-size: 0.83rem;
+      line-height: 1.4;
+      color: var(--ink-muted);
+      padding: 0.25rem 0.45rem;
+      border-radius: 5px;
+      text-decoration: none;
+    }
+    .toc-link:hover { color: var(--ink-primary); text-decoration: none; background: var(--surface-subtle); }
+    .toc-link.active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .paper-sheet {
+      background: var(--surface-sheet);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.25rem 2.25rem 2.75rem;
+    }
+    @media (max-width: 640px) {
+      .paper-sheet { padding: 1.4rem 1.15rem 2rem; border-radius: 10px; }
+    }
+    .date-meta {
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      margin-bottom: 0.55rem;
+    }
+    h1 {
+      font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+      line-height: 1.32;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.9rem;
+      color: var(--ink-primary);
+    }
+    .meta-tags, .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0.75rem 0 0.9rem;
+    }
+    .tag, .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.22rem 0.62rem;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+    .tag.primary, .badge:first-child {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+    .tag.muted, .badge.outline {
+      background: transparent;
+      color: var(--ink-muted);
+    }
+    .wos-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.1rem 0.44rem;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      vertical-align: middle;
+    }
+    .subtitle {
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      line-height: 1.7;
+      color: var(--ink-secondary);
+      margin: 0.6rem 0 1.4rem;
+    }
+    .audio-deck {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.05rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+    .audio-deck-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .audio-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+    .speed-group { display: inline-flex; gap: 0.25rem; }
+    .speed-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.18rem 0.48rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .speed-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .speed-btn.active { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .speed-btn.active { color: #0B1018; }
+    audio { width: 100%; height: 38px; display: block; }
+    main { max-width: 68ch; }
+    .tldr-box {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 1.05rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0 2rem;
+    }
+    .tldr-box h2 {
+      margin: 0 0 0.55rem;
+      padding: 0;
+      border: none;
+      font-size: 1.02rem;
+      color: var(--accent);
+    }
+    .tldr-box ul { margin: 0; padding-left: 1.2rem; }
+    .tldr-box li { margin-bottom: 0.4rem; }
+    .tldr-box li:last-child { margin-bottom: 0; }
+    section { margin: 2.15rem 0; scroll-margin-top: 1.2rem; }
+    section > h2 {
+      font-size: 1.2rem;
+      letter-spacing: -0.015em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+      margin: 0 0 0.95rem;
+      color: var(--ink-primary);
+    }
+    section p { margin: 0 0 0.9rem; color: var(--ink-primary); }
+    section p:last-child { margin-bottom: 0; }
+    .body-sec {
+      margin: 1.4rem 0;
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--border);
+    }
+    .body-sec h3 {
+      font-size: 1.04rem;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .sec-idx { color: var(--accent); margin-right: 0.2rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    .analysis-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: 2px solid var(--border-strong);
+    }
+    .analysis-table th, .analysis-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 0.85rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .analysis-table thead th {
+      background: var(--surface-subtle);
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .analysis-table tbody th {
+      width: 27%;
+      font-weight: 600;
+      color: var(--ink-primary);
+      background: transparent;
+    }
+    .quote-block {
+      background: var(--surface-subtle);
+      border-left: 3px solid var(--border-strong);
+      margin: 1.1rem 0;
+      padding: 1rem 1.2rem;
+      border-radius: 0 8px 8px 0;
+    }
+    .quote-en {
+      font-family: var(--font-serif);
+      font-size: 0.96rem;
+      line-height: 1.68;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .quote-kr {
+      font-size: 0.94rem;
+      margin: 0 0 0.4rem;
+      color: var(--ink-secondary);
+    }
+    .quote-block footer {
+      font-size: 0.81rem;
+      color: var(--ink-muted);
+    }
+    .chapter-list, .source-list { padding-left: 1.25rem; }
+    .chapter-list li, .source-list li { margin-bottom: 0.45rem; }
+    .src-venue, .sep { color: var(--ink-muted); }
+    .usage-meta {
+      margin-top: 2rem;
+      padding-top: 0.9rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+    .transcript {
+      margin-top: 2.5rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+    .transcript summary {
+      cursor: pointer;
+      padding: 0.95rem 1.15rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--ink-primary);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .transcript summary::-webkit-details-marker { display: none; }
+    .transcript summary::after {
+      content: "펼치기";
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .transcript[open] summary::after { content: "접기"; }
+    .transcript-body {
+      padding: 0.25rem 1.2rem 1.35rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .transcript-filter {
+      width: 100%;
+      margin: 0.9rem 0 1rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    .cast-box {
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin: 0.85rem 0 1.2rem;
+      font-size: 0.88rem;
+    }
+    .cast-reason { color: var(--ink-muted); font-size: 0.83rem; margin-top: 0.2rem; }
+    .transcript-body h3 {
+      font-size: 1rem;
+      margin: 1.4rem 0 0.6rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .turn { margin: 0.7rem 0; line-height: 1.74; font-size: 0.94rem; }
+    .turn.hidden { display: none; }
+    .speaker {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-right: 0.4rem;
+    }
+    .speaker.s2 { color: var(--speaker-alt); }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="reading-progress"></div></div>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <nav class="channel-tabs" aria-label="브리핑 채널 전환">
+        <a class="channel-tab" href="../../index.html">글로벌 모닝 뉴스</a>
+        <a class="channel-tab active" href="../index.html">Deep Dive 심층 연구</a>
+      </nav>
+      <div class="masthead-tools">
+        <button type="button" class="tool-btn" data-copy-rss="https://dndlr56.github.io/nyt-briefing/deep/feed.xml">RSS 주소 복사</button>
+        <button type="button" class="tool-btn" id="color-mode-btn">화면 테마 전환</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="reader-shell">
+    <aside class="toc-rail" aria-label="문서 목차">
+      <a class="back-link" href="../index.html">아카이브 목록으로</a>
+      <p class="toc-heading">문서 구성</p>
+      <ul class="toc-list" id="toc-list"></ul>
+    </aside>
+
+    <article class="paper-sheet">
+      <header>
+        <div class="date-meta">2026년 12월 25일 (Fri) KST</div>
+        <h1>시민불복종: 개념의 경계, 정당화 논리, 그리고 민주주의 국가의 대응</h1>
+      </header>
+      <div class="audio-deck">
+          <div class="audio-deck-top">
+            <span class="audio-title">오디오 브리핑 / 2인 대화 (지수(진행), 현수(해설)) (00:35:01)</span>
+            <div class="speed-group" role="group" aria-label="재생 배속">
+              <button type="button" class="speed-btn active" data-speed="1">1.0x</button>
+              <button type="button" class="speed-btn" data-speed="1.25">1.25x</button>
+              <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
+              <button type="button" class="speed-btn" data-speed="1.75">1.75x</button>
+            </div>
+          </div>
+          <audio controls preload="metadata" src="../episodes/deep_dive_2026-12-25_humanities_society_175406.mp3"></audio>
+        </div>
+      <main id="article-main">
+        <div class="meta-tags">
+  <span class="tag primary">🏛️ 인문·철학·역사·제도</span>
+  <span class="tag">정치철학·법철학·시민불복종</span>
+  <span class="tag muted">1편 심층 분석</span>
+</div>
+<p class="subtitle">롤스의 고전적 자유주의 모델에서 비시민적 불복종, 이민·디지털·기후 영역의 확장, 그리고 처벌과 법집행의 쟁점까지 정리한 정치철학·법철학 표준 리뷰</p>
+
+
+<section id="sec-tldr" class="tldr-box" data-toc="핵심 요약">
+  <h2>핵심 요약</h2>
+  <ul><li>고전적 통설은 시민불복종을 법이나 정부 정책의 변경을 목표로 하는 공개적·비폭력적·양심적 위법 행위로 정의하며, 법치에 대한 충실성의 경계 안에 위치시키지만, 최근 이론가들은 공개성·비폭력·처벌 감수·품위 요건이 현실 저항을 과도하게 배제하고 현상 유지를 강화한다고 비판한다.</li><li>원리적 불복종은 합법적 항의, 공직자의 규칙 이탈, 양심적 병역·의무 거부와 구별되며, 은밀함·재산 파손·폭력·처벌 회피 등을 수반하는 저항은 개념적 확장을 피하기 위해 &#x27;비시민적 불복종&#x27;이라는 별도 범주로 분석한다.</li><li>1900~2006년 시민저항 캠페인 323건을 분석한 실증 연구에서는 비폭력 캠페인의 성공률이 폭력 캠페인의 거의 두 배였으나, 2006년 이후 디지털 감시·양극화 조장·허위정보 등 &#x27;스마트 탄압&#x27;의 확산으로 비폭력 저항의 성공률이 급락한 것으로 나타났다.</li><li>국가의 대응에서는 법 집행의 균등성과 억지력을 이유로 일반 범죄와 동등하거나 더 무겁게 처벌해야 한다는 견해와, 민주적 정당성을 보완하는 공적 기능과 양심권을 근거로 불기소·경미한 처벌·필요성 항변 인정·협력적 경찰 대응을 요구하는 견해가 맞선다.</li></ul>
+</section>
+
+<section id="sec-1" data-toc="1. 핵심 문제의식 및 테제">
+  <h2>1. 핵심 문제의식 및 테제</h2>
+  <p>보스턴 차 사건과 마하트마 간디의 소금 행진, 여성참정권 운동가들의 불법 투표, 흑인 민권운동의 백인 전용 식당 연좌농성에 이르기까지 시민불복종은 법질서를 위반하면서도 정의를 향한 제도 변화를 추동해 왔다. 19세기 헨리 데이비드 소로가 노예제와 원주민 학살, 멕시코 전쟁에 항의하며 인두세 납부를 거부하고 남긴 강연과 에세이에서 유래한 이 용어는, 오늘날 단순한 개인과 정부 간의 정치적 관계를 넘어 시민성이라는 규범적 자질과 결부된다. 가장 널리 수용된 존 롤스의 정의에 따르면 시민불복종은 법이나 정책을 바꾸려는 목적 아래 행해지는 공개적·비폭력적·양심적 위법 행위로서, 행위자가 사전 통고와 처벌 감수를 통해 법체계 전반에 대한 충실성을 증명하는 실천이다.</p><p>그러나 캔디스 델마스와 킴벌리 브라운리는 이러한 자유주의 표준 모델이 시민불복종의 역사와 현대적 실천을 과도하게 협소하게 재단한다고 진단한다. 일반 범죄자와 원리적 불복종자를 어떻게 구별할 것인지, 시민성을 구성하는 5가지 요건이 과연 필수적인지, 이민·디지털·기후 위기 같은 현대적 영역에서 기존 이론이 작동하는지, 그리고 민주주의 국가가 불복종자에게 처벌과 관용, 경찰 대응, 법정 항변권을 어떻게 배분해야 하는지가 핵심 쟁점으로 부상한다. 이 리뷰는 고전적 자유주의 견해와 급진 민주주의·정치적 현실주의·탈식민지적 접근을 가로지르며 시민불복종의 개념, 정당화 근거, 국가의 적정 대응을 체계적으로 재구성한다.</p>
+</section>
+
+<section id="sec-2" data-toc="2. 연구 설계 및 검증 구조">
+  <h2>2. 연구 설계 및 검증 구조</h2>
+  <p>델마스와 브라운리는 단일 실험이나 판례 분석이 아니라 정치철학·법철학의 개념 분석과 규범적 논증, 역사적 사료의 재해석, 그리고 비교정치학의 실증 연구를 교차 검토하는 표준 문헌 리뷰 방식을 취한다. 분석의 축은 크게 다섯 단계로 짜여 있다. 먼저 원리적 불복종의 종차로서 시민성의 5가지 요건(소통성, 공개성, 비폭력성, 처벌 비회피, 품위)과 법에 대한 충실성을 해체하고, 이어서 합법적 항의·규칙 이탈·양심적 거부·비시민적 불복종이라는 인접 유형과의 경계를 그은 뒤, 이민·디지털·기후라는 세 가지 현대적 현장에 이론을 시험한다.</p><p>규범적 정당화와 국가 대응을 논할 때는 롤스, 위르겐 하버마스, 로널드 드워킨, 조셉 라즈 등의 고전 텍스트와 최근의 무정부주의적·현실주의적·현장 기반 규범이론 연구를 병치해 각 전제가 무너질 때 결론이 어떻게 달라지는지 대조한다. 또한 실효성 논증에서는 에리카 체노웨스와 마리아 스테판의 2011년 통계 분석(1900~2006년 시민저항 캠페인 323건)과 체노웨스의 2022년 후속 연구를 핵심 실증 근거로 인용하고, 소로·간디·마틴 루서 킹 및 미국 민권운동에 대한 최신 아카이브 연구 결과를 반영하여 사후적으로 미화된 역사적 기준이 현대 시위를 평가절하하는 메커니즘을 검증한다.</p>
+</section>
+
+<section id="sec-3" data-toc="3. 본문 핵심 분석 및 메커니즘">
+  <h2>3. 본문 핵심 분석 및 메커니즘</h2>
+  <div class='body-sec'><h3><span class='sec-idx'>1.</span> 원리적 불복종과 시민성의 5가지 요건: 고전 모델의 균열</h3><p>시민불복종은 독립된 형사범죄 구성요건이 아니라 무단침입·업무방해·기물파손·법원 명령 위반 같은 기존 범죄를 행위자의 원리적 동기에 따라 맥락화하는 개념이다. 반대하는 바로 그 법을 어기는 직접 불복종(예: 로자 팍스의 몽고메리 버스 분리 조례 위반)은 법원에서 위헌·무효 판단을 다투는 시험 사건을 만들 수 있지만, 모든 부당한 정책을 직접 어길 수는 없고 형벌이 과중할 수도 있어 무관한 법을 어기는 간접 불복종(예: 반전 시위대의 정부 청사 점거)도 널리 수용된다. 단순 범죄와의 핵심 차이는 무지가 아니라 의도적·원리적·양심적 신념에 기초한다는 점이지만, 고속도로 건설에 반대하는 NIMBY 시위나 억압 집단이 자신의 권익과 자존감을 위해 벌이는 투쟁처럼 순수한 이타성을 결여한 사례도 존재하며, 일부 학자는 어나니머스의 유희적 DDoS 공격까지 시민불복종 범주에 포함시키며 진지성 요건에 의문을 제기한다.</p><p>시민성을 규정하는 5가지 요건인 소통성·공개성·비폭력성·처벌 비회피·품위 역시 격렬한 논쟁 대상이다. 사전 통고와 실명 공개를 포함한 가시성으로서의 공개성은 반핵 활동가의 군사기지 진입처럼 당국이 행동을 사전 차단할 수 있게 만들어 소통 자체를 무력화할 수 있으며, 에드워드 스노든 사례처럼 은밀히 폭로하되 사후 책임을 지는 경우를 공개성으로 볼 것인지가 갈린다. 비폭력성은 물리적 상해뿐 아니라 모욕·괴롭힘·신상털기 같은 심리적 폭력과 강압을 배제해야 하는지, 윌리엄 셰어먼이 분류한 상징적·방해적 재산 불복종과 재산 점거(토지 회복·유휴 건물 전용·소비재 탈취)나 단식·분신 같은 자해 행위를 폭력에 포함할 것인지를 두고 의견이 엇갈린다. 처벌 감수 요건에 대해서도 델마스는 대부분 사건이 공판 전에 기소유예나 유죄협상으로 끝난다는 현실을 지적하며 거리에서의 체포 감수·조사 협조·법정 출석이라는 단계별 비회피로 재정의했고, 알렉산더 리빙스턴은 시민·범죄 구분 자체가 인종화된 무죄 관념과 구금 국가의 문법에 기대고 있다고 비판한다. 품위 요건 역시 푸시 라이엇이나 ACT UP, BLM 시위에서 보듯 분노·거친 언어·종교 공간 침해를 이유로 시민성 자격을 박탈해 저항을 침묵시키는 기제로 작동할 위험이 지적된다.</p></div><div class='body-sec'><h3><span class='sec-idx'>2.</span> 인접 저항 유형과의 경계 및 비시민적 불복종의 복원</h3><p>시민불복종은 합법적 항의와 위법성 여부에서 갈리지만, 당국이 집회를 불법으로 선포하거나 파업·불매운동을 금지하면 합법적 항의도 불법으로 전환된다. 치뎀 치담과 존 메디어리스는 이론가들이 합법적 파업·보이콧·거리 시위까지 모두 &#x27;불복종&#x27;의 틀에 가두는 경향을 비판하며, 반대로 제시카 불먼포즌과 데이비드 포즌은 제한속도 규정 자체에 항의하기 위해 모든 운전자가 정확히 제한속도로 달려 교통체증을 유발하는 식의 &#x27;비시민적 복종&#x27;을 통해 합법성과 시민성이 분리될 수 있음을 보인다. 한편 공직자나 배심원이 자신의 직무상 의무를 의도적으로 이행하지 않는 규칙 이탈(예: 부당한 법률에 대해 배심원이 유죄 평결을 거부하는 배심원 무효화)은 국가 기관 내부의 행위라는 점과 반드시 위법인 것은 아니라는 점에서 시민불복종과 구별된다.</p><p>양심적 거부는 병역 거부나 동성결혼 면허 발급 거부처럼 개인적 신념에 따라 법적 의무를 거부하는 행위다. 대다수 이론은 공적 정의 원칙에 호소해 제도 개혁을 겨냥하는 시민불복종과 달리 양심적 거부는 사적 도덕적 온전성을 지키기 위한 면제를 구하며 법적 보호를 받기도 한다는 점을 강조하지만, 은밀히 회피하는 양심적 회피와 달리 공개적·집단적 양심적 거부는 정치적 소통 효과를 띤다. 은밀함·폭력·재산 파괴·자해·처벌 회피·공격성 중 하나 이상을 수반하는 원리적 불복종은 &#x27;비시민적 불복종&#x27;이라는 포괄적 범주로 다뤄지며, 동물 구조·생태 사보타주·내부고발·핵티비즘·정치적 폭동 등이 여기에 속한다. 이 개념을 분리하면 승인하는 시위까지 억지로 시민불복종으로 부풀리는 이론적 왜곡을 막고, 여성참정권 지도자 에멀린 팽크허스트의 유리창 파손·방화·단식 전략처럼 역사적으로 미화된 운동의 급진적 면모를 정직하게 평가할 수 있다. 다만 셰어먼은 비시민적 전술이 잠재적 동맹을 소외시키고 적을 괴롭히며 법을 약화시켜 권위주의적 포퓰리즘과 친화성을 띤다고 경고한다.</p></div><div class='body-sec'><h3><span class='sec-idx'>3.</span> 현대적 쟁점 현장: 이민, 디지털, 기후 불복종</h3><p>반이민 정책에 맞선 이민 불복종은 불법 월경을 글로벌 빈곤에 대한 저항이나 양심적 회피로 보는 시각부터, 비시민권자의 월경 행진이나 지중해 난민 구조선 활동처럼 국경을 넘는 초국가적 시민불복종, 나아가 프랑스 서류미비자들의 점거·단식처럼 글로벌 체제의 구조적 원칙 자체를 문제 삼는 세계 시민불복종으로 세분화된다. 또한 지방자치단체가 연방 이민법 집행 협조를 거부하며 &#x27;보호 도시&#x27;를 선언하는 공식적·지방적 불복종과, 트럼프 행정부 2기 이민단속요원의 대규모 배치에 대응해 시민 수만 명이 자발적으로 단속 현장을 관찰·기록·공유하는 합법적 감시 활동(ICE-watch)도 새로운 분석 과제를 던진다.</p><p>디지털 영역에서는 기술이 조직화·모금·경찰 감시 앱 같은 도구로 쓰이는 차원, 온라인 감시와 SOPA·PIPA 같은 검열 입법에 맞서 자유롭고 민주적인 인터넷 자체를 쟁취하려는 투쟁 공간의 차원, 그리고 자발적 가상 연좌농성형 DDoS·웹 변조·불법 다운로드 등 디지털 고유 전략의 차원이 구별된다. 특히 오픈액세스 운동은 이 세 차원을 모두 결합해 학술·소프트웨어의 자유로운 유통과 내부 민주적 거버넌스를 동시에 실현하는 대표 사례로 꼽힌다. AI 분야에서는 데이터센터 건설 반대 운동(&#x27;여기도, 어디에서도 안 된다&#x27;)과 ChatGPT 구독 해지 캠페인, AI 학습 데이터셋에 왜곡 정보를 주입하는 데이터 오염이 거론되나, 데이터 오염의 상당 부분은 합법적 허위정보 유포로 가능해 시민불복종 분류가 적합한지는 미완의 쟁점으로 남아 있다.</p><p>기후 불복종은 2019년 120개국 약 180만 명의 학생이 참여한 미래를 위한 금요일 등교 거부에서 멸종반란의 교량·광장 봉쇄, 프랑스 지구의 봉기의 대형 저수조·시멘트 공장 점거 및 사보타주에 이르기까지 전 스펙트럼의 전술을 동원한다. 이는 미래 세대가 가장 큰 비용을 부담하는 세대 간 정의 문제와 맞닿아 있으며, 초기 심층생태주의 중심의 주변부 생태 사보타주와 달리 현대 기후 운동은 정부가 스스로 선언한 감축 약속을 지키지 않는다는 민주적 정당성의 위기를 정면으로 제기한다. 안드레아스 말름이 &#x27;파이프라인을 폭파하는 법&#x27;에서 상징적 시민불복종의 실패를 근거로 화석연료 인프라에 대한 표적 파괴를 옹호하면서 급진적 전술의 정당화 논쟁이 한층 가열되었다.</p></div><div class='body-sec'><h3><span class='sec-idx'>4.</span> 정당화 조건, 비폭력 성공률의 실증적 역전, 그리고 정치적 현실주의</h3><p>전통적으로 시민불복종은 비교적 정의로운 자유민주주의에서 시민이 법을 지켜야 할 일반적 도덕적 의무, 즉 정치적 복종 의무를 위배하고 소수가 민주적 결정 위에 군림하는 추정적 악으로 여겨졌다. 이 때문에 롤스는 정당화 문턱을 높여 첫째 평등한 기본적 자유의 침해 같은 심각하고 장기적인 부정의를 겨냥하고 공유된 정의 원칙에 호소할 것, 둘째 합법적 통로를 다 쓴 최후의 수단일 것, 셋째 비슷한 불만을 가진 다른 소수 집단과 조율할 것이라는 세 가지 조건을 요구했다. 그러나 최근 연구는 정치적 의무에 회의적인 무정부주의적 전환을 보이며, 오히려 자연적 정의 의무·공정성 원칙·사마리아인 의무 등이 비이상적 상황에서 부정의에 저항할 의무를 낳는다고 본다. 또한 롤스의 조건은 경제적 불평등·동물윤리·기후정책·민간 기업을 배제하며, 다수의 무관심이 명백할 때 최후의 수단 기준이 모호하고, 타 집단의 비협조나 성공 가능성이 낮다는 이유만으로 피해 완화를 위한 저항의 정당성을 부정할 수 없다는 반론이 제기된다.</p><p>실증 측면에서 체노웨스와 스테판(2011)은 1900~2006년 사이의 시민저항 캠페인 323건을 통계 분석해, 주로 비폭력적이었던 캠페인이 무장 비국가 행위자들의 폭력 캠페인보다 거의 두 배 높은 성공률을 기록했음을 입증했다. 비폭력은 대규모 참여 장벽을 낮추어 진압에 동원된 군경이 잔혹한 무력 사용을 주저하고 이탈할 가능성을 높이기 때문이다. 그러나 체노웨스의 2022년 후속 연구에서는 2006년 이후 대중 동원이 늘었음에도 비폭력 저항의 성공률이 급락한 것으로 나타났는데, 디지털 탄압, 양극화를 자극하는 분열 통치 전략, 선전과 허위정보 등 &#x27;스마트 탄압&#x27; 기법이 확산된 것이 원인으로 지목된다.</p><p>규범적 가치에 관해 자유주의·심의민주주의 관점은 시민불복종이 정의를 수호하고 인식적 가치를 제공하며 헌법적 민주주의의 정당성을 지키는 수호자 역할을 수행한다고 보며, 하버마스는 이에 대한 국가의 태도를 성숙한 정치문화의 리트머스 시험지로 규정한다. 이에 반해 카루나 만테나와 앤드루 사블 같은 정치적 현실주의자들은 하향식 합리적 합의 추구를 비판하고, 시민불복종을 복종과 혁명 사이에서 상대에게 비용을 부과해 이해관계의 배분을 바꾸는 정치 기술이자 억압받는 이들이 존엄을 회복하고 규율을 극적으로 드러내는 전략적·전술적 수단으로 파악한다. 로버트 접은 체제 전체를 정당/부당으로 이분화하지 말고 정치적 권위를 분야별로 해체해야 한다고 제안하며, 현장 기반 규범이론과 글렌 쿨타드·얀 알라르트랑블레의 논의는 토착민의 땅 기반 지식 체계를 단순한 연구 데이터로 포섭하지 않도록 탈식민적 주의가 필요함을 환기한다.</p></div><div class='body-sec'><h3><span class='sec-idx'>5.</span> 국가의 대응: 처벌의 딜레마, 불복종할 권리, 경찰과 법정 항변</h3><p>시민불복종자를 일반 범죄자와 동등하거나 더 무겁게 처벌해야 한다는 주장은 형벌의 비례성, 억지력 유지, 그리고 공적 과시성에서 출발한다. 켄트 그린월트는 정당화된 위법 행위를 용인하는 원칙이 정당화되지 않는 위법 행위까지 방면하는 오류와 일반 시민의 오해를 낳아 규범 준수 의지를 약화시킨다고 보며, 사블 역시 피고인들이 관용을 노리고 양심적 신념을 거짓 주장할 유인을 없애기 위해 일률적 처벌이 필요하다고 논증한다. 반면 자유주의·민주주의 모델은 시민불복종을 민주적 결함을 교정하는 공공재로 파악한다. 드워킨은 국가가 다른 정책에 큰 피해를 주지 않는 한 불복종자를 보호하고 곤경을 완화할 특별한 책임이 있으며, 검사는 불기소나 경미한 죄목 기소 재량을 행사하고 판사는 공개적 대화 후 기소를 기각하거나 상징적 형벌만 선고해야 한다고 주장한다. 다만 판사에게 재량을 맡기면 지배계층의 이해관계에 따라 불복종자에게 불리한 판결을 내릴 위험이 있다.</p><p>법적 권리로서의 시민불복종에 대해 드워킨은 수정헌법 제1조와 존엄에 뿌리를 둔 양심권에서 국가의 처벌권과 양립 가능한 약한 자유로서의 &#x27;법을 어길 권리&#x27;를 도출하며, 대법원이 합헌으로 판단한 뒤에도 개인의 양심에 반하는 복종을 강제할 수는 없다고 본다. 조셉 라즈는 정치 참여권이 법으로 보장되지 않는 비자유주의 체제에서만 시민불복종권이 성립하고 자유주의 체제에서는 성립하지 않는다고 한정한다. 반면 데이비드 레프코위츠는 투표나 결정 이후에도 더 많은 시간과 자원이 있었다면 다른 결론이 나왔을 수 있으므로 소수자에게는 계속 다툴 권리가 정치 참여권에 포함된다고 반박하며, 브라운리는 정치 참여권과 별도로 진지한 신념에 근거해 이의를 제기할 권리를 근거로 제시한다. 현실의 많은 국가는 자유·비자유 이분법이 아닌 후퇴하는 민주주의나 선거적 권위주의의 스펙트럼 위에 놓여 있다.</p><p>이론가들은 법원에만 집중한 나머지 경찰의 재량권을 소홀히 다뤄 왔다. 미국의 군사화된 시위 진압과 영국의 멸종반란 대응을 위한 선제적 거리 해산 전술에 맞서, 윌리엄 스미스는 사전 협의된 체포 등 소통 채널을 통해 불복종의 표현 효과를 보조하는 공화주의적 수용 치안 철학을 제안하며, 제이크 모나한은 현재의 경찰 대응이 갈등을 격화시키고 과도한 무력을 낳아 비례성 원칙을 위반한다고 비판한다. 형사법 절차에서도 브라운리는 진지한 신념의 이유를 설명할 수 있는 &#x27;신념의 요구&#x27; 면책 항변과, 비우연적 기본 욕구에 대한 위협에 합리적·절제된 대응이었음을 입증하는 &#x27;필요성&#x27; 정당화 항변을 도입하자고 제안한다. 이는 불복종 자체를 합법화하는 것이 아니라 피고인이 체포·기소되더라도 법정에서 자신의 행위를 설명하고 경청받을 제도를 마련하자는 의미다.</p></div><div class='body-sec'><h3><span class='sec-idx'>6.</span> 권위주의 맥락과 반자유주의적 불복종의 부상</h3><p>지난 한 세기 동안 시민불복종의 전형은 시민권을 요구하던 여성참정권 운동에서 기후 위기 대응을 촉구하는 청소년 등교 거부 및 초국가적 연대 시위로 이동해 왔다. 그동안 정치철학자들은 정당성이 인정되는 자유민주주의 국가에서만 시민불복종의 정당화가 문제 된다고 전제해 왔으나, 홍콩의 민주화 시위처럼 권위주의적이고 비정당한 통치 체제에서도 체제 외 저항의 윤곽과 경찰에 대한 물리력 행사나 친중 상점·은행 파손 같은 비시민적 전술의 정당화 문제는 여전히 중요한 과제로 남는다.</p><p>더 나아가 최근 자유민주주의 국가 내부에서는 공공선이나 정의 확대가 아니라 반민주적이고 반자유주의적인 목표를 추구하는 불복종이 확산되고 있다. 차별금지법 준수에 대한 양심적 거부, 재생산 의료 서비스 제공 법률 위반 및 방해 시위, 코로나19 확산 억제를 위한 공중보건 조치 거부 등이 그 사례다. 델마스와 브라운리는 보수적 사회운동·반동적 운동·대항운동이 시민불복종과 여타 불복종 전술을 동원하는 현상을 평가하기 위해서는 기존 자유주의 및 민주주의 이론가들이 제공해 온 것과는 다른 새로운 분석 렌즈가 필요할 수 있다고 결론짓는다.</p></div>
+</section>
+
+<section id="sec-4" data-toc="4. 주요 수치·내용 요약표">
+  <h2>4. 주요 수치·내용 요약표</h2>
+  <div class="table-wrap">
+    <table class="analysis-table">
+      <thead><tr><th scope="col">항목</th><th scope="col">원문 핵심 내용</th></tr></thead>
+      <tbody><tr><th scope='row'>고전적 시민불복종 정의 (롤스)</th><td>법이나 정부 정책의 변경을 목적으로 하는 공개적·비폭력적·양심적 위법 행위. 사전 통고와 처벌 감수를 통해 법체계 전반에 대한 충실성을 증명하며, 심각한 장기적 부정의·최후의 수단·소수 집단 조율이라는 3대 정당화 조건을 요구.</td></tr><tr><th scope='row'>시민성의 5가지 요건 및 쟁점</th><td>소통성(상징적 호소), 공개성(사전 통고·실명 vs 사후 책임 인정), 비폭력성(재산 파괴·자해·강압 포함 여부), 처벌 비회피(공판 감수 vs 단계별 협조), 품위(분노·불쾌한 표현 배제 비판).</td></tr><tr><th scope='row'>직접 대 간접 불복종</th><td>직접 불복종은 반대하는 그 법 자체를 위반해 위헌 시험 사건 구성이 가능(로자 팍스). 간접 불복종은 무관한 법을 위반하며 민간인이 군법 등을 직접 어길 수 없거나 형벌이 과중할 때 정당화.</td></tr><tr><th scope='row'>비시민적 불복종</th><td>은밀함·폭력·재산 파괴·자해·처벌 회피·공격성 중 하나 이상을 수반하는 원리적 불복종(내부고발, 생태 사보타주, 핵티비즘, 정치적 폭동 등). 개념적 왜곡을 피하고 개별적으로 정당화 여부를 평가.</td></tr><tr><th scope='row'>비폭력 캠페인 실증 수치 (체노웨스·스테판)</th><td>1900~2006년 323건 분석에서 비폭력 캠페인 성공률이 폭력 캠페인의 거의 2배. 단, 2006년 이후 디지털 탄압·분열 통치·허위정보 등 &#x27;스마트 탄압&#x27; 확산으로 성공률이 급락(체노웨스 2022).</td></tr><tr><th scope='row'>현대 쟁점 영역 (이민·디지털·기후)</th><td>이민(보호 도시, 난민 구조, ICE-watch), 디지털(오픈액세스, SOPA·PIPA 반대, AI 데이터센터 반대 및 데이터 오염), 기후(2019년 120개국 180만 명 학생 등교 거부, XR 봉쇄, 화석연료 인프라 사보타주 논쟁).</td></tr><tr><th scope='row'>처벌 논쟁 (균등 처벌 대 관용)</th><td>그린월트·사블: 비례성·억지력·거짓 양심 유인 방지를 위해 동일 처벌(혹은 과시성으로 가중 처벌). 드워킨·하버마스: 공공재적 기능과 양심권을 고려해 불기소·경미한 죄목·경미한 선고 등 관용 행사.</td></tr><tr><th scope='row'>법적 항변 및 경찰 대응</th><td>브라운리는 &#x27;신념의 요구&#x27;(면책) 및 &#x27;필요성&#x27;(정당화) 항변 도입 제안(현재 법원은 반전·낙태반대·기후 시위에서 필요성 항변 기각, 유럽 기후 활동가는 표현의 자유로 승소 가능성 상대적 높음). 스미스는 수용적 치안 전략 제안.</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="sec-5" data-toc="5. 원문 핵심 문장 발췌">
+  <h2>5. 원문 핵심 문장 발췌</h2>
+  <blockquote class='quote-block'><p class='quote-en'>“On the most widely accepted account, civil disobedience is a public, non-violent and conscientious breach of law undertaken with the aim of bringing about a change in laws or government policies (Rawls 1999, 320).”</p><p class='quote-kr'>가장 널리 받아들여지는 설명에 따르면, 시민불복종은 법이나 정부 정책의 변경을 이끌어내려는 목적으로 수행되는 공개적이고 비폭력적이며 양심적인 법 위반이다(Rawls 1999, 320).</p><footer>Candice Delmas &amp; Kimberley Brownlee, SEP &#x27;Civil Disobedience&#x27; (Rawls 1999 인용)</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“Setting the record straight matters not just for historical accuracy but also because the Civil Rights Movement is used as the benchmark to judge contemporary protest movements (especially antiracist ones), unfavorably comparing today’s activists with an idealized standard with the effect of prejudicing the public against them.”</p><p class='quote-kr'>역사적 기록을 바로잡는 일은 단순히 사실의 정확성을 위해서만이 아니라, 민권운동이 현대의 시위 운동(특히 반인종차별 운동)을 평가하는 잣대로 쓰이면서 오늘날의 활동가들을 이상화된 기준과 불리하게 비교해 대중의 편견을 조장하는 효과를 낳기 때문에도 중요하다.</p><footer>Candice Delmas &amp; Kimberley Brownlee, SEP &#x27;Civil Disobedience&#x27; §1.3</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“Every constitutional democracy that is sure of itself considers civil disobedience as a normalized – because necessary – component of its political culture”</p><p class='quote-kr'>자신감을 가진 모든 입헌민주주의는 시민불복종을 필요하기 때문에 정상화된 정치문화의 구성 요소로 여긴다.</p><footer>Jürgen Habermas (1985, 99), SEP &#x27;Civil Disobedience&#x27; §4.3 재인용</footer></blockquote>
+</section>
+
+<section id="sec-6" data-toc="6. 원문이 밝힌 한계 및 경계 조건">
+  <h2>6. 원문이 밝힌 한계 및 경계 조건</h2>
+  <ul><li>롤스·하버마스·드워킨식의 고전적 정당화 모델은 경제적 불평등, 기후·핵 정책, 동물윤리, 민간 기업을 대상으로 한 불복종과 공통감각적 도덕 자체를 변혁하려는 사회운동을 임의로 배제하는 한계를 가진다.</li><li>실증적으로 비폭력 저항이 1900~2006년에는 폭력 저항보다 거의 두 배 높은 성공률을 기록했으나, 2006년 이후에는 디지털 감시·양극화 조장·허위정보를 활용한 스마트 탄압이 확산되며 성공률이 급락해 비폭력의 보편적 효능을 단정하기 어려워졌다.</li><li>드워킨의 제안처럼 판사에게 불복종자 사안의 가치를 평가해 관용을 베풀 재량을 부여할 경우, 법정이 중립성을 잃고 오히려 지배계층의 이해관계에 부합하는 방향으로 불복종자에게 불리한 판결을 일관되게 내릴 위험이 존재한다.</li><li>AI 시스템을 불복종의 표적·현장으로 다룬 철학적 연구는 아직 초기 단계이며(데이터 오염은 합법 행위로도 가능), 차별금지법 거부·공중보건 조치 거부 등 반자유주의적·반동적 불복종을 평가하는 데는 기존 자유주의·민주주의 이론 프레임워크가 충분하지 않을 수 있다.</li></ul>
+</section>
+
+<section id="sec-7" data-toc="7. 결론 및 연구·실천적 함의">
+  <h2>7. 결론 및 연구·실천적 함의</h2>
+  <ul><li>시민불복종은 단순한 범죄나 반란이 아니라 공적 정당성을 점검하고 민주적 역량을 활성화하는 실천으로 자리 잡아 왔으며, 과거 민권운동 등의 역사적 기록을 미화된 기준으로 삼아 현대 저항운동을 깎아내리는 이데올로기적 왜곡을 바로잡을 필요가 있다.</li><li>자유주의 표준 모델의 5가지 시민성 요건과 처벌 감수 의무를 절대화하지 말고, 비시민적 불복종이나 단계별 비회피, 공화주의적 수용 치안 및 법정 항변권 도입 등 현대의 복합적 권력 구조와 형사사법 현실에 부합하는 개념적·제도적 재구성이 요구된다.</li><li>정당성 있는 자유민주주의 내부의 불복종만 상정하던 기존 시각을 넘어, 홍콩 같은 권위주의·비정당 체제 및 후퇴하는 민주주의에서의 저항 전략과, 자유민주주의 내부에서 부상하는 반민주적·반동적 불복종을 모두 포괄해 평가할 수 있는 새로운 이론적 렌즈가 필요하다.</li></ul>
+</section>
+
+<section id="sec-8" data-toc="8. 오디오 챕터 구성">
+  <h2>8. 오디오 챕터 구성</h2>
+  <ol class="chapter-list"><li><strong>Ch.1. 소로에서 롤스까지: 시민불복종의 고전적 정의와 쟁점</strong> — 시민불복종 개념의 기원과 일반 범죄와의 구별 기준을 짚고, 롤스의 표준 모델이 내세우는 직접·간접 불복종, 원리성·양심성의 경계를 정리한다.</li><li><strong>Ch.2. 시민성의 5가지 요건과 법에 대한 충실성 논쟁</strong> — 소통성·공개성·비폭력성·처벌 비회피·품위라는 5가지 요건이 왜 현대 이론가들에 의해 해체·재정의되고 있는지 구체적 반례와 함께 살핀다.</li><li><strong>Ch.3. 합법적 항의, 양심적 거부, 그리고 비시민적 불복종</strong> — 시민불복종을 인접 저항 행위들과 구별하고, 은밀·폭력·재산 파괴 등을 수반하는 저항을 비시민적 불복종으로 따로 분리하는 이론적 실익과 위험을 짚는다.</li><li><strong>Ch.4. 이민, 디지털, 기후: 현대 현장으로 확장된 불복종</strong> — 국경과 온라인 공간, 기후 위기 현장에서 기존 시민불복종 이론이 어떻게 변형되고 시험대에 오르는지 주요 사례를 따라 검토한다.</li><li><strong>Ch.5. 정당화 조건, 비폭력 성공률 수치, 그리고 현실주의적 시각</strong> — 정치적 의무와 롤스의 3대 정당화 조건에 대한 비판을 검토하고, 비폭력 캠페인의 실증 통계와 자유주의·민주주의·현실주의 관점을 비교한다.</li><li><strong>Ch.6. 국가의 대응과 반자유주의적 불복종이라는 새 과제</strong> — 동등 처벌 대 관용, 불복종할 권리, 경찰의 수용 치안과 법정 항변권을 정리한 뒤, 권위주의 체제와 반자유주의적 불복종이 남긴 과제로 마무리한다.</li></ol>
+</section>
+
+<section id="sec-sources" data-toc="원문 출처">
+  <h2>원문 출처</h2>
+  <ul class="source-list"><li><strong>Civil Disobedience</strong> <span class='src-venue'>(Stanford Encyclopedia of Philosophy, Tue, 22 Dec 2026 20:55:54 -0800)</span> <a href='https://plato.stanford.edu/entries/civil-disobedience/' target='_blank' rel='noopener'>원문 보기</a></li></ul>
+</section>
+
+<div class='usage-meta'><hr/><p><small><strong>📊 이번 회차 생성 리포트</strong><br/>• Gemini API (<code>gemini-embedding-2, gemini-decision-2, gemini-helium, gemini-3.8-flash-tts</code>): 입력 162,142 (캐시 29,675 포함) + 출력 76,813 (추론 5,030 포함) = 총 238,955 토큰<br/>• 예상 API 비용: 무료 15회($0) + 유료 3회 약 $0.0016 (약 2원 추정 · 전체 유료 환산 $0.8197)<br/>• 음성 합성(TTS): gemini_tts / <code>gemini-3.8-flash-tts</code> (<code>S1=Kore, S2=Charon</code>) · 14,996자 (무료 티어 $0 (유료 환산 $0.4764))</small></p></div>
+        <details class='transcript' id='sec-transcript' data-toc='전체 대화 대본'><summary>전체 대화 대본 (14,996자 / 71턴)</summary><div class='transcript-body'><div class='cast-box'><div><strong>진행 구성:</strong> 2인 대화 (지수(진행), 현수(해설))</div><div class='cast-reason'>단일 문헌의 개념 분류·역사적 재해석·실증 근거·국가 대응을 처음부터 끝까지 차분하고 밀도 있게 따라가며 정리하는 표준 리뷰이므로 사회자 1인과 해설 1인 구성이 가장 명료하다.</div></div><input type='search' id='transcript-search' class='transcript-filter' placeholder='대본 내 키워드 검색' aria-label='대본 내 키워드 검색' /><h3>오프닝</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘은 스탠퍼드 철학 백과사전에 실린 캔디스 델마스와 킴벌리 브라운리의 표준 리뷰 논문, 시민불복종을 깊이 있게 살펴봅니다. 보스턴 차 사건부터 간디의 소금 행진, 현대의 기후 위기 시위까지 법을 어기면서 정의를 요구하는 행위들은 과연 어떤 공통점을 갖고 있을까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 두 저자는 존 롤스로 대표되는 고전적 자유주의 모델이 시민불복종의 역사와 현대적 실천을 지나치게 좁게 재단한다고 지적합니다. 오늘 브리핑에서는 소로에서 롤스로 이어지는 개념의 기원과 시민성의 다섯 가지 요건을 먼저 점검하고, 이어서 비시민적 불복종과 이민·디지털·기후 영역으로 확장된 사례들을 따라가 보겠습니다. 마지막으로 정당화 조건과 비폭력 성공률 실증 통계, 그리고 민주주의 국가의 처벌과 법집행 대응까지 원문의 논증을 충실히 정리해 보겠습니다.</p><h3>Chapter 1. 소로에서 롤스까지: 시민불복종의 고전적 정의와 쟁점</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 시민불복종이라는 말은 워낙 익숙하지만, 막상 이 용어가 처음 어디서 나왔고 어떤 맥락에서 만들어졌는지는 오해가 많습니다. 헨리 데이비드 소로가 직접 이 제목을 붙인 걸까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 소로가 용어를 만들었다고 널리 알려져 있지만, 출간 이력을 보면 조금 더 복합적입니다. 소로는 노예제와 원주민 학살, 멕시코 전쟁에 항의하며 주 인두세 납부를 수년간 거부했고, 천팔백사십육 년에는 밀린 세금을 내라는 요구를 거부해 감옥에 갇혔습니다. 그는 천팔백사십팔 년 두 차례의 공개 강연에서 정부와의 협력을 철회하는 방식으로 납세 거부를 정당화했고, 이듬해에 시민 정부에 대한 저항이라는 제목으로 에세이를 발표했습니다. 시민불복종이라는 제목은 소로가 세상을 떠난 지 사 년 뒤인 천팔백육십육 년에 재출간되면서 처음 붙었는데요. 일부 학자들은 유고 편집자였던 누이 소피아가 붙였다고 보지만, 소로 생전에 수정에 관여했다는 근거를 제시하는 학자들도 있습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 당시 소로가 말한 시민이라는 단어는 시민과 정부 사이의 정치적 관계를 뜻했는데, 오늘날에는 규범적인 시민성이나 예의와 더 강하게 연결되는 듯합니다. 그렇다면 법을 어겼다는 점에서 똑같은데, 시민불복종과 일반 범죄는 법적으로나 개념적으로 어떻게 구별하나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 법학적으로 먼저 짚어야 할 점은 형법에 시민불복종이라는 별도의 죄명이 없다는 사실입니다. 불복종자가 처벌을 받는다면 치안 방해, 주거 침입, 재물 손괴, 불법 집회, 명령 위반 같은 기존의 범죄 혐의로 기소됩니다. 다만 피고인이나 변호인, 검사가 행위자의 원리적 동기를 근거로 이 혐의를 시민불복종이라는 맥락 안에 배치할 수는 있습니다. 철학에서는 바로 이 지점에서 원리적 불복종이라는 상위 개념을 꺼내 듭니다. 행위자가 법을 어긴다는 사실을 모르고 저지른 우발적 위반이나 사익과 기회주의를 좇는 일반 범죄와 달리, 부당하다고 진심으로 믿는 법이나 정책에 항의하려는 의도적이고 신념에 찬 위법이어야 한다는 것입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 가장 널리 알려진 롤스의 정의에 따르면 시민불복종은 법이나 정책을 바꾸려는 목적 아래 행해지는 공개적이고 비폭력적이며 양심적인 위법 행위입니다. 여기서 부당한 법 자체를 어기는 직접 불복종과 무관한 법을 어기는 간접 불복종을 나누는데, 실제 소송이나 방어 전략에서는 어떤 차이가 생기나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 대표적인 사례가 로자 팍스입니다. 흑인에게 버스 뒷자리에 앉고 앞자리가 차면 백인에게 자리를 양보하도록 규정한 몽고메리 시 조례를 정면으로 어겼는데, 이것이 직접 불복종입니다. 반대로 반전 시위대가 전쟁 자체를 법적으로 직접 어길 수 없어서 정부 청사에서 연좌농성을 벌이며 주거 침입죄를 감수한다면 이는 간접 불복종이 됩니다. 이 구분은 법정에서 시험 소송을 제기할 수 있는지와 직결됩니다. 직접 불복종은 문제의 법 자체가 정당한지, 헌법에 합치하는지를 법원 심판대에 올릴 수 있지만, 엉뚱한 법을 어긴 간접 불복종은 그 법의 타당성을 다투기 어렵습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 직관적으로 보면 어떤 법에 항의하는지 가장 뚜렷하게 드러나는 직접 불복종이 훨씬 바람직해 보입니다. 그런데도 다수의 학자가 간접 불복종을 허용하는 이유는 무엇인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 모든 부당한 법이나 정책을 직접 어길 수 있는 것은 아니기 때문입니다. 예를 들어 민간인은 군인에게만 적용되는 법을 직접 위반할 수 없습니다. 또한 이론적으로 직접 위반이 가능하더라도 그에 따르는 처벌이 지나치게 가혹하거나 부담스러워서, 항의의 뜻을 전하기 위해 간접 불복종을 선택할 합리적인 이유가 생깁니다. 그래서 롤스와 브라운리를 비롯한 다수의 이론가는 간접 불복종 역시 정당한 실천 범주에 포함시킵니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 원리적 불복종을 범죄와 가르는 핵심으로 양심성, 그러니까 진지함과 성실함, 나아가 이타성이 꼽힙니다. 하지만 현실의 시위들을 떠올려 보면 과연 모든 시민불복종이 그렇게 순수하고 이타적인지 의문이 듭니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 원문에서도 바로 그 지점이 양심성 요건에 균열을 낸다고 지적합니다. 우선 자기 동네에 고속도로가 들어오는 것을 반대하며 벌이는 님비 시위처럼 사적 이익과 깊게 얽힌 불복종이 흔합니다. 게다가 이타성을 필수 요건으로 삼는 것도 설득력이 떨어집니다. 억압받는 집단은 반억압 투쟁을 통해 더 나은 삶과 물질적 조건, 자존감을 얻게 되며, 간디와 로자 팍스, 마틴 루터 킹, 넬슨 만델라처럼 가장 유명한 불복종자들 역시 자신이 권익을 옹호하려던 집단의 구성원이었습니다. 로빈 후드가 부자를 털어 가난한 이들을 도운 예가 보여주듯 일반 범죄가 곧 이기심인 것도 아닙니다. 더 나아가 진지성 요건 자체에 도전하는 사례도 있는데, 해커 집단 어나니머스가 재미나 유희를 추구하는 듯한 태도로 벌인 디도스 공격을 시민불복종으로 보는 학자들도 등장하고 있습니다.</p><h3>Chapter 2. 시민성의 5가지 요건과 법에 대한 충실성 논쟁</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 원리적 불복종이 곧바로 시민불복종이 되지는 않습니다. 학자들은 흔히 소통성, 공개성, 비폭력성, 처벌 비회피, 품위라는 다섯 가지 요건으로 시민성을 정의하는데요. 먼저 소통성은 다른 직접행동과 어떻게 다른가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 일반 범죄자는 자신이 법을 어겼다는 사실을 알리고 싶어 하지 않지만, 시민불복종은 정부나 다수 시민, 혹은 공론장에서 배제된 대항 공공을 향해 개혁과 시정을 요구하는 상징적 발화입니다. 반면 동물 구조는 동물의 고통을 직접 덜어주는 데 목적이 있고, 벌목을 막으려고 나무에 못을 박는 환경 사보타주는 벌채를 물리적으로 지연시키는 데 일차적 목적이 있습니다. 물론 이런 행동에서도 메시지를 읽어낼 수 있지만 소통이 주된 목적이 아니므로, 소통의 질서를 우회해 눈앞의 문제를 해결하려는 직접행동으로 분류하는 편이 정확합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 두 번째 요건인 공개성은 행위의 개방성과 비익명성, 사전 통고, 사후 책임 수용을 뜻합니다. 그런데 법을 어기겠다고 당국에 미리 알리면 경찰이 시위를 원천 차단해 버리지 않나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 그 역설 때문에 드워킨과 스마트 같은 비평가들은 사전 통고 요건을 거부합니다. 반핵 활동가들이 군사 시설 무단 침입 계획을 미리 광고한다면 행위 자체가 저지되어 소통 목적을 달성할 수 없다는 것입니다. 개방성과 비익명성에도 반론이 있습니다. 일부 이론가들은 행위자가 사후에 자신의 신원을 밝히고 책임을 지기만 한다면 은밀하고 익명으로 시작한 행동도 공개성을 충족한다고 봅니다. 대표적인 예가 에드워드 스노든입니다. 그는 국가안보국의 대규모 감시 문건을 은밀하게 유출했지만, 결국 자신이 한 일임을 공개적으로 밝히고 정당화하려 했기에 시민불복종으로 볼 수 있다는 주장입니다. 다만 미등록 이주민 지원이나 익명 해크티비즘까지 시민적이라고 부르기를 꺼리는 학자들은 여전히 개방성과 비익명성, 책임 수용을 표준 요건으로 유지합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 가장 논쟁이 치열한 요건은 역시 비폭력성일 것입니다. 보통은 타인을 다치게 하는 물리적 힘만 폭력으로 생각하기 쉬운데, 원문에서는 훨씬 복잡한 경계들을 짚고 있습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 물리적 폭력이 아니더라도 구급대원의 합법 파업이나 고속도로 봉쇄가 경미한 기물 파손보다 훨씬 큰 해악을 낳을 수 있고, 언어적 모욕이나 괴롭힘 같은 심리적 폭력도 상대의 자존감과 안전감을 훼손합니다. 단식투쟁이나 분신 같은 자해적 시위 역시 비폭력과 양립하는지 논쟁이 큰데, 간디는 단식투쟁은 강압적이고 폭력적일 수 있는 반면 도덕적 압박이나 사티아그라하 단식은 설득적이고 비폭력적이라고 구분했습니다. 강압과 설득의 경계도 마찬가지입니다. 킹 목사는 몽고메리 버스 보이콧을 거치며 양심에 대한 호소만으로는 부족하고 협상을 끌어내기 위한 건설적 강압력이 필요하다고 보았습니다. 결국 비폭력의 강압적 얼굴과 설득적 얼굴을 함께 인정한 셈입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 특히 시위 과정에서 일어나는 재산 피해는 공권력이 시위대를 폭력 폭도로 낙인찍을 때 가장 자주 동원하는 근거입니다. 학자들은 재산 피해를 폭력과 어떻게 구분하고 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 징집 카드를 태우는 행위와 유색인종을 위협하려고 십자가를 태우는 행위를 똑같은 폭력으로 묶어버리면 중요한 규범적 차이를 놓치게 됩니다. 그래서 윌리엄 셰어먼은 재산 불복종을 세 가지 유형으로 체계화합니다. 첫째는 흑인의 생명은 소중하다 시위대가 남부연합 동상을 끌어내린 것처럼 표현적 가치를 지닌 재산을 겨냥하는 상징적 재산 불복종으로, 분명히 비폭력에 해당합니다. 둘째는 환경 활동가들이 송유관을 파손하는 것처럼 부당한 관행을 저지하려는 방해적 재산 불복종으로, 원칙상 비폭력이지만 실제 현장에서는 폭력으로 미끄러질 위험이 있습니다. 셋째는 재산 점거인데, 빼앗긴 땅의 회수나 방치된 건물의 재활용은 비폭력과 양립할 수 있지만 단순한 소비재 약탈은 강압과 위협이 따르므로 배제됩니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 네 번째 요건인 처벌 비회피, 즉 체포와 처벌을 기꺼이 감수해야 한다는 기준도 현대 정치철학에서 강한 비판을 받고 있습니다. 델마스와 리빙스턴은 어떤 문제를 제기하나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 전통적 이론가들은 법정에서 유죄를 인정하고 처벌을 받는 장면에 집착하지만, 델마스는 실제 형사사법 현실을 보면 대부분의 불복종자가 재판까지 가지도 못한 채 기소가 취하되거나 유죄 협상으로 끝난다고 지적합니다. 그래서 처벌 수용 대신 단계별 비회피라는 개념을 제안합니다. 거리에서는 체포 위험을 감수하고 응하며, 체포와 입건 과정에서는 절차에 협조하고, 법정에서는 소환에 응해 질서를 지키며 판결을 따르는 식으로 국가와 마주치는 각 단계마다 요구되는 시민적 의무를 세분화한 것입니다. 한편 알렉산더 리빙스턴은 더욱 근본적인 비판을 던집니다. 처벌 수용을 옹호하든 비판하든 시민적 불복종과 범죄적 불복종을 가르는 틀 자체가 인종화된 무죄 관념에 기댄 구금 국가의 문법을 그대로 받아들인다는 것입니다. 그는 미국 구금 국가의 맥락에서 활동가들이 처벌 수용을 거부하고 경찰에 저항하는 움직임을 시민불복종의 새로운 전술적 혁신으로 봐야 한다고 강조합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 마지막 요건인 품위는 언뜻 보면 시위대가 예의 바르고 점잖게 행동해야 한다는 상식적인 요구처럼 들립니다. 그런데 이것이 왜 소수자 시위를 배제하는 기제로 비판받나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 푸시 라이엇이나 액트 업, 퀴어 네이션, 흑인의 생명은 소중하다 활동가들의 시위는 양심적이고 소통적이며 공개적이고 비폭력적이며 처벌도 회피하지 않았지만, 분노를 표출하거나 불쾌감을 주었다는 이유로 시민적이라는 자격을 자주 박탈당했습니다. 비평가들은 품위나 존중 가능성의 정치가 활동가들을 침묵시키는 도구로 쓰인다고 반박합니다. 이와 맞물려 학자들은 최근 미국 민권운동의 역사 기록을 재검토하고 있습니다. 대중의 기억 속에 자리 잡은 민권운동은 과도하게 온건하고 미화된 모습인데, 이 이상화된 잣대를 오늘날의 반인종차별 시위에 들이대면서 현대 활동가들에 대한 대중의 편견을 키운다는 지적입니다. 결국 행위의 외면적 시민성과 행위자의 내면적 법 충실성은 분리될 수 있으며, 최근 이론은 법에 대한 충실성 대신 공론장과의 소통이나 급진적 민주주의 참여를 더 중시하는 방향으로 이동하고 있습니다.</p><h3>Chapter 3. 합법적 항의, 양심적 거부, 그리고 비시민적 불복종</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 지금까지 시민불복종의 내부 요건과 그 균열을 짚어봤는데요, 이제 시야를 조금 넓혀서 시민불복종과 맞닿아 있는 다른 저항 방식들을 구별해 보겠습니다. 흔히 합법적 항의는 법 안쪽, 시민불복종은 법 바깥이라고 단순하게 나누는데, 실제로는 그 경계가 꽤 복잡하게 얽혀 있지 않나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 그렇습니다. 연설이나 청원, 허가된 집회 같은 합법적 항의도 집회 해산 명령이 내려지거나 파업 금지법이 적용되면 순식간에 위법으로 바뀔 수 있습니다. 반대로 합법성과 시민성이 서로 어긋나는 흥미로운 사례도 있는데, 불먼 포즌과 포즌이 부른 비시민적 복종이 대표적입니다. 너무 낮은 제한속도에 항의하려고 일부러 모든 차가 규정 속도를 정확히 맞춰 달려 도로를 마비시키는 것처럼, 법을 과장되게 문자 그대로 준수해서 오히려 질서를 교란하는 전략입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 법을 어기지 않고도 극단적으로 지켜서 저항할 수 있다는 점이 인상적이네요. 그런데 일반 시민이 아니라 공직자나 배심원처럼 공적 역할을 맡은 사람들이 양심에 따라 직무 규칙을 어기는 경우는 어떻게 분류합니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 원문에서는 이것을 규칙 이탈이라고 부르며 시민불복종과 구별합니다. 특정 직무 의무를 어기는 것이 오히려 그 공직의 본래 정신과 목적에 더 부합한다고 판단해 의도적으로 직무를 거부하는 행위입니다. 대표적인 사례가 배심원 무효화입니다. 부당한 법을 위반한 피고인에 대해 배심원들이 유죄 평결을 거부해 사실상 그 법을 무력화하는 것인데, 많은 판사가 법정에서 배심원 무효화를 언급하는 것조차 금지할 만큼 민감한 영역입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 시민불복종과 가장 자주 혼동되는 개념은 아무래도 양심적 거부일 것 같습니다. 두 개념은 어떤 지점에서 갈라지고, 또 어디에서 다시 만나나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 전통적으로는 시민불복종이 공적 영역에서 법 개정을 요구하는 반면, 양심적 거부는 개인적 신념을 지키기 위해 법 적용의 면제만 구하는 사적 행위로 구분해 왔습니다. 여호와의 증인이 국기에 대한 경례를 거부하는 사례처럼, 법 자체가 병역이나 의료 영역에서 양심적 거부를 예외로 허용하는 경우도 있어 반드시 불법인 것도 아닙니다. 다만 징집을 은밀히 피하거나 탈영하는 양심적 회피는 소통 의도가 없어 불복종과 거리가 멀지만, 소로의 인두세 거부처럼 공개적이고 집단적인 양심적 거부는 결과적으로 공적 항의의 성격을 띠면서 시민불복종과의 경계를 흐립니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 은밀하거나 폭력적이거나 재산을 파괴하는 저항 행위들은 어디에 놓아야 합니까? 최근 학자들이 비시민적 불복종이라는 개념을 굳이 따로 분리해서 쓰는 이론적 실익이 무엇인지 궁금합니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 비시민적 불복종은 하나의 단일한 행위 유형이라기보다, 원리적이고 양심적인 불복종 가운데 공개성, 비폭력성, 비회피성, 품위 같은 시민성의 요건을 하나 이상 어긴 행위들을 아우르는 우산 개념입니다. 동물 구조, 사보타주, 낙서, 정부 내부 고발, 핵티비즘 등이 여기 들어갑니다. 학자들이 이 개념을 분리하는 이유는, 자신이 옹호하는 저항을 모두 시민불복종 안에 우겨 넣으려는 개념 확장을 막고, 정당화 여부를 먼저 재단하지 않은 채 각 전술을 있는 그대로 분석하기 위해서입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 실제로 과거에는 꽤 과격했던 운동이 오늘날에는 온건한 시민불복종의 모범으로만 기억되는 경우가 많았잖아요. 원문에서는 에멀린 팽크허스트 사례를 통해 이 점을 강조하던데요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 1913년 연설 자유 아니면 죽음에서 여성참정권 운동가 에멀린 팽크허스트는 스스로를 국가에 맞선 내전의 군인이라고 부르며, 야유와 유리창 파손, 사보타주, 방화, 단식투쟁 같은 전투적 전술을 정면으로 옹호했습니다. 비시민적 불복종이라는 개념을 복원하면, 오늘날 전형적인 시민불복종으로 미화된 여성참정권 운동이나 민권운동 속의 급진적이고 비시민적인 요소들을 지우지 않고 정직하게 복원해 평가할 수 있습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 하지만 비시민적 전술에 이론적 자리를 내주는 것에 대해 강하게 경고하는 목소리도 만만치 않죠. 윌리엄 셰어먼은 어떤 위험을 지적했습니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 셰어먼은 비시민적 불복종의 옹호자들이 비폭력 시위의 압도적 효율성을 입증한 사회과학적 증거를 무시한다고 비판합니다. 비시민적 전술은 잠재적 동맹 세력의 마음을 얻기보다 오히려 소외시켜 운동의 성공 가능성을 깎아먹는다는 것입니다. 더 나아가 상대를 괴롭히고, 적에 대한 폭력을 부추기며, 법을 회피하고 훼손하는 비시민적 전술이 권위주의적 포퓰리즘의 정치적 논리와 선택적 친화성을 띤다고 경고합니다. 즉 권위주의적 포퓰리즘을 견제하기보다 오히려 그 논리를 재생산할 위험이 크다는 지적입니다.</p><h3>Chapter 4. 이민, 디지털, 기후: 현대 현장으로 확장된 불복종</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이제 이론을 현대의 실제 현장으로 옮겨 보겠습니다. 원문은 이민, 디지털, 기후 위기라는 세 영역에서 기존 시민불복종 이론이 어떻게 시험대에 오르는지 살피고 있는데요. 먼저 이민 영역에서는 국경이라는 경계 자체가 기존 개념을 흔들고 있지 않습니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 전통적인 시민불복종은 한 국가 내부의 시민이 자기 나라의 법을 어기는 구도를 전제했습니다. 하지만 이민 불복종에서는 그 틀이 깨집니다. 루이스 카브레라는 이를 초국가적 시민불복종과 세계 시민불복종으로 나눕니다. 헝가리에서 오스트리아로 유럽연합 규정을 어기며 행진하는 난민 신청자나, 지중해에서 자국 정부 법을 어기고 국제법 정신에 따라 난민을 구조하는 활동가들은 초국가적 시민불복종에 해당합니다. 반면 프랑스의 미등록 이주민들이 자신의 사회정치적 배제에 항의하며 점거 농성과 단식을 벌이는 일은 글로벌 체제의 구조적 원칙 자체를 문제 삼는 세계 시민불복종으로 볼 수 있습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 국가 내부에서도 지방정부가 연방정부의 이민법 집행에 협조를 거부하는 보호 도시 선언이나, 시민들이 직접 단속 요원을 감시하는 활동도 나타나고 있죠.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 지방정부가 스스로 보호 도시를 선언하고 연방 이민 당국에 협조하지 않는 것은 공직자의 규칙 이탈과 맞닿아 있는 공식적 또는 지방정부 차원의 불복종입니다. 또한 최근 미국에서 이민 단속 요원이 대거 투입되자 수만 명의 일반 시민이 요원들의 근무 활동을 체계적으로 관찰하고 기록해 지역사회에 알리는 활동이 확산했는데, 원문은 이것이 불법 행위는 아니지만 철학적 주목이 필요한 풀뿌리 대응이라고 짚습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 두 번째 현장인 디지털 공간으로 가 보겠습니다. 온라인에서는 디도스 공격이나 해킹처럼 비대면적이고 익명적인 행동이 많아서 기존 요건을 적용하기가 쉽지 않아 보입니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그래서 원문은 논쟁을 정리하기 위해 디지털 불복종을 세 가지 차원으로 나눕니다. 첫째는 디지털 기술을 조직화, 기록, 모금의 도구로 쓰는 경우로, 흑인의 생명은 소중하다 운동이 소셜미디어와 크라우드펀딩, 경찰 감시 앱을 활용한 사례가 대표적입니다. 둘째는 디지털 공간 자체를 투쟁의 무대이자 목표로 삼는 경우인데, 2012년 온라인 표현의 자유를 위협한다며 미국 저작권 강화 법안에 반대해 웹사이트들이 벌인 공동 행동이 여기 해당합니다. 셋째는 디도스나 웹 변조, 해킹처럼 고유한 디지털 전략을 쓰는 경우로, 노 보더 네트워크가 루프트한자의 가짜 웹사이트를 만들어 추방 클래스를 풍자한 사례가 있습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 학술 논문과 소프트웨어의 자유로운 공유를 내건 오픈액세스 운동이나, 최근 인공지능 데이터센터를 둘러싼 저항은 이 분류에서 어디에 해당합니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 오픈액세스 운동은 이 세 가지 차원을 모두 결합한 전형적인 사례입니다. 네트워크로 조직하고, 자유로운 인터넷을 지향하며, 저작권이 걸린 자료를 불법 다운로드하고 공유하는 디지털 전략까지 구사합니다. 한편 인공지능 시스템도 새로운 저항의 표적이 되고 있습니다. 데이터센터 건설을 막는 풀뿌리 운동이 여기도 안 되고 어디도 안 된다는 구호로 확산하고 있고, 챗지피티 구독을 해지하자는 불매운동도 벌어지고 있습니다. 일부 논자들은 인공지능 학습 데이터에 잘못된 정보를 심는 데이터 오염을 새로운 시민불복종으로 보려 하지만, 인터넷에 허위 정보를 올리는 일 자체는 합법인 경우가 많아 개인용 데이터 오염 도구를 쓰는 사례가 불복종에 더 가깝다는 분석도 나옵니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 마지막으로 기후 불복종은 어떤 특징을 보입니까? 학생들의 등교 거부부터 과격한 시설 파괴 주장까지 스펙트럼이 아주 넓어졌는데요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 기후 불복종은 지구적이고 세대 간 정의의 문제를 정면으로 제기한다는 점이 뚜렷합니다. 그레타 툰베리의 등교 거부에서 시작된 미래를 위한 금요일 운동은 2019년 한 해에만 120개국에서 약 180만 명의 학생을 거리로 불러모았습니다. 멸종반란은 다리와 광장을 봉쇄했고, 프랑스의 대지 봉기는 대형 저수지와 시멘트 공장을 점거하고 사보타주했습니다. 주목할 변화는 안드레아스 말름이 자신의 책에서 선언적 시민불복종은 이미 실패했다며 화석연료 인프라에 대한 표적 파괴를 주장하고 나선 것입니다. 과거 생태주의자들이 민주주의의 변두리에서 자연 중심적 사보타주를 벌였다면, 오늘날 기후 불복종은 정부가 스스로 내건 기후 약속을 어긴 데 대한 민주적 정당성 투쟁의 한복판에 서 있습니다.</p><h3>Chapter 5. 정당화 조건, 비폭력 성공률 수치, 그리고 현실주의적 시각</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이제 시민불복종을 어떻게 정당화할 수 있는가라는 핵심 질문으로 넘어가 보겠습니다. 고전적 자유주의 철학에서는 법을 지켜야 할 도덕적 의무, 즉 정치적 의무를 전제로 하기 때문에 불복종에 엄격한 조건을 달았죠. 존 롤스가 제시한 세 가지 정당화 조건은 무엇이고, 오늘날 어떤 비판을 받고 있습니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 롤스는 시민불복종이 사회를 불안정하게 만들 위험이 있으므로 세 가지 조건을 충족해야 한다고 보았습니다. 첫째, 인종 분리처럼 모두가 공유하는 정의의 원칙을 위반하는 심각하고 장기적인 부정의를 겨냥해야 한다는 것입니다. 하지만 비평가들은 이 조건이 세계시민주의나 동물권처럼 아직 다수가 공유하지 않는 진보적 가치를 배제하며, 정의와 정책의 경계도 임의적이라고 반박합니다. 둘째는 합법적 통로를 다 써본 뒤 최후의 수단으로만 써야 한다는 조건인데, 현실에서 언제 최후의 수단에 도달했는지 판별하기 어렵다는 한계가 있습니다. 셋째는 여러 소수 집단이 동시다발적으로 저항해 사회 혼란을 키우지 않도록 서로 조율해야 한다는 조건이지만, 실제로는 조율할 시간이나 기회가 없거나 다른 집단이 협조하지 않는 상황도 많습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 아예 시민불복종이 원칙적으로 그르다는 전제 자체를 버리는 흐름도 생겼다고요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 원문은 최근 연구의 흐름을 무정부주의적 전환이라고 부릅니다. 존 시먼스의 비판 이후 법에 복종할 보편적 도덕 의무가 과연 성립하는지에 대한 회의가 커졌기 때문입니다. 킴벌리 브라운리나 로빈 셀리카테스 같은 학자들은 불복종을 추정상 잘못된 행위로 보지 않고 출발하며, 캔디스 델마스는 오히려 비이상적 상황에서는 불의에 저항하고 불복종하는 것 자체가 우리의 정치적 의무에 포함된다고 주장합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 규범적 논쟁 못지않게 실제 효과가 있는지 따져보는 실증 연구도 중요할 텐데요. 에리카 체노웨스와 마리아 스테판의 유명한 분석 수치는 무엇을 보여줬고, 그 이후의 후속 연구에서는 상황이 어떻게 바뀌었습니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 체노웨스와 스테판은 2011년 연구에서 1900년부터 2006년까지 벌어진 323건의 시민 저항 캠페인을 통계적으로 분석했습니다. 그 결과 주로 비폭력으로 전개된 캠페인이 폭력적 캠페인보다 거의 두 배 높은 성공률을 기록했습니다. 비폭력 전략이 대중 참여의 문턱을 낮추고, 진압에 동원된 군경이나 보안군이 잔혹한 진압을 주저하거나 이탈하게 만들기 때문입니다. 그런데 체노웨스의 2022년 후속 연구는 전혀 다른 경고를 던집니다. 2006년 이후 대중 동원은 늘었지만 비폭력 저항의 성공률은 급락했다는 것입니다. 원인은 디지털 감시와 탄압, 정치적 양극화를 파고드는 분열 통치, 선전과 허위 정보 같은 스마트 탄압 기술의 확산으로 분석됩니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 성공률 수치가 달라지긴 했지만, 여전히 철학자들은 시민불복종이 민주주의 자체에 지닌 고유한 가치를 강조하죠. 하버마스의 리트머스 시험지 명제와 최근의 정치적 현실주의 관점은 어떻게 다릅니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 하버마스는 시민불복종을 민주적 정당성의 수호자로 부르며, 국가가 시민불복종을 어떻게 다루느냐가 그 입헌민주주의의 정치 문화 성숙도를 재는 리트머스 시험지라고 말했습니다. 이를 이어받은 민주주의 이론가들은 불복종이 소외된 의제를 공론장에 올려놓고, 참여자들의 민주적 역량을 키우는 실천이라고 봅니다. 반면 정치적 현실주의자들은 자유주의나 민주주의 이론이 지나치게 하향식이고 합리적 설득에만 기대고 있다고 비판합니다. 카루나 만테나는 간디와 킹의 비폭력을 분석하며 피억압자의 존엄 회복, 안정적 정치 결과, 규율을 통한 상대 설득이라는 세 가지 현실주의적 면모를 짚었고, 앤드루 사블은 시민불복종을 복종과 혁명 사이에 놓인 정치적 기술로 보았습니다. 또 로버트 접은 정치 권위를 정당하거나 정당하지 않다는 이분법으로 보지 말고 여러 영역으로 분해해 분석해야 한다고 제안합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 위에서 이론을 내려보내는 대신 거리의 실천에서 배우자는 하향식 탈피, 즉 현장 기반 규범 이론도 강조되고 있는데, 여기에도 주의할 점이 있다고요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 현장 기반 규범 이론은 경험적 정치 현실과 다양한 목소리에 귀 기울이는 방법론입니다. 하지만 글렌 쿨타드나 얀 알라르 트랑블레 같은 학자들은 이런 상향식 접근조차 선주민의 땅과 물에 뿌리 둔 고유한 지식 체계를 독자적 지적 전통으로 존중하지 않고, 그저 이론에 끼워 맞출 데이터처럼 취급하면 정착민 식민주의적 인식론을 되풀이할 위험이 있다고 지적합니다.</p><h3>Chapter 6. 국가의 대응과 반자유주의적 불복종이라는 새 과제</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이제 시선을 행위자에서 국가로 돌려 보겠습니다. 시민불복종이 발생했을 때 경찰, 검찰, 법원은 어떤 기준으로 대응하고 처벌해야 할까요? 직관적으로는 양심적인 저항이니 일반 범죄보다 가볍게 처벌해야 할 것 같지만, 법의 평등한 적용을 중시하는 반론도 만만치 않을 듯합니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 형법의 기능을 비례성과 억지력에서 찾는 견해는 동등 처벌을 강조합니다. 켄트 그린월트는 무단침입을 금지하는 법을 항의 목적으로 어겼든 사익을 위해 어겼든 똑같이 책임을 져야 한다고 봅니다. 정당한 위법 행위를 면책하는 기준을 두면 정당하지 못한 위법까지 놓치게 되고, 시민들이 이를 오해해 규범 준수 의식이 약화될 수 있기 때문입니다. 앤드루 사블도 현실주의적 관점에서 깊은 양심적 신념이 있든 없든 똑같이 처벌해야 피고인들이 선처를 바라고 거짓으로 신념을 꾸며내는 유인을 막을 수 있다고 주장합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그린월트는 오히려 일반 범죄보다 더 무겁게 처벌해야 할 논거도 거론했지요. 반대로 자유주의나 민주주의 모델에서는 국가가 관용을 베풀어야 한다고 보는데, 그 근거는 무엇입니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 일부에서는 불복종자가 자신의 도덕적 판단을 민주적 결정보다 우위에 두고 공개적으로 법을 어겨 모방과 확산을 부를 수 있다는 점에서 가중 처벌 가능성까지 언급합니다. 하지만 로널드 드워킨과 하버마스 같은 학자들은 시민불복종이 민주주의의 결함을 교정하는 공공재이기 때문에 국가에 관용을 베풀 특별한 책임이 있다고 봅니다. 드워킨은 검찰이 기소 재량을 활용해 아예 기소하지 않거나 가장 가벼운 혐의만 적용하고, 법원도 불복종자와 공개적으로 대화한 뒤 공소를 기각하거나 가벼운 형을 선고해야 한다고 제안합니다. 다만 법관에게 불복종 사유의 가치를 평가하게 맡기면, 오히려 지배 계층의 이해관계에 따라 불복종자에게 불리한 편향적 판결이 내려질 위험이 있다는 지적도 뒤따릅니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 관용을 넘어 아예 시민불복종을 할 권리가 존재하는지에 대해서도 학자들의 근거가 엇갈립니다. 드워킨, 조지프 라즈, 데이비드 레프코위츠, 킴벌리 브라운리는 각자 어떤 논리를 내세웁니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 드워킨은 양심의 자유와 표현의 자유를 근거로 약한 의미의 법 위반 권리를 인정합니다. 정부가 불복종을 제지할 권리는 여전히 있지만, 개인이 양심이 금하는 법을 거부할 때는 존중받아야 한다는 뜻입니다. 반면 라즈는 체제의 성격을 엄격히 따집니다. 정치적 참여 권리가 법으로 충분히 보장되는 자유주의 국가에서는 불복종권이 성립하지 않고, 그런 권리를 억압하는 비자유주의 국가에서만 잃어버린 참여권을 되찾기 위한 불복종권이 생긴다고 봅니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 라즈의 기준이라면 자유민주주의 국가에서는 불복종할 권리를 말하기 어렵겠군요. 레프코위츠와 브라운리는 이 한계를 어떻게 돌파합니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 레프코위츠는 자유민주주의에서도 소수자는 시간과 자원 제약 때문에 토론에서 밀릴 수 있다고 지적합니다. 따라서 정치적 참여권에는 표결이 끝난 뒤에도 결정을 계속 이의 제기할 권리, 즉 적절히 절제된 시민불복종이 포함되어야 한다고 봅니다. 브라운리는 한 걸음 더 나아가 정치 참여권이 아니라 진지하고 깊은 신념에 따라 반대할 양심의 권리 자체를 불복종권의 독립된 토대로 삼습니다. 또한 현실 사회는 자유주의와 비자유주의의 이분법이 아니라 스펙트럼 위에 놓여 있으며, 오늘날처럼 후퇴하는 민주주의나 선거 독재 같은 혼합 체제에서는 불복종권의 정당성이 더욱 분명해진다는 반론도 제기됩니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 법정의 판단만큼 현장에서 불복종자를 가장 먼저 만나는 경찰의 대응과 법정 항변권도 중요한 제도적 쟁점일 것 같습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 윌리엄 스미스는 시위를 차단하고 진압하는 대신 협력해 안전하게 의견을 표현하도록 돕는 공화주의적 수용 치안 철학을 제시합니다. 경찰과 활동가가 소통 채널을 열고 사전 협의된 체포 같은 방식을 택해야 한다는 것입니다. 법정 항변권과 관련해 브라운리는 두 가지 방어 수단을 제안합니다. 하나는 깊고 진지한 신념 때문에 행위가 정당하다고 믿었다는 점을 참작하는 신념의 요구라는 면책 항변이고, 다른 하나는 기본적 필요에 대한 위협을 막기 위한 합리적이고 최소한의 대응이었음을 주장하는 필요성 항변입니다. 다만 지금까지 법원은 반전이나 기후 활동가들의 필요성 항변을 대체로 기각해 왔고, 유럽에서는 오히려 표현의 자유를 근거로 삼는 쪽이 재판에서 더 나은 가능성을 보이고 있습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이처럼 자유민주주의 내부의 제도를 정비하는 논의가 풍성하지만, 리뷰의 결론은 기존 이론이 아직 충분히 다루지 못한 두 가지 큰 과제를 남기고 끝을 맺지요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 첫째는 홍콩의 민주화 시위처럼 권위주의적이고 정당성이 없는 체제에서의 불복종입니다. 이런 맥락에서는 법 위반이 애초에 잘못이라고 추정할 이유가 없으므로, 억압적 환경에서 비시민적이고 물리적인 전술을 어디까지 정당화할 수 있는지 전략적·전술적 기준을 새로 물어야 합니다. 둘째는 자유민주주의 내부에서 나타나는 반민주적·반자유주의적 불복종입니다. 차별금지법 준수 거부나 재생산 서비스 및 코로나 방역 같은 공중보건 조치에 맞선 불복종이 대표적입니다. 기존 자유주의와 민주주의 이론은 주로 정의롭고 공익적인 목표의 저항을 상정했기 때문에, 보수적 반동 운동이나 반대 운동의 불복종까지 포괄해 평가할 새로운 렌즈가 필요하다고 저자들은 결론짓습니다.</p><h3>클로징</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 캔디스 델마스와 킴벌리 브라운리의 리뷰를 통해 소로와 롤스의 고전적 모델에서 비시민적 불복종, 현대적 현장, 그리고 국가 대응까지 짚어 보았습니다. 마지막으로 이 문헌이 남긴 핵심 메시지를 정리해 주시겠습니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 시민불복종은 단순한 범죄나 반란이 아니라 공적 정당성을 점검하고 민주적 역량을 살려 온 실천입니다. 따라서 과거 민권운동을 미화된 기준으로 삼아 오늘날의 저항을 깎아내리는 시각을 경계해야 합니다. 또한 자유주의 표준 모델의 5가지 시민성 요건과 처벌 감수 의무를 절대화하지 말고, 비시민적 불복종과 수용 치안, 법정 항변권처럼 현실의 권력 구조와 형사사법 절차에 맞는 재구성이 필요합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 결국 권위주의 체제에서의 저항부터 자유민주주의 내부의 반자유주의적 불복종까지 함께 설명할 수 있는 더 넓은 이론적 틀이 앞으로의 과제라는 점을 확인하며 오늘 브리핑을 마치겠습니다.</p></div></details>
+      </main>
+    </article>
+  </div>
+
+  <script>
+(function(){
+  var modeBtn = document.getElementById('color-mode-btn');
+  if (modeBtn) {
+    modeBtn.addEventListener('click', function(){
+      var root = document.documentElement;
+      var current = root.getAttribute('data-color-mode');
+      var isDark = current ? current === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var next = isDark ? 'light' : 'dark';
+      root.setAttribute('data-color-mode', next);
+      try { localStorage.setItem('briefing-color-mode', next); } catch (e) {}
+    });
+  }
+  document.querySelectorAll('[data-copy-rss]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var url = btn.getAttribute('data-copy-rss');
+      if (!url || !navigator.clipboard) return;
+      var orig = btn.textContent;
+      navigator.clipboard.writeText(url).then(function(){
+        btn.textContent = 'RSS 주소 복사됨';
+        setTimeout(function(){ btn.textContent = orig; }, 1800);
+      });
+    });
+  });
+  document.querySelectorAll('[data-speed]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var rate = parseFloat(btn.getAttribute('data-speed') || '1');
+      var container = btn.closest('.audio-deck') || document;
+      var audio = container.querySelector('audio');
+      if (audio) audio.playbackRate = rate;
+      container.querySelectorAll('[data-speed]').forEach(function(b){
+        b.classList.toggle('active', b === btn);
+      });
+    });
+  });
+})();
+</script>
+  <script>
+  (function(){
+    var bar = document.getElementById('reading-progress');
+    window.addEventListener('scroll', function(){
+      if (!bar) return;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - doc.clientHeight;
+      bar.style.width = max > 0 ? Math.min(100, (doc.scrollTop / max) * 100) + '%' : '0%';
+    }, { passive: true });
+
+    var tocList = document.getElementById('toc-list');
+    var mainEl = document.getElementById('article-main');
+    if (tocList && mainEl) {
+      var secs = Array.prototype.slice.call(mainEl.querySelectorAll('section, details.transcript'));
+      var links = [];
+      secs.forEach(function(sec, idx){
+        if (!sec.id) sec.id = 'auto-sec-' + (idx + 1);
+        var label = sec.getAttribute('data-toc');
+        if (!label) {
+          var h = sec.querySelector('h2, summary');
+          label = h ? h.textContent.replace(/^[^가-힣a-zA-Z0-9]+/, '').trim() : ('섹션 ' + (idx + 1));
+        }
+        if (label.length > 22) label = label.slice(0, 22) + '…';
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.className = 'toc-link';
+        a.href = '#' + sec.id;
+        a.textContent = label;
+        li.appendChild(a);
+        tocList.appendChild(li);
+        links.push({ sec: sec, link: a });
+      });
+
+      if ('IntersectionObserver' in window && links.length) {
+        var obs = new IntersectionObserver(function(entries){
+          entries.forEach(function(entry){
+            if (entry.isIntersecting) {
+              links.forEach(function(item){
+                item.link.classList.toggle('active', item.sec === entry.target);
+              });
+            }
+          });
+        }, { rootMargin: '-15% 0px -72% 0px' });
+        links.forEach(function(item){ obs.observe(item.sec); });
+      }
+    }
+
+    var tf = document.getElementById('transcript-search');
+    if (tf) {
+      tf.addEventListener('input', function(){
+        var q = tf.value.trim().toLowerCase();
+        document.querySelectorAll('.transcript-body .turn').forEach(function(p){
+          p.classList.toggle('hidden', Boolean(q) && p.textContent.toLowerCase().indexOf(q) === -1);
+        });
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

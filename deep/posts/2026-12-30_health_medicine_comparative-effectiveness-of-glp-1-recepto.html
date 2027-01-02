@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[의학·건강·장수] 제2형 당뇨병에서 15종 GLP-1 수용체 작용제의 혈당·체중·지질 개선 효과 비교 | 2026.12.30 — Deep Dive Knowledge Briefing</title>
+  <link rel="alternate" type="application/rss+xml" title="Deep Dive Knowledge Briefing" href="../feed.xml" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" />
+  <script>
+(function(){
+  try {
+    var saved = localStorage.getItem('briefing-color-mode');
+    if (saved === 'dark' || saved === 'light') {
+      document.documentElement.setAttribute('data-color-mode', saved);
+    }
+  } catch (e) {}
+})();
+</script>
+  <style>
+    
+    :root {
+      --surface-page: #F5F7FA;
+      --surface-sheet: #FFFFFF;
+      --surface-subtle: #EDF1F6;
+      --ink-primary: #0F172A;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --accent: #1E40AF;
+      --accent-hover: #1E3A8A;
+      --accent-soft: #EBF2FF;
+      --speaker-alt: #0F766E;
+      --border: #D8E0EA;
+      --border-strong: #BAC6D6;
+      --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --font-serif: "Noto Serif KR", Georgia, serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) {
+        --surface-page: #0B1018;
+        --surface-sheet: #121A26;
+        --surface-subtle: #1A2434;
+        --ink-primary: #E6EDF6;
+        --ink-secondary: #B4C2D4;
+        --ink-muted: #7C8FA6;
+        --accent: #7FB3FF;
+        --accent-hover: #A5C8FF;
+        --accent-soft: #172742;
+        --speaker-alt: #5EEAD4;
+        --border: #233044;
+        --border-strong: #33455F;
+      }
+    }
+    :root[data-color-mode="dark"] {
+      --surface-page: #0B1018;
+      --surface-sheet: #121A26;
+      --surface-subtle: #1A2434;
+      --ink-primary: #E6EDF6;
+      --ink-secondary: #B4C2D4;
+      --ink-muted: #7C8FA6;
+      --accent: #7FB3FF;
+      --accent-hover: #A5C8FF;
+      --accent-soft: #172742;
+      --speaker-alt: #5EEAD4;
+      --border: #233044;
+      --border-strong: #33455F;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      line-height: 1.78;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); text-decoration: underline; }
+    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .masthead {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .masthead-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .channel-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface-subtle);
+      padding: 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .channel-tab {
+      padding: 0.38rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-decoration: none;
+    }
+    .channel-tab:hover { color: var(--ink-primary); text-decoration: none; }
+    .channel-tab.active {
+      background: var(--surface-sheet);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .masthead-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.36rem 0.72rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tool-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+    .app-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem 1.25rem;
+      background: var(--surface-sheet);
+      border: 1px solid var(--border-strong);
+      border-left: 3.5px solid var(--accent);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.35rem;
+    }
+    .app-banner-body { flex: 1 1 320px; min-width: 0; }
+    .app-banner-eyebrow {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0.14rem 0.48rem;
+      border-radius: 4px;
+      margin-bottom: 0.35rem;
+    }
+    .app-banner-title {
+      margin: 0 0 0.25rem;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      letter-spacing: -0.01em;
+    }
+    .app-banner-desc {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+    .app-download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      white-space: nowrap;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.52rem 0.95rem;
+      border-radius: 7px;
+      text-decoration: none;
+      transition: opacity 120ms ease;
+    }
+    .app-download-btn:hover { opacity: 0.9; text-decoration: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .app-download-btn { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .app-download-btn { color: #0B1018; }
+    @media (max-width: 600px) {
+      .app-download-btn { width: 100%; justify-content: center; }
+    }
+
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      background: transparent; z-index: 40; pointer-events: none;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; background: var(--accent);
+      transition: width 80ms linear;
+    }
+    .reader-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.25rem;
+    }
+    @media (min-width: 1040px) {
+      .reader-shell {
+        grid-template-columns: 210px minmax(0, 740px);
+        justify-content: space-between;
+        align-items: start;
+      }
+    }
+    .toc-rail {
+      display: none;
+    }
+    @media (min-width: 1040px) {
+      .toc-rail {
+        display: block;
+        position: sticky;
+        top: 1.5rem;
+        padding-right: 0.75rem;
+        border-right: 1px solid var(--border);
+      }
+    }
+    .toc-heading {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin: 0 0 0.65rem;
+    }
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .toc-link {
+      display: block;
+      font-size: 0.83rem;
+      line-height: 1.4;
+      color: var(--ink-muted);
+      padding: 0.25rem 0.45rem;
+      border-radius: 5px;
+      text-decoration: none;
+    }
+    .toc-link:hover { color: var(--ink-primary); text-decoration: none; background: var(--surface-subtle); }
+    .toc-link.active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .paper-sheet {
+      background: var(--surface-sheet);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.25rem 2.25rem 2.75rem;
+    }
+    @media (max-width: 640px) {
+      .paper-sheet { padding: 1.4rem 1.15rem 2rem; border-radius: 10px; }
+    }
+    .date-meta {
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      margin-bottom: 0.55rem;
+    }
+    h1 {
+      font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+      line-height: 1.32;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.9rem;
+      color: var(--ink-primary);
+    }
+    .meta-tags, .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0.75rem 0 0.9rem;
+    }
+    .tag, .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.22rem 0.62rem;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+    .tag.primary, .badge:first-child {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+    .tag.muted, .badge.outline {
+      background: transparent;
+      color: var(--ink-muted);
+    }
+    .wos-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.1rem 0.44rem;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      vertical-align: middle;
+    }
+    .subtitle {
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      line-height: 1.7;
+      color: var(--ink-secondary);
+      margin: 0.6rem 0 1.4rem;
+    }
+    .audio-deck {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.05rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+    .audio-deck-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .audio-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+    .speed-group { display: inline-flex; gap: 0.25rem; }
+    .speed-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.18rem 0.48rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .speed-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .speed-btn.active { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .speed-btn.active { color: #0B1018; }
+    audio { width: 100%; height: 38px; display: block; }
+    main { max-width: 68ch; }
+    .tldr-box {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 1.05rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0 2rem;
+    }
+    .tldr-box h2 {
+      margin: 0 0 0.55rem;
+      padding: 0;
+      border: none;
+      font-size: 1.02rem;
+      color: var(--accent);
+    }
+    .tldr-box ul { margin: 0; padding-left: 1.2rem; }
+    .tldr-box li { margin-bottom: 0.4rem; }
+    .tldr-box li:last-child { margin-bottom: 0; }
+    section { margin: 2.15rem 0; scroll-margin-top: 1.2rem; }
+    section > h2 {
+      font-size: 1.2rem;
+      letter-spacing: -0.015em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+      margin: 0 0 0.95rem;
+      color: var(--ink-primary);
+    }
+    section p { margin: 0 0 0.9rem; color: var(--ink-primary); }
+    section p:last-child { margin-bottom: 0; }
+    .body-sec {
+      margin: 1.4rem 0;
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--border);
+    }
+    .body-sec h3 {
+      font-size: 1.04rem;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .sec-idx { color: var(--accent); margin-right: 0.2rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    .analysis-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: 2px solid var(--border-strong);
+    }
+    .analysis-table th, .analysis-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 0.85rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .analysis-table thead th {
+      background: var(--surface-subtle);
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .analysis-table tbody th {
+      width: 27%;
+      font-weight: 600;
+      color: var(--ink-primary);
+      background: transparent;
+    }
+    .quote-block {
+      background: var(--surface-subtle);
+      border-left: 3px solid var(--border-strong);
+      margin: 1.1rem 0;
+      padding: 1rem 1.2rem;
+      border-radius: 0 8px 8px 0;
+    }
+    .quote-en {
+      font-family: var(--font-serif);
+      font-size: 0.96rem;
+      line-height: 1.68;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .quote-kr {
+      font-size: 0.94rem;
+      margin: 0 0 0.4rem;
+      color: var(--ink-secondary);
+    }
+    .quote-block footer {
+      font-size: 0.81rem;
+      color: var(--ink-muted);
+    }
+    .chapter-list, .source-list { padding-left: 1.25rem; }
+    .chapter-list li, .source-list li { margin-bottom: 0.45rem; }
+    .src-venue, .sep { color: var(--ink-muted); }
+    .usage-meta {
+      margin-top: 2rem;
+      padding-top: 0.9rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+    .transcript {
+      margin-top: 2.5rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+    .transcript summary {
+      cursor: pointer;
+      padding: 0.95rem 1.15rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--ink-primary);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .transcript summary::-webkit-details-marker { display: none; }
+    .transcript summary::after {
+      content: "펼치기";
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .transcript[open] summary::after { content: "접기"; }
+    .transcript-body {
+      padding: 0.25rem 1.2rem 1.35rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .transcript-filter {
+      width: 100%;
+      margin: 0.9rem 0 1rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    .cast-box {
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin: 0.85rem 0 1.2rem;
+      font-size: 0.88rem;
+    }
+    .cast-reason { color: var(--ink-muted); font-size: 0.83rem; margin-top: 0.2rem; }
+    .transcript-body h3 {
+      font-size: 1rem;
+      margin: 1.4rem 0 0.6rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .turn { margin: 0.7rem 0; line-height: 1.74; font-size: 0.94rem; }
+    .turn.hidden { display: none; }
+    .speaker {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-right: 0.4rem;
+    }
+    .speaker.s2 { color: var(--speaker-alt); }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="reading-progress"></div></div>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <nav class="channel-tabs" aria-label="브리핑 채널 전환">
+        <a class="channel-tab" href="../../index.html">글로벌 모닝 뉴스</a>
+        <a class="channel-tab active" href="../index.html">Deep Dive 심층 연구</a>
+      </nav>
+      <div class="masthead-tools">
+        <button type="button" class="tool-btn" data-copy-rss="https://dndlr56.github.io/nyt-briefing/deep/feed.xml">RSS 주소 복사</button>
+        <button type="button" class="tool-btn" id="color-mode-btn">화면 테마 전환</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="reader-shell">
+    <aside class="toc-rail" aria-label="문서 목차">
+      <a class="back-link" href="../index.html">아카이브 목록으로</a>
+      <p class="toc-heading">문서 구성</p>
+      <ul class="toc-list" id="toc-list"></ul>
+    </aside>
+
+    <article class="paper-sheet">
+      <header>
+        <div class="date-meta">2026년 12월 30일 (Wed) KST</div>
+        <h1>제2형 당뇨병에서 15종 GLP-1 수용체 작용제의 혈당·체중·지질 개선 효과 비교</h1>
+      </header>
+      <div class="audio-deck">
+          <div class="audio-deck-top">
+            <span class="audio-title">오디오 브리핑 / 2인 대화 (지수(진행), 현수(해설)) (00:20:47)</span>
+            <div class="speed-group" role="group" aria-label="재생 배속">
+              <button type="button" class="speed-btn active" data-speed="1">1.0x</button>
+              <button type="button" class="speed-btn" data-speed="1.25">1.25x</button>
+              <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
+              <button type="button" class="speed-btn" data-speed="1.75">1.75x</button>
+            </div>
+          </div>
+          <audio controls preload="metadata" src="../episodes/deep_dive_2026-12-30_health_medicine_175410.mp3"></audio>
+        </div>
+      <main id="article-main">
+        <div class="meta-tags">
+  <span class="tag primary">🫀 의학·건강·장수</span>
+  <span class="tag">대사건강·GLP-1·약물치료</span>
+  <span class="tag muted">1편 심층 분석</span>
+</div>
+<p class="subtitle">성인 39,246명이 참여한 무작위 대조시험 76건의 네트워크 메타분석 결과, 혈당 조절은 터제파타이드, 체중 감량은 카그리세마가 가장 우수했으나 고용량 투여 시 위장관 이상반응 위험이 뚜렷하게 높았다.</p>
+
+
+<section id="sec-tldr" class="tldr-box" data-toc="핵심 요약">
+  <h2>핵심 요약</h2>
+  <ul><li>전 세계 58개국에서 성인 제2형 당뇨병 환자 39,246명을 대상으로 수행된 무작위 대조시험 76건을 통합 분석해, 최신 후보물질을 포함한 GLP-1 수용체 작용제 15종의 효능과 안전성을 위약 대비로 직접·간접 비교했다.</li><li>혈당 조절에서는 터제파타이드가 당화혈색소(-2.10%, SUCRA 94.2%)와 공복혈당(-3.12 mmol/L, SUCRA 97.2%)을 모두 가장 크게 낮췄으며, 체중 감량에서는 세마글루타이드와 카그릴린타이드 복합제인 카그리세마(-14.03 kg)가 가장 큰 폭의 감소를 보였다.</li><li>지질 프로필에서는 세마글루타이드만 LDL 콜레스테롤(-0.16 mmol/L)과 총콜레스테롤(-0.48 mmol/L)을 유의하게 낮췄고, PEG-록세나타이드는 유일하게 HDL 콜레스테롤(+0.16 mmol/L)을 높였으며, ITCA 650(-1.59 mmol/L)과 터제파타이드(-0.89 mmol/L)는 중성지방을 감소시켰다.</li><li>이중·삼중 작용제가 단일 작용제보다 전반적으로 우월했으나, 용량이 높아질수록 위장관 이상반응 위험이 증가했고 터제파타이드 15 mg은 이상반응으로 인한 치료 중단 오즈비가 2.26배에 달해 효능과 내약성 간의 균형이 핵심 과제로 확인됐다.</li></ul>
+</section>
+
+<section id="sec-1" data-toc="1. 핵심 문제의식 및 테제">
+  <h2>1. 핵심 문제의식 및 테제</h2>
+  <p>전 세계 당뇨병 환자는 4억 7,600만 명에 달하며 이 가운데 4억 6,300만 명이 제2형 당뇨병을 앓고 있다. 티아졸리딘디온, 설포닐유레아, 인슐린 같은 기존 약물치료는 저혈당과 체중 증가라는 뚜렷한 부작용이 있어 혈당 목표 달성을 가로막아 왔다. 이에 비해 GLP-1 수용체 작용제는 고혈당 상태에서 인슐린 분비를 촉진하고 글루카곤 분비를 억제하며, 위 배출을 지연시켜 식후 혈당 급등을 막고 열량 섭취와 체중을 동시에 줄이는 기전으로 주목받고 있다.</p><p>하지만 약물마다 약동학 특성, 효능, 이상반응 발생률, 투여 요구사항이 다르며, 오포글리프론·레타트루타이드·카그리세마 같은 신약이 잇따라 등장하면서 기존 네트워크 메타분석만으로는 최신 임상 근거를 반영하기 어려워졌다. 이에 연구진은 규제 당국 승인 약물 8종과 개발 중인 후보물질 7종을 포함한 총 15종의 GLP-1 수용체 작용제를 통합 비교해, 혈당 조절·체중 관리·지질 프로필·안전성 측면의 우열과 용량·투여 기간별 차이를 규명하고자 했다.</p>
+</section>
+
+<section id="sec-2" data-toc="2. 연구 설계 및 검증 구조">
+  <h2>2. 연구 설계 및 검증 구조</h2>
+  <p>연구진은 PROSPERO(CRD42022342845)에 사전 등록하고 PRISMA 2020 및 PRISMA-NMA 지침을 따라 PubMed, Web of Science, CENTRAL, Embase를 데이터베이스 개설 시점부터 2023년 8월 19일까지 검색했다. 초기 문헌 16,316건 중 원문 483건을 검토해, 성인(18~65세) 제2형 당뇨병 환자를 대상으로 최소 12주 이상 추적 관찰하고 위약 또는 다른 GLP-1 수용체 작용제와 비교한 무작위 대조시험 76건을 최종 선정했다. 교차 설계 연구, 위약군 없이 다른 계열 약물과 비열등성을 비교한 연구, 개발이 중단된 타스포글루타이드 연구, 비영어 문헌은 제외했다.</p><p>통계 합성은 Stata 17의 MVMETA 명령어를 이용한 빈도주의적 다변량 랜덤효과 네트워크 메타분석으로 수행했으며, 연속형 결과는 평균 차이로, 이상반응 같은 이분형 결과는 오즈비로 산출하고 누적순위곡선하면적(SUCRA)으로 순위를 매겼다. 근거 신뢰도는 CINeMA 프레임워크로 평가했고 비뚤림 위험은 코크란 RoB 2.0 도구를 적용했다. 전반적으로 이질성(τ²)은 대부분 낮거나 중저 수준이었고 이행성 가정과 깔때기 그림 대칭성도 충족됐다. 다만 전체 76건 중 선택 보고 비뚤림이 56건(74%)에서 확인됐고, 10건(13%)은 전체 비뚤림 위험이 높았으며, 허리둘레 결과에서는 비일관성 검정(P=0.07)에 대한 주의가 필요했다.</p>
+</section>
+
+<section id="sec-3" data-toc="3. 본문 핵심 분석 및 메커니즘">
+  <h2>3. 본문 핵심 분석 및 메커니즘</h2>
+  <div class='body-sec'><h3><span class='sec-idx'>1.</span> 연구 대상 76건의 특성과 15종 약물 구성</h3><p>최종 포함된 무작위 대조시험 76건은 58개 국가·지역에서 수행됐고, 개별 연구 표본 크기는 29명에서 1,878명까지 분포했다. 중재 기간은 12주에서 78주 사이였으며, 참가자의 평균 연령은 56.79세(표준편차 9.59), 남성 비율은 54.06%, 평균 당뇨병 유병 기간은 8.47년(표준편차 6.46)이었다. 기저 시점 평균 체질량지수는 31.73(표준편차 6.55), 평균 당화혈색소는 8.13%(65 mmol/mol, 표준편차 0.93)로 대부분 과체중·비만을 동반한 혈당 미조절 환자군이었다.</p><p>검색 단계에서 총 16종의 약물이 확인됐으나, 심각한 위장관 부작용으로 개발이 중단된 타스포글루타이드는 제외하고 15종을 최종 비교 네트워크에 포함했다. 이 가운데 승인 약물은 8종, 후보 약물은 7종이며, 기존 단일 작용제 외에 터제파타이드·마즈두타이드·카그리세마 같은 이중 작용제와 레타트루타이드 같은 삼중 작용제가 처음으로 대규모 네트워크에 함께 통합됐다.</p></div><div class='body-sec'><h3><span class='sec-idx'>2.</span> 혈당 조절 효과: 터제파타이드의 압도적 1위</h3><p>당화혈색소 분석에는 56건의 임상시험, 26,343명의 데이터가 투입됐으며, 위약 대비 15종 약물 모두가 통계적으로 유의한 감소 효과를 보였다. 그중 터제파타이드가 평균 차이 -2.10%(95% 신뢰구간 -2.47% to -1.74%, SUCRA 94.2%)로 가장 큰 감소를 기록했고, 마즈두타이드(-2.09%, -3.10% to -1.09%, SUCRA 90.4%)와 카그리세마(-1.80%, -2.87% to -0.73%, SUCRA 80.9%)가 뒤를 이었다. 세 약물 모두 근거 신뢰도가 높음으로 평가됐다.</p><p>공복혈당 분석(47건, 17,163명)에서도 15종 약물 전부가 위약 대비 유의한 강하 효과를 입증했다. 역시 터제파타이드가 평균 차이 -3.12 mmol/L(95% 신뢰구간 -3.59 to -2.66, SUCRA 97.2%, 근거 신뢰도 높음)로 가장 뛰어났다. 연령, 당뇨병 유병 기간, 기저 병용 혈당강하제를 변수로 한 메타회귀분석에서는 이들 기저 특성이 일차 효능 결과에 유의한 영향을 미치지 않았고, 다른 계열 약물과의 비교 시험을 추가한 민감도 분석에서도 주 분석 결과가 그대로 유지됐다.</p></div><div class='body-sec'><h3><span class='sec-idx'>3.</span> 체중·체질량지수·허리둘레 감량과 장기 효과 둔화</h3><p>체중 변화 분석(53건, 21,349명)에서는 카그리세마가 위약 대비 -14.03 kg(95% 신뢰구간 -17.05 to -11.00, 근거 신뢰도 높음)으로 가장 강력한 감량 효과를 나타냈다. 이어 터제파타이드가 -8.47 kg(-9.68 to -7.26, 근거 신뢰도 높음)을 기록했으며, 레타트루타이드, 오포글리프론, 세마글루타이드, 리라글루타이드도 유의한 체중 감소를 보였다. 체질량지수 감소에서는 터제파타이드(-2.85), 오포글리프론(-2.06), 세마글루타이드(-1.28), 리라글루타이드(-0.81)가 효과적이었고, 허리둘레 역시 터제파타이드(-6.77 cm), 세마글루타이드(-3.74 cm), 리라글루타이드(-2.30 cm) 순으로 감소 폭이 컸다.</p><p>다만 추적 기간을 단기(3~6개월), 중기(6~12개월), 장기(12개월 초과)로 나누어 본 하위군 분석에서는 약물별 지속성 차이가 드러났다. 터제파타이드는 추적 기간이 길어질수록 당화혈색소·공복혈당·체중 개선 폭이 모두 커졌고, 세마글루타이드와 엑세나타이드는 혈당 조절 효과를 비교적 일정하게 유지했다. 반면 일부 약물은 장기 투여 시 체중 감량 효과가 점차 줄어들었는데, 세마글루타이드의 위약 대비 체중 감량 폭은 중기 -3.28 kg(-4.20 to -2.37)에서 장기 -2.75 kg(-4.60 to -0.89)으로 둔화됐고 리라글루타이드와 둘라글루타이드에서도 유사한 추세가 관찰됐다.</p></div><div class='body-sec'><h3><span class='sec-idx'>4.</span> 지질 프로필 개선과 작용제 유형별·용량별 반응 차이</h3><p>혈중 지질 지표에 미치는 영향은 약물마다 뚜렷이 갈렸다. HDL 콜레스테롤을 위약 대비 유의하게 높인 약물은 PEG-록세나타이드(평균 차이 +0.16 mmol/L, 95% 신뢰구간 0.00 to 0.31)가 유일했다. 반면 LDL 콜레스테롤(-0.16 mmol/L, -0.30 to -0.02)과 총콜레스테롤(-0.48 mmol/L, -0.84 to -0.11)을 유의하게 낮춘 약물은 세마글루타이드뿐이었다. 중성지방에서는 ITCA 650(-1.59 mmol/L, -2.86 to -0.32)과 터제파타이드(-0.89 mmol/L, -1.64 to -0.13)가 유의한 감소 효과를 보였다.</p><p>작용제 기전별 하위군 분석에서는 터제파타이드·마즈두타이드·카그리세마 같은 이중 작용제와 레타트루타이드 같은 삼중 작용제가 기존 단일 GLP-1 수용체 작용제보다 혈당 및 체중 지표 전반에서 우월한 효능을 보여 신약 개발 흐름을 뒷받침했다. 또한 다용량 시험이 포함된 11종 약물을 분석한 결과, 주 1회 피하주사하는 터제파타이드(1 mg, 5 mg, 10 mg, 15 mg)와 둘라글루타이드는 용량이 높을수록 효능이 커지는 용량 의존성을 보인 반면, 리라글루타이드는 당화혈색소와 공복혈당 감소 폭이 용량에 정비례하지 않았다.</p></div><div class='body-sec'><h3><span class='sec-idx'>5.</span> 고용량 투여의 트레이드오프: 위장관 이상반응과 치료 중단 위험</h3><p>강력한 대사 개선 효과 뒤에는 뚜렷한 위장관 내약성 부담이 따른다. 이상반응으로 인한 치료 중단 오즈비는 위약 대비 릭시세나타이드(2.86, 1.48 to 5.51), 세마글루타이드(2.61, 1.56 to 4.37), 엑세나타이드(2.39, 1.14 to 4.98), 터제파타이드(2.30, 1.30 to 4.09), 리라글루타이드(2.15, 1.26 to 3.69)에서 유의하게 높았다. 설사 위험은 카그리세마(6.60, 1.16 to 37.76), 터제파타이드(2.88), 레타트루타이드(2.53), 오포글리프론(2.43), 세마글루타이드(2.37), 에프페글레나타이드(2.32), 둘라글루타이드(2.08), 리라글루타이드(1.99), 엑세나타이드(1.43) 등 9종에서 상승했다.</p><p>오심은 알비글루타이드, PEG-록세나타이드, 마즈두타이드를 제외한 12종 약물 모두에서 위약보다 유의하게 빈번했으며, 구토 역시 ITCA 650, 카그리세마, 오포글리프론, 에프페글레나타이드, 터제파타이드, 릭시세나타이드, 세마글루타이드, 리라글루타이드, 엑세나타이드, 둘라글루타이드 등 10종에서 발생 위험이 높았다. 특히 터제파타이드 15 mg은 이상반응으로 인한 치료 중단 오즈비가 2.26(1.35 to 3.77)으로 유의하게 높았고, 터제파타이드·세마글루타이드·둘라글루타이드·릭시세나타이드·레타트루타이드 모두 용량이 커질수록 위장관 이상반응 오즈비가 함께 높아지는 뚜렷한 트레이드오프를 보였다.</p></div>
+</section>
+
+<section id="sec-4" data-toc="4. 주요 수치·내용 요약표">
+  <h2>4. 주요 수치·내용 요약표</h2>
+  <div class="table-wrap">
+    <table class="analysis-table">
+      <thead><tr><th scope="col">항목</th><th scope="col">원문 핵심 내용</th></tr></thead>
+      <tbody><tr><th scope='row'>당화혈색소(HbA1c) 감소 1위</th><td>터제파타이드: -2.10% (-2.47% to -1.74%), SUCRA 94.2% (높은 신뢰도); 2위 마즈두타이드 -2.09%, 3위 카그리세마 -1.80%</td></tr><tr><th scope='row'>공복혈당 감소 1위</th><td>터제파타이드: -3.12 mmol/L (-3.59 to -2.66), SUCRA 97.2% (높은 신뢰도)</td></tr><tr><th scope='row'>체중 감량 1·2위</th><td>카그리세마: -14.03 kg (-17.05 to -11.00), 터제파타이드: -8.47 kg (-9.68 to -7.26) (모두 높은 신뢰도)</td></tr><tr><th scope='row'>BMI·허리둘레 감소 상위</th><td>터제파타이드(BMI -2.85, 허리둘레 -6.77 cm), 세마글루타이드(BMI -1.28, 허리둘레 -3.74 cm)</td></tr><tr><th scope='row'>지질 프로필 유의 개선 약물</th><td>HDL 증가: PEG-록세나타이드(+0.16 mmol/L) / LDL·총콜레스테롤 감소: 세마글루타이드(-0.16, -0.48 mmol/L) / 중성지방 감소: ITCA 650(-1.59), 터제파타이드(-0.89 mmol/L)</td></tr><tr><th scope='row'>이상반응으로 인한 치료 중단 위험</th><td>위약 대비 오즈비: 릭시세나타이드 2.86, 세마글루타이드 2.61, 엑세나타이드 2.39, 터제파타이드 2.30(15 mg 단독 2.26), 리라글루타이드 2.15</td></tr><tr><th scope='row'>위장관 이상반응(설사·오심·구토)</th><td>설사 9종(카그리세마 OR 6.60 최고), 오심 12종(알비글루타이드·PEG-록세나타이드·마즈두타이드 제외), 구토 10종에서 위약 대비 유의 상승</td></tr><tr><th scope='row'>장기 체중 감량 효과 둔화</th><td>세마글루타이드 위약 대비 체중 변화가 중기 -3.28 kg에서 장기 -2.75 kg으로 감소; 리라글루타이드·둘라글루타이드도 유사 추세</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="sec-5" data-toc="5. 원문 핵심 문장 발췌">
+  <h2>5. 원문 핵심 문장 발췌</h2>
+  <blockquote class='quote-block'><p class='quote-en'>“Tirzepatide induced the largest reduction of haemoglobin A 1c concentrations (mean difference −2.10% (95% confidence interval −2.47% to −1.74%), surface under the cumulative ranking curve 94.2%; high confidence of evidence), and fasting plasma glucose concentrations (−3.12 mmol/L (−3.59 to −2.66), 97.2%; high confidence), and proved the most effective GLP-1RA drug for glycaemic control.”</p><p class='quote-kr'>터제파타이드는 당화혈색소 농도(평균 차이 -2.10%, 95% 신뢰구간 -2.47% to -1.74%, SUCRA 94.2%, 높은 근거 신뢰도)와 공복혈당 농도(-3.12 mmol/L, -3.59 to -2.66, SUCRA 97.2%, 높은 신뢰도)를 가장 크게 낮추어 혈당 조절에 가장 효과적인 GLP-1 수용체 작용제로 입증됐다.</p><footer>Yao et al., BMJ (2024)</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“CagriSema (semaglutide with cagrilintide) resulted in the highest weight loss (mean difference −14.03 kg (95% confidence interval −17.05 to −11.00); high confidence of evidence), followed by tirzepatide (−8.47 kg (−9.68 to −7.26); high confidence).”</p><p class='quote-kr'>카그리세마(세마글루타이드와 카그릴린타이드 병용)는 가장 큰 체중 감량(평균 차이 -14.03 kg, 95% 신뢰구간 -17.05 to -11.00, 높은 근거 신뢰도)을 유도했으며, 터제파타이드(-8.47 kg, -9.68 to -7.26, 높은 신뢰도)가 뒤를 이었다.</p><footer>Yao et al., BMJ (2024)</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“The odds ratios of gastrointestinal side effects were observed to be higher with the increasing doses of tirzepatide, semaglutide, dulaglutide, lixisenatide, retatrutide, etc, which raised a warning for high dose administration of GLP-1RA drugs.”</p><p class='quote-kr'>터제파타이드, 세마글루타이드, 둘라글루타이드, 릭시세나타이드, 레타트루타이드 등의 용량이 증가할수록 위장관 부작용의 오즈비가 높아지는 것으로 관찰됐으며, 이는 GLP-1 수용체 작용제의 고용량 투여에 대한 경고를 제기한다.</p><footer>Yao et al., BMJ (2024)</footer></blockquote>
+</section>
+
+<section id="sec-6" data-toc="6. 원문이 밝힌 한계 및 경계 조건">
+  <h2>6. 원문이 밝힌 한계 및 경계 조건</h2>
+  <ul><li>포함된 무작위 대조시험 간 환자 특성 및 추적 관찰 기간이 다양하여 일부 효과 추정치의 정밀도가 떨어질 수 있다.</li><li>임상시험 참가자들의 식단과 운동에 대한 통제가 거의 이루어지지 않아 혈당 대사와 체중 변화에 교란 요인으로 작용했을 가능성이 있다.</li><li>저자들에게 추가 확인을 시도했음에도 일부 연구는 무작위 배정, 배정 은닉, 연구자 눈가림 정보를 충분히 보고하지 않았으며, 공개 표지 설계나 제약사 연구비 지원 등 비뚤림 위험(전체 10건, 13%가 고위험)을 안고 있다.</li><li>일부 신약 후보물질은 포함된 논문 편수가 적어 약물 간 직접 비교나 하위군 분석 결과를 해석할 때 신중함이 요구되며, 허리둘레 네트워크는 비일관성 경계(P=0.07)에 있어 추가적인 엄밀한 임상시험이 필요하다.</li></ul>
+</section>
+
+<section id="sec-7" data-toc="7. 결론 및 연구·실천적 함의">
+  <h2>7. 결론 및 연구·실천적 함의</h2>
+  <ul><li>15종 GLP-1 수용체 작용제는 모두 성인 제2형 당뇨병 환자에서 위약보다 혈당 조절 효과가 유의하게 뛰어나며, 체중 증가 없이 혈당 목표를 달성하는 대안을 제공해 기존 약물(인슐린 등)의 임상적 딜레마를 해소한다.</li><li>혈당 조절(당화혈색소 및 공복혈당 감소) 측면에서는 주 1회 피하주사 15 mg까지 용량 의존적 효능을 보인 터제파타이드가 가장 효과적인 약물이다.</li><li>비만이 동반된 제2형 당뇨병 환자의 체중 관리에서는 카그리세마가 가장 큰 감량 효과를 보였으며, 터제파타이드와 레타트루타이드 등 이중·삼중 작용제가 기존 단일 작용제를 전반적으로 상회해 임상 선택지를 넓혔다.</li><li>위장관 이상반응과 치료 중단 위험이 특히 고용량 투여에서 두드러지므로, 임상 처방 시 효능 극대화뿐 아니라 위장관 안전성에 대한 경각심과 용량 조절이 필수적이다.</li></ul>
+</section>
+
+<section id="sec-8" data-toc="8. 오디오 챕터 구성">
+  <h2>8. 오디오 챕터 구성</h2>
+  <ol class="chapter-list"><li><strong>Ch.1. 왜 지금 15종 GLP-1 수용체 작용제를 다시 비교했나</strong> — 전 세계 제2형 당뇨병 현황과 기존 치료제의 체중 증가·저혈당 한계를 짚고, 최신 이중·삼중 작용제까지 포함해 76건의 무작위 대조시험을 통합한 연구 설계를 소개한다.</li><li><strong>Ch.2. 혈당 조절 성적표: 터제파타이드와 이중·삼중 작용제의 약진</strong> — 당화혈색소와 공복혈당에서 15종 약물 모두가 위약 대비 효과적이었음을 확인하고, 최상위권 약물들의 구체적 수치와 기전별 우열을 짚는다.</li><li><strong>Ch.3. 체중 감량과 지질 프로필 개선, 그리고 장기 효과의 변수</strong> — 체중·BMI·허리둘레 감량에서 1위를 차지한 카그리세마와 약물별로 엇갈린 지질 개선 효과, 장기 추적 시 나타난 감량 둔화 현상을 정리한다.</li><li><strong>Ch.4. 고용량 투여의 대가: 위장관 이상반응과 치료 중단 위험</strong> — 용량이 올라갈수록 효능과 함께 커지는 위장관 부작용 및 치료 중단 오즈비를 살펴보고, 용량 의존성이 다른 약물들의 차이를 짚는다.</li><li><strong>Ch.5. 저자가 밝힌 연구 한계와 임상적 의미</strong> — 식단·운동 미통제, 일부 신약의 적은 연구 수, 공개 표지 설계 및 제약사 지원 등 연구의 경계 조건과 최종 임상적 함의를 정리하며 마무리한다.</li></ol>
+</section>
+
+<section id="sec-sources" data-toc="원문 출처">
+  <h2>원문 출처</h2>
+  <ul class="source-list"><li><span class='wos-badge'>SCIE</span> <strong>Comparative effectiveness of GLP-1 receptor agonists on glycaemic control, body weight, and lipid profile for type 2 diabetes: systematic review and network meta-analysis.</strong> <span class='src-venue'>(BMJ (Clinical research ed.) (Europe PMC OA), 2024-01-29)</span> <a href='https://europepmc.org/article/PMC/PMC10823535' target='_blank' rel='noopener'>원문 보기</a></li></ul>
+</section>
+
+<div class='usage-meta'><hr/><p><small><strong>📊 이번 회차 생성 리포트</strong><br/>• Gemini API (<code>gemini-embedding-2, gemini-decision-2, gemini-4-hydrogen, gemini-helium, gemini-3.8-flash-tts</code>): 입력 83,541 + 출력 50,611 (추론 5,921 포함) = 총 134,152 토큰<br/>• 예상 API 비용: 무료 12회($0) + 유료 3회 약 $0.0019 (약 3원 추정 · 전체 유료 환산 $0.5085)<br/>• 음성 합성(TTS): gemini_tts / <code>gemini-3.8-flash-tts</code> (<code>S1=Kore, S2=Charon</code>) · 8,961자 (무료 티어 $0 (유료 환산 $0.2825))</small></p></div>
+        <details class='transcript' id='sec-transcript' data-toc='전체 대화 대본'><summary>전체 대화 대본 (8,961자 / 47턴)</summary><div class='transcript-body'><div class='cast-box'><div><strong>진행 구성:</strong> 2인 대화 (지수(진행), 현수(해설))</div><div class='cast-reason'>단일 네트워크 메타분석 논문의 연구 설계, 약물별 효능 수치, 안전성 트레이드오프를 차분하고 명료하게 풀어내기 위해 사회자와 해설자 2인 구성이 가장 적합하다.</div></div><input type='search' id='transcript-search' class='transcript-filter' placeholder='대본 내 키워드 검색' aria-label='대본 내 키워드 검색' /><h3>오프닝</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 살펴볼 문헌은 이천이십사년 영국의학저널 비엠제이에 발표된 체계적 문헌고찰 및 네트워크 메타분석 논문입니다. 성인 제이형 당뇨병 환자를 대상으로 십오 종의 지엘피원 수용체 작용제가 혈당 조절과 체중 감량, 지질 프로필 개선, 그리고 안전성 측면에서 어떤 차이를 보이는지 대규모로 비교했습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 전 세계 성인 삼만 구천이백사십육 명이 참여한 무작위 대조시험 일흔여섯 건을 하나로 묶어 분석한 최신 근거입니다. 오늘은 먼저 왜 이 약물들을 다시 비교해야 했는지와 연구 설계를 짚어본 뒤, 혈당 조절과 체중 감량, 지질 개선 성적표를 차례로 살펴보겠습니다. 이어서 고용량 투여 시 두드러지는 위장관 이상반응과 치료 중단 위험, 그리고 저자가 밝힌 연구의 한계와 임상적 의미까지 정리하겠습니다.</p><h3>Chapter 1. 왜 지금 15종 GLP-1 수용체 작용제를 다시 비교했나</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 먼저 연구 배경부터 짚어보겠습니다. 이미 당뇨병 치료제는 여러 종류가 나와 있는데, 연구진이 왜 지금 시점에 십오 종이나 되는 지엘피원 수용체 작용제를 한데 모아 다시 비교 분석해야 했나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 현재 전 세계 당뇨병 환자는 사억 칠천육백만 명에 달하고, 그중 사억 육천삼백만 명이 제이형 당뇨병을 앓고 있습니다. 문제는 그동안 널리 쓰이던 티아졸리딘디온이나 설포닐유레아, 인슐린 같은 기존 약물들이 저혈당과 체중 증가라는 뚜렷한 한계를 안고 있다는 점입니다. 혈당 목표를 맞추려다 체중이 늘고 저혈당 위험까지 커지는 딜레마가 생기는 것이죠. 반면에 지엘피원 수용체 작용제는 고혈당 상태에서 인슐린 분비를 늘리고 글루카곤 분비는 억제하는 동시에, 위 배출을 늦춰 식후 혈당 급등을 막고 열량 섭취와 체중까지 함께 줄여주는 기전 덕분에 주목받아 왔습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 같은 계열 안에서도 약물마다 작용 방식이나 효과가 꽤 다를 것 같은데, 기존의 메타분석 연구들로는 최신 임상 현장의 질문에 답하기가 어려웠던 건가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 지엘피원 수용체 작용제는 단기 작용형과 장기 작용형으로 나뉘고 약동학 특성이나 효능, 이상반응 발생률, 투여 요구사항이 저마다 다릅니다. 게다가 최근 몇 년 사이에 오포글리프론이나 레타트루타이드, 카그리세마 같은 신약들이 잇따라 등장하고 대규모 임상시험 결과도 쏟아졌습니다. 이전의 네트워크 메타분석들은 제한된 약물만 다루었기 때문에, 의사들이 실제 처방 과정에서 어떤 약물을 선택해야 할지 판단하기에는 근거가 충분하지 않았던 것입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그래서 이번 연구에서는 얼마나 방대한 임상 데이터를 모았고, 어떤 기준으로 시험들을 골라냈나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 연구진은 퍼브메드와 웹오브사이언스, 코크란, 엠베이스 데이터베이스를 이천이십삼년 팔월 십구일까지 검색해 총 만 육천삼백십육 건의 문헌을 추렸고, 최종적으로 일흔여섯 건의 무작위 대조시험을 포함했습니다. 오십팔 개 국가 및 지역에서 성인 삼만 구천이백사십육 명이 참여했으며, 추적 관찰 기간은 최소 십이 주에서 최대 칠십팔 주였습니다. 참가자의 평균 연령은 오십육 점 칠구 세, 남성은 오십사 점 영육 퍼센트, 당뇨병 유병 기간은 평균 팔 점 사칠 년이었고 기저 체질량지수는 삼십일 점 칠삼, 당화혈색소는 팔 점 일삼 퍼센트 수준이었습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 비교 대상이 된 십오 종의 약물은 구체적으로 어떤 기준을 통과한 것들이며, 중간에 제외된 약물도 있었나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 원래 검색에서 확인된 약물은 모두 십육 종이었습니다. 이 가운데 규제 당국의 승인을 받은 약물이 팔 종, 개발 중인 후보물질이 칠 종으로 총 십오 종이 네트워크 메타분석에 포함되었습니다. 나머지 한 종인 타스포글루타이드는 심각한 위장관 부작용 때문에 개발이 중단된 약물이어서 분석에서 제외했습니다. 또한 교차 설계 시험이나 위약군 없이 다른 계열의 당뇨병 약물과 비열등성을 비교한 연구, 영문 이외의 문헌도 일차 분석에서 배제했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 일흔여섯 건이나 되는 시험을 묶어 간접 비교까지 수행하려면 개별 연구의 질이나 결과의 신뢰도를 꼼꼼히 따져봐야 할 텐데요. 이 부분은 어떻게 검증했습니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 코크란 비뚤림 위험 평가 도구 이 점 영을 활용해 점검한 결과, 무작위 배정 순서 생성과 결과 데이터 누락, 결과 측정 영역에서는 대다수가 낮은 위험을 보였습니다. 다만 눈가림 시행에 대한 세부 정보가 부족하거나 선택적 보고 비뚤림이 있는 경우도 있었고, 전체 일흔여섯 건 중 열 건, 즉 십삼 퍼센트는 전반적인 비뚤림 위험이 높은 것으로 분류됐습니다. 이와 함께 네트워크 메타분석의 근거 확실성을 평가하는 시네마 프레임워크를 적용했을 때, 쌍별 비교 결과의 대부분은 중등도 이상의 높은 신뢰도를 보였습니다. 직접 근거와 간접 근거가 일치하는지 확인하는 비일관성 검사에서도 허리둘레 외에는 전반적으로 큰 문제가 없었고, 깔때기 그림에서도 출판 비뚤림의 근거는 확인되지 않았습니다.</p><h3>Chapter 2. 혈당 조절 성적표: 터제파타이드와 이중·삼중 작용제의 약진</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이제 가장 핵심인 혈당 조절 성적표를 살펴보겠습니다. 위약과 비교했을 때 십오 종의 지엘피원 수용체 작용제는 모두 의미 있는 효과를 냈나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 당화혈색소와 공복혈당 두 지표 모두에서 십오 종의 약물 전부가 위약 대비 통계적으로 유의한 혈당 강하 효과를 보였습니다. 먼저 당화혈색소 분석에는 쉰여섯 건의 시험, 이만 육천삼백사십삼 명이 포함되었는데, 터제파타이드가 평균 마이너스 이 점 일영 퍼센트를 줄이며 압도적인 일위를 차지했습니다. 누적 순위 곡선 아래 면적 수치가 구십사 점 이 퍼센트였고, 근거의 확실성도 높게 평가됐습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 터제파타이드 뒤를 이은 약물들은 어떤 성적을 기록했나요? 격차가 컸나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 이위는 마즈두타이드로 당화혈색소를 평균 마이너스 이 점 영구 퍼센트 낮췄고 누적 순위 지표는 구십 점 사 퍼센트였습니다. 삼위는 카그리세마로 마이너스 일 점 팔영 퍼센트, 순위 지표는 팔십 점 구 퍼센트를 기록했습니다. 상위 세 약물 모두 근거의 확실성이 높았습니다. 공복혈당을 평가한 마흔일곱 건의 시험, 만 칠천백육십삼 명의 데이터에서도 터제파타이드가 평균 마이너스 삼 점 일이 밀리몰 퍼 리터를 줄이며 누적 순위 지표 구십칠 점 이 퍼센트로 가장 뛰어난 효과를 입증했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이름을 들어보면 최상위권에 오른 약물들이 기존 단일 작용제와는 다른 신약들인 것 같습니다. 기전별로 묶어서 비교했을 때도 뚜렷한 경향이 나타났나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 그 점이 이번 연구가 포착한 중요한 흐름입니다. 연구진이 단일 작용제와 이중 및 삼중 작용제를 나눠 하위군 분석을 해보니, 터제파타이드와 마즈두타이드, 카그리세마 같은 이중 작용제와 레타트루타이드 같은 삼중 작용제가 기존의 단일 지엘피원 수용체 작용제보다 전반적으로 훨씬 우수한 효능을 보였습니다. 당화혈색소와 공복혈당을 낮추는 능력뿐 아니라 체중 감량에서도 두드러졌는데, 이 네 가지 약물은 모두 최근 몇 년 사이에 새롭게 개발된 신약들입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 환자의 나이나 당뇨병을 앓은 기간, 혹은 기존에 먹고 있던 배경 약물이 다르면 이런 혈당 조절 순위나 효과 크기가 흔들리지는 않나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 연구진은 바로 그 가능성을 점검하기 위해 메타회귀 분석을 실시했습니다. 환자의 연령, 제이형 당뇨병 유병 기간, 그리고 함께 복용하던 배경 혈당강하제 치료 여부를 잠재적 효과 수정 요인으로 넣어 평가해 보았는데, 주요 결과에 유의한 영향을 미치지 않았습니다. 또 일차 분석에서 제외했던, 위약군 없이 다른 계열의 당뇨병 약물과 비교한 시험들까지 다시 포함시켜 민감도 분석을 돌렸을 때도 일차 결과와 일관된 흐름이 유지돼 결론의 견고함을 확인했습니다.</p><h3>Chapter 3. 체중 감량과 지질 프로필 개선, 그리고 장기 효과의 변수</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 혈당 조절 효과의 견고함은 확인됐습니다. 제2형 당뇨병 환자의 상당수가 비만을 동반하고 있다는 점을 생각하면, 이제는 체중과 체형 지표, 그리고 지질 수치까지 어떻게 달라지는지가 궁금해집니다. 체중 감량 성적표에서도 혈당 1위였던 터제파타이드가 가장 앞섰나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 체중 변화 분석에는 53건의 시험, 총 2만 1,349명의 참가자가 포함됐는데, 여기서는 순위가 달라집니다. 위약 대비 가장 큰 체중 감량 효과를 보인 약물은 세마글루타이드와 카그릴린타이드를 결합한 카그리세마로, 평균 14.03 kg을 줄이며 높은 근거 신뢰도를 기록했습니다. 그 뒤를 터제파타이드가 평균 8.47 kg 감량으로 이었고, 레타트루타이드, 오포글리프론, 세마글루타이드, 리라글루타이드 역시 위약과 비교해 유의미한 체중 감소 효과를 나타냈습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 카그리세마가 터제파타이드보다 감량 폭이 훨씬 컸군요. 그럼 단순 체중 말고 체질량지수와 허리둘레 같은 세부 지표에서는 어떤 약물들이 두드러졌나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 체질량지수에서는 터제파타이드가 2.85, 오포글리프론이 2.06, 세마글루타이드가 1.28, 리라글루타이드가 0.81만큼 위약 대비 유의하게 낮췄습니다. 허리둘레 감소에서도 터제파타이드가 6.77 cm로 가장 크게 줄였고, 세마글루타이드가 3.74 cm, 리라글루타이드가 2.30 cm 감소했습니다. 다만 연구진은 허리둘레 자료의 일관성 평가에서 통계적 경계값인 유의확률 0.07이 나온 점을 짚으며, 향후 더 엄밀한 무작위 대조시험으로 재확인할 필요가 있다고 덧붙였습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 체중과 허리둘레가 줄어들면 콜레스테롤이나 중성지방 같은 혈중 지질 수치도 함께 개선될 것 같은데, 모든 약물이 고르게 좋은 결과를 보였나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇지는 않았고, 지표별로 효과가 뚜렷하게 갈렸습니다. 좋은 콜레스테롤로 불리는 HDL 수치를 위약 대비 유의하게 올린 약물은 0.16 mmol/L 증가를 보인 PEG-록세나타이드가 유일했습니다. 반대로 나쁜 콜레스테롤인 LDL과 총콜레스테롤을 유의하게 낮춘 약물은 세마글루타이드가 유일했는데, LDL을 0.16 mmol/L, 총콜레스테롤을 0.48 mmol/L 줄였습니다. 중성지방에서는 ITCA 650이 1.59 mmol/L, 터제파타이드가 0.89 mmol/L 감소하며 유의한 개선을 보였습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 지질 개선은 약물마다 강점이 전혀 다르네요. 그런데 이런 약들은 보통 장기간 투여하게 되는데, 추적 기간이 길어져도 체중 감량이나 혈당 강하 효과가 처음처럼 꾸준히 유지되나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 연구진이 추적 기간을 3~6개월의 단기, 6~12개월의 중기, 12개월 초과의 장기로 나눠 하위군 분석을 해 보니 약물마다 흐름이 달랐습니다. 터제파타이드는 기간이 길어질수록 당화혈색소와 공복혈당, 체중 감소 효과가 오히려 커지는 비례 경향을 보였고, 세마글루타이드와 엑세나타이드는 혈당 강하 효과가 기간에 관계없이 비교적 안정적으로 유지됐습니다. 하지만 체중 측면에서는 세마글루타이드의 위약 대비 감량 폭이 중기 평균 3.28 kg에서 장기 2.75 kg으로 둔화되는 경향이 나타났고, 리라글루타이드와 둘라글루타이드도 비슷한 흐름을 보여 장기 체중 감량 유지에는 한계가 있을 수 있음을 시사했습니다.</p><h3>Chapter 4. 고용량 투여의 대가: 위장관 이상반응과 치료 중단 위험</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 효능과 지속력 면에서 분명한 강점이 확인됐지만, 약의 효과를 최대로 끌어올리다 보면 부작용도 함께 커지기 마련입니다. 연구진이 분석한 안전성 지표에서 가장 두드러진 위험은 무엇이었나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 연구진은 전체 중도 탈락자가 아니라 이상반응 때문에 치료를 중단한 환자만 따로 추려 분석했습니다. 그 결과 위약 대비 치료 중단 오즈비가 유의하게 높았던 약물은 다섯 종이었는데, 릭시세나타이드가 2.86으로 가장 높았고 세마글루타이드가 2.61, 엑세나타이드가 2.39, 터제파타이드가 2.30, 리라글루타이드가 2.15 순이었습니다. 전반적으로 약물 효능이 강한 최신 약물과 기존 주요 약물 모두에서 부작용으로 인해 복용을 멈출 위험이 위약의 두 배 이상으로 나타난 셈입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 환자들이 실제로 가장 많이 겪어서 치료 중단으로까지 이어지게 되는 구체적인 이상반응은 어떤 것들이었습니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 가장 빈번하게 보고된 것은 위장관 이상반응이었습니다. 먼저 설사는 카그리세마가 오즈비 6.60으로 가장 높았고, 터제파타이드 2.88, 레타트루타이드 2.53, 오포글리프론 2.43, 세마글루타이드 2.37 등 총 9종에서 위약 대비 유의한 상승이 확인됐습니다. 오심, 즉 메스꺼움은 알비글루타이드와 PEG-록세나타이드, 마즈두타이드를 제외한 무려 12종에서 유의하게 높았습니다. 구토 역시 ITCA 650, 카그리세마, 오포글리프론, 터제파타이드, 세마글루타이드 등을 포함한 10종에서 위약보다 발생 위험이 유의하게 커졌습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 체중 감량 1위였던 카그리세마가 설사 오즈비에서도 가장 높았다는 점이 인상적입니다. 그렇다면 같은 약물이라도 투여 용량을 높이면 효능과 위장관 부작용이 항상 함께 비례해서 커지나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 15종 가운데 여러 용량이 시험된 11종을 대상으로 하위군 분석을 해 보니 약물마다 양상이 달랐습니다. 주 1회 피하주사로 1 mg, 5 mg, 10 mg, 15 mg 네 가지 용량이 분석된 터제파타이드는 용량이 올라갈수록 당화혈색소, 공복혈당, 체중, 체질량지수, 허리둘레 개선 효과가 모두 뚜렷하게 커지는 용량 의존적 특성을 보였고, 둘라글루타이드도 비슷한 경향이었습니다. 반면 리라글루타이드는 당화혈색소와 공복혈당 지표에서 용량과 효과가 정비례하지 않았습니다. 안전성 측면에서는 터제파타이드, 세마글루타이드, 둘라글루타이드, 릭시세나타이드, 레타트루타이드 등에서 고용량일수록 위장관 이상반응 오즈비가 높아졌고, 특히 터제파타이드 15 mg은 이상반응으로 인한 치료 중단 오즈비가 2.26으로 유의하게 상승해 고용량 처방 시 각별한 주의가 필요함을 보여줍니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 정리해 보면 혈당과 체중 조절에서 최고의 성적을 낸 고용량 전략일수록 메스꺼움, 구토, 설사 같은 위장관 부작용과 치료 중단 위험이라는 대가를 치르게 되는 구조군요. 결국 임상에서는 단순히 가장 강한 약과 가장 높은 용량을 택하는 대신, 환자의 내약성을 보며 균형점을 찾는 접근이 중요하겠습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 이 연구가 제시하는 핵심 메시지도 바로 그 지점에 있습니다. GLP-1 수용체 작용제는 제2형 당뇨병 관리에서 기존 인슐린 등의 한계였던 체중 증가 없이 혈당을 낮추는 매우 강력한 선택지이지만, 약물별 효능 차이와 고용량 투여 시 커지는 위장관 안전성 위험을 반드시 함께 저울질해야 한다는 것입니다.</p><h3>Chapter 5. 저자가 밝힌 연구 한계와 임상적 의미</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 지금까지 15종 약물의 효능과 안전성을 짚어 봤는데, 이 결과가 실제 진료 현장에서 그대로 적용되려면 연구 자체의 한계도 함께 따져 봐야 할 것 같습니다. 저자들이 이번 네트워크 메타분석의 가장 큰 경계 조건으로 꼽은 부분은 무엇인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 연구진은 우선 포함된 76건의 시험마다 환자 특성과 추적 관찰 기간이 다양했다는 점을 짚었습니다. 실제로 추적 기간만 해도 12주에서 78주까지 폭넓게 분포해 있고요. 연구 간 일관성이 전반적으로 유지돼 우려를 덜어 주긴 했지만, 이런 이질성은 효과 추정치의 정밀도를 떨어뜨릴 수 있습니다. 게다가 임상시험에서 참가자들의 식단과 운동에 대한 통제가 거의 이뤄지지 않았다는 점도 중요한 한계로 꼽혔습니다. 식사와 신체활동은 혈당 대사와 체중에 직접적인 영향을 미치기 때문에, 약물 순수 효과 외에 생활습관 변수가 섞여 들어갔을 가능성을 배제하기 어렵습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 약물의 효과 자체뿐 아니라 시험을 설계하고 보고한 방식에서도 비뚤림 위험이나 주의해서 봐야 할 통계적 신호가 있었을까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 개별 시험의 비뚤림 위험을 평가한 결과, 전체 76건 중 10건인 13퍼센트가 높은 비뚤림 위험을 보였습니다. 일부 연구는 저자에게 추가 확인을 요청했음에도 무작위 배정이나 배정 은폐, 그리고 연구자와 평가자에 대한 눈가림이 어떻게 이뤄졌는지 충분한 정보를 제공하지 않았습니다. 여기에 더해 일부 시험은 공개 표지 설계를 사용했고 제약사의 연구비 지원을 받았다는 점도 잠재적인 비뚤림 요인으로 명시됐습니다. 통계적인 일관성 측면에서도 대부분의 지표는 양호했지만, 허리둘레 데이터는 비일관성 검정에서 P값이 0.07로 나와 다소 경계가 필요한 수준이었습니다. 저자들은 허리둘레 효과에 대해서는 향후 더 엄격하게 설계된 무작위 대조시험이 뒷받침돼야 한다고 강조했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 카그리세마나 레타트루타이드처럼 최근에 등장한 신약들이 아주 인상적인 성적을 냈는데요. 이런 후보물질들의 순위나 수치를 받아들일 때는 어떤 점을 조심해야 하나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그 부분이 매우 중요합니다. 일부 신약의 경우 아직 발표된 논문 수가 적기 때문에, 다른 약물과 직접 비교하거나 하위군 분석 결과를 해석할 때 반드시 신중해야 합니다. 물론 연구진은 한 번에 연구를 하나씩 제외해 보는 민감도 분석을 수행해, 특정 단일 연구가 전체 결과를 좌우하지 않았다는 점은 확인했습니다. 또한 다른 계열의 당뇨병 약물과 비교한 위약 없는 시험들을 모두 포함해 다시 분석했을 때도 주 분석과 일관된 결과가 나왔고, 환자 나이나 당뇨병 유병 기간, 기존 배경 치료를 변수로 넣은 메타 회귀분석에서도 주 결과에 유의한 영향을 미치지 않았습니다. 그럼에도 데이터가 상대적으로 적은 신약일수록 추후 대규모 장기 임상이 쌓이면서 추정치가 조정될 여지를 염두에 두고 봐야 합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이런 연구의 한계들을 모두 감안하더라도, 이번 논문이 제2형 당뇨병 치료 정책과 의사의 처방 결정에 던지는 최종적인 임상적 의미는 어떻게 정리할 수 있을까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 가장 핵심적인 의미는 기존 약물치료가 안고 있던 임상적 딜레마를 풀 수 있는 근거를 최신 데이터로 확고히 했다는 점입니다. 인슐린이나 설포닐유레아, 티아졸리딘디온 같은 기존 약물은 혈당을 낮추는 과정에서 저혈당이나 체중 증가를 동반해 혈당 목표 달성을 가로막곤 했습니다. 반면 GLP-1 수용체 작용제는 체중을 늘리지 않으면서도 효과적으로 혈당을 낮추는 전략을 가능하게 합니다. 특히 비만을 동반한 제2형 당뇨병 환자가 많은 현실에서, 터제파타이드의 뛰어난 혈당 조절 효과와 카그리세마, 레타트루타이드 같은 이중·삼중 작용제의 체중 감량 효과는 임상 선택지를 크게 넓혀 줍니다. 다만 효능을 극대화하려다 고용량 투여로 갈수록 위장관 이상반응과 치료 중단 위험이 함께 커지므로, 안전성 관리가 무엇보다 핵심적인 과제로 남습니다.</p><h3>클로징</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 살펴본 대규모 네트워크 메타분석의 핵심 결론을 마지막으로 차분하게 정리해 주시겠어요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 성인 제2형 당뇨병 환자 3만 9,246명이 참여한 무작위 대조시험 76건을 통합한 결과, 15종의 GLP-1 수용체 작용제는 모두 위약보다 유의하게 혈당을 낮췄습니다. 그중 혈당 조절에서는 주 1회 15밀리그램까지 용량 의존적 효능을 보인 터제파타이드가 가장 우수했고, 체중 감량에서는 카그리세마가 가장 큰 효과를 보였습니다. 하지만 고용량 투여 시 메스꺼움과 구토, 설사 같은 위장관 이상반응과 치료 중단 위험이 뚜렷하게 높아지는 만큼, 실제 처방에서는 약물별 강점과 위장관 안전성을 균형 있게 고려해 용량을 조절하는 접근이 필수적입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 체중 증가 없이 혈당 목표에 다가갈 수 있는 강력한 치료제들이 등장한 만큼, 그 이면의 부작용과 연구의 한계까지 정확히 이해하는 것이 중요하겠습니다. 오늘 브리핑은 여기서 마치겠습니다.</p></div></details>
+      </main>
+    </article>
+  </div>
+
+  <script>
+(function(){
+  var modeBtn = document.getElementById('color-mode-btn');
+  if (modeBtn) {
+    modeBtn.addEventListener('click', function(){
+      var root = document.documentElement;
+      var current = root.getAttribute('data-color-mode');
+      var isDark = current ? current === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var next = isDark ? 'light' : 'dark';
+      root.setAttribute('data-color-mode', next);
+      try { localStorage.setItem('briefing-color-mode', next); } catch (e) {}
+    });
+  }
+  document.querySelectorAll('[data-copy-rss]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var url = btn.getAttribute('data-copy-rss');
+      if (!url || !navigator.clipboard) return;
+      var orig = btn.textContent;
+      navigator.clipboard.writeText(url).then(function(){
+        btn.textContent = 'RSS 주소 복사됨';
+        setTimeout(function(){ btn.textContent = orig; }, 1800);
+      });
+    });
+  });
+  document.querySelectorAll('[data-speed]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var rate = parseFloat(btn.getAttribute('data-speed') || '1');
+      var container = btn.closest('.audio-deck') || document;
+      var audio = container.querySelector('audio');
+      if (audio) audio.playbackRate = rate;
+      container.querySelectorAll('[data-speed]').forEach(function(b){
+        b.classList.toggle('active', b === btn);
+      });
+    });
+  });
+})();
+</script>
+  <script>
+  (function(){
+    var bar = document.getElementById('reading-progress');
+    window.addEventListener('scroll', function(){
+      if (!bar) return;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - doc.clientHeight;
+      bar.style.width = max > 0 ? Math.min(100, (doc.scrollTop / max) * 100) + '%' : '0%';
+    }, { passive: true });
+
+    var tocList = document.getElementById('toc-list');
+    var mainEl = document.getElementById('article-main');
+    if (tocList && mainEl) {
+      var secs = Array.prototype.slice.call(mainEl.querySelectorAll('section, details.transcript'));
+      var links = [];
+      secs.forEach(function(sec, idx){
+        if (!sec.id) sec.id = 'auto-sec-' + (idx + 1);
+        var label = sec.getAttribute('data-toc');
+        if (!label) {
+          var h = sec.querySelector('h2, summary');
+          label = h ? h.textContent.replace(/^[^가-힣a-zA-Z0-9]+/, '').trim() : ('섹션 ' + (idx + 1));
+        }
+        if (label.length > 22) label = label.slice(0, 22) + '…';
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.className = 'toc-link';
+        a.href = '#' + sec.id;
+        a.textContent = label;
+        li.appendChild(a);
+        tocList.appendChild(li);
+        links.push({ sec: sec, link: a });
+      });
+
+      if ('IntersectionObserver' in window && links.length) {
+        var obs = new IntersectionObserver(function(entries){
+          entries.forEach(function(entry){
+            if (entry.isIntersecting) {
+              links.forEach(function(item){
+                item.link.classList.toggle('active', item.sec === entry.target);
+              });
+            }
+          });
+        }, { rootMargin: '-15% 0px -72% 0px' });
+        links.forEach(function(item){ obs.observe(item.sec); });
+      }
+    }
+
+    var tf = document.getElementById('transcript-search');
+    if (tf) {
+      tf.addEventListener('input', function(){
+        var q = tf.value.trim().toLowerCase();
+        document.querySelectorAll('.transcript-body .turn').forEach(function(p){
+          p.classList.toggle('hidden', Boolean(q) && p.textContent.toLowerCase().indexOf(q) === -1);
+        });
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

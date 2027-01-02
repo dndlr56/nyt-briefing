@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[AI·기술·사회] 공공 행정의 AI 도입과 확산: 체계적 문헌 리뷰와 공공 가치의 긴장 | 2026.12.19 — Deep Dive Knowledge Briefing</title>
+  <link rel="alternate" type="application/rss+xml" title="Deep Dive Knowledge Briefing" href="../feed.xml" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" />
+  <script>
+(function(){
+  try {
+    var saved = localStorage.getItem('briefing-color-mode');
+    if (saved === 'dark' || saved === 'light') {
+      document.documentElement.setAttribute('data-color-mode', saved);
+    }
+  } catch (e) {}
+})();
+</script>
+  <style>
+    
+    :root {
+      --surface-page: #F5F7FA;
+      --surface-sheet: #FFFFFF;
+      --surface-subtle: #EDF1F6;
+      --ink-primary: #0F172A;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --accent: #1E40AF;
+      --accent-hover: #1E3A8A;
+      --accent-soft: #EBF2FF;
+      --speaker-alt: #0F766E;
+      --border: #D8E0EA;
+      --border-strong: #BAC6D6;
+      --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --font-serif: "Noto Serif KR", Georgia, serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) {
+        --surface-page: #0B1018;
+        --surface-sheet: #121A26;
+        --surface-subtle: #1A2434;
+        --ink-primary: #E6EDF6;
+        --ink-secondary: #B4C2D4;
+        --ink-muted: #7C8FA6;
+        --accent: #7FB3FF;
+        --accent-hover: #A5C8FF;
+        --accent-soft: #172742;
+        --speaker-alt: #5EEAD4;
+        --border: #233044;
+        --border-strong: #33455F;
+      }
+    }
+    :root[data-color-mode="dark"] {
+      --surface-page: #0B1018;
+      --surface-sheet: #121A26;
+      --surface-subtle: #1A2434;
+      --ink-primary: #E6EDF6;
+      --ink-secondary: #B4C2D4;
+      --ink-muted: #7C8FA6;
+      --accent: #7FB3FF;
+      --accent-hover: #A5C8FF;
+      --accent-soft: #172742;
+      --speaker-alt: #5EEAD4;
+      --border: #233044;
+      --border-strong: #33455F;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      line-height: 1.78;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); text-decoration: underline; }
+    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .masthead {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .masthead-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .channel-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface-subtle);
+      padding: 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .channel-tab {
+      padding: 0.38rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-decoration: none;
+    }
+    .channel-tab:hover { color: var(--ink-primary); text-decoration: none; }
+    .channel-tab.active {
+      background: var(--surface-sheet);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .masthead-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.36rem 0.72rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tool-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+    .app-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem 1.25rem;
+      background: var(--surface-sheet);
+      border: 1px solid var(--border-strong);
+      border-left: 3.5px solid var(--accent);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.35rem;
+    }
+    .app-banner-body { flex: 1 1 320px; min-width: 0; }
+    .app-banner-eyebrow {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0.14rem 0.48rem;
+      border-radius: 4px;
+      margin-bottom: 0.35rem;
+    }
+    .app-banner-title {
+      margin: 0 0 0.25rem;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      letter-spacing: -0.01em;
+    }
+    .app-banner-desc {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+    .app-download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      white-space: nowrap;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.52rem 0.95rem;
+      border-radius: 7px;
+      text-decoration: none;
+      transition: opacity 120ms ease;
+    }
+    .app-download-btn:hover { opacity: 0.9; text-decoration: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .app-download-btn { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .app-download-btn { color: #0B1018; }
+    @media (max-width: 600px) {
+      .app-download-btn { width: 100%; justify-content: center; }
+    }
+
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      background: transparent; z-index: 40; pointer-events: none;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; background: var(--accent);
+      transition: width 80ms linear;
+    }
+    .reader-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.25rem;
+    }
+    @media (min-width: 1040px) {
+      .reader-shell {
+        grid-template-columns: 210px minmax(0, 740px);
+        justify-content: space-between;
+        align-items: start;
+      }
+    }
+    .toc-rail {
+      display: none;
+    }
+    @media (min-width: 1040px) {
+      .toc-rail {
+        display: block;
+        position: sticky;
+        top: 1.5rem;
+        padding-right: 0.75rem;
+        border-right: 1px solid var(--border);
+      }
+    }
+    .toc-heading {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin: 0 0 0.65rem;
+    }
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .toc-link {
+      display: block;
+      font-size: 0.83rem;
+      line-height: 1.4;
+      color: var(--ink-muted);
+      padding: 0.25rem 0.45rem;
+      border-radius: 5px;
+      text-decoration: none;
+    }
+    .toc-link:hover { color: var(--ink-primary); text-decoration: none; background: var(--surface-subtle); }
+    .toc-link.active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .paper-sheet {
+      background: var(--surface-sheet);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.25rem 2.25rem 2.75rem;
+    }
+    @media (max-width: 640px) {
+      .paper-sheet { padding: 1.4rem 1.15rem 2rem; border-radius: 10px; }
+    }
+    .date-meta {
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      margin-bottom: 0.55rem;
+    }
+    h1 {
+      font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+      line-height: 1.32;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.9rem;
+      color: var(--ink-primary);
+    }
+    .meta-tags, .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0.75rem 0 0.9rem;
+    }
+    .tag, .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.22rem 0.62rem;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+    .tag.primary, .badge:first-child {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+    .tag.muted, .badge.outline {
+      background: transparent;
+      color: var(--ink-muted);
+    }
+    .wos-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.1rem 0.44rem;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      vertical-align: middle;
+    }
+    .subtitle {
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      line-height: 1.7;
+      color: var(--ink-secondary);
+      margin: 0.6rem 0 1.4rem;
+    }
+    .audio-deck {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.05rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+    .audio-deck-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .audio-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+    .speed-group { display: inline-flex; gap: 0.25rem; }
+    .speed-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.18rem 0.48rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .speed-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .speed-btn.active { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .speed-btn.active { color: #0B1018; }
+    audio { width: 100%; height: 38px; display: block; }
+    main { max-width: 68ch; }
+    .tldr-box {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 1.05rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0 2rem;
+    }
+    .tldr-box h2 {
+      margin: 0 0 0.55rem;
+      padding: 0;
+      border: none;
+      font-size: 1.02rem;
+      color: var(--accent);
+    }
+    .tldr-box ul { margin: 0; padding-left: 1.2rem; }
+    .tldr-box li { margin-bottom: 0.4rem; }
+    .tldr-box li:last-child { margin-bottom: 0; }
+    section { margin: 2.15rem 0; scroll-margin-top: 1.2rem; }
+    section > h2 {
+      font-size: 1.2rem;
+      letter-spacing: -0.015em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+      margin: 0 0 0.95rem;
+      color: var(--ink-primary);
+    }
+    section p { margin: 0 0 0.9rem; color: var(--ink-primary); }
+    section p:last-child { margin-bottom: 0; }
+    .body-sec {
+      margin: 1.4rem 0;
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--border);
+    }
+    .body-sec h3 {
+      font-size: 1.04rem;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .sec-idx { color: var(--accent); margin-right: 0.2rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    .analysis-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: 2px solid var(--border-strong);
+    }
+    .analysis-table th, .analysis-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 0.85rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .analysis-table thead th {
+      background: var(--surface-subtle);
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .analysis-table tbody th {
+      width: 27%;
+      font-weight: 600;
+      color: var(--ink-primary);
+      background: transparent;
+    }
+    .quote-block {
+      background: var(--surface-subtle);
+      border-left: 3px solid var(--border-strong);
+      margin: 1.1rem 0;
+      padding: 1rem 1.2rem;
+      border-radius: 0 8px 8px 0;
+    }
+    .quote-en {
+      font-family: var(--font-serif);
+      font-size: 0.96rem;
+      line-height: 1.68;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .quote-kr {
+      font-size: 0.94rem;
+      margin: 0 0 0.4rem;
+      color: var(--ink-secondary);
+    }
+    .quote-block footer {
+      font-size: 0.81rem;
+      color: var(--ink-muted);
+    }
+    .chapter-list, .source-list { padding-left: 1.25rem; }
+    .chapter-list li, .source-list li { margin-bottom: 0.45rem; }
+    .src-venue, .sep { color: var(--ink-muted); }
+    .usage-meta {
+      margin-top: 2rem;
+      padding-top: 0.9rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+    .transcript {
+      margin-top: 2.5rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+    .transcript summary {
+      cursor: pointer;
+      padding: 0.95rem 1.15rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--ink-primary);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .transcript summary::-webkit-details-marker { display: none; }
+    .transcript summary::after {
+      content: "펼치기";
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .transcript[open] summary::after { content: "접기"; }
+    .transcript-body {
+      padding: 0.25rem 1.2rem 1.35rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .transcript-filter {
+      width: 100%;
+      margin: 0.9rem 0 1rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    .cast-box {
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin: 0.85rem 0 1.2rem;
+      font-size: 0.88rem;
+    }
+    .cast-reason { color: var(--ink-muted); font-size: 0.83rem; margin-top: 0.2rem; }
+    .transcript-body h3 {
+      font-size: 1rem;
+      margin: 1.4rem 0 0.6rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .turn { margin: 0.7rem 0; line-height: 1.74; font-size: 0.94rem; }
+    .turn.hidden { display: none; }
+    .speaker {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-right: 0.4rem;
+    }
+    .speaker.s2 { color: var(--speaker-alt); }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="reading-progress"></div></div>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <nav class="channel-tabs" aria-label="브리핑 채널 전환">
+        <a class="channel-tab" href="../../index.html">글로벌 모닝 뉴스</a>
+        <a class="channel-tab active" href="../index.html">Deep Dive 심층 연구</a>
+      </nav>
+      <div class="masthead-tools">
+        <button type="button" class="tool-btn" data-copy-rss="https://dndlr56.github.io/nyt-briefing/deep/feed.xml">RSS 주소 복사</button>
+        <button type="button" class="tool-btn" id="color-mode-btn">화면 테마 전환</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="reader-shell">
+    <aside class="toc-rail" aria-label="문서 목차">
+      <a class="back-link" href="../index.html">아카이브 목록으로</a>
+      <p class="toc-heading">문서 구성</p>
+      <ul class="toc-list" id="toc-list"></ul>
+    </aside>
+
+    <article class="paper-sheet">
+      <header>
+        <div class="date-meta">2026년 12월 19일 (Sat) KST</div>
+        <h1>공공 행정의 AI 도입과 확산: 체계적 문헌 리뷰와 공공 가치의 긴장</h1>
+      </header>
+      <div class="audio-deck">
+          <div class="audio-deck-top">
+            <span class="audio-title">오디오 브리핑 / 2인 대화 (지수(진행), 현수(해설)) (00:24:47)</span>
+            <div class="speed-group" role="group" aria-label="재생 배속">
+              <button type="button" class="speed-btn active" data-speed="1">1.0x</button>
+              <button type="button" class="speed-btn" data-speed="1.25">1.25x</button>
+              <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
+              <button type="button" class="speed-btn" data-speed="1.75">1.75x</button>
+            </div>
+          </div>
+          <audio controls preload="metadata" src="../episodes/deep_dive_2026-12-19_ai_tech_190908.mp3"></audio>
+        </div>
+      <main id="article-main">
+        <div class="meta-tags">
+  <span class="tag primary">🤖 AI·기술·사회</span>
+  <span class="tag">AI 거버넌스·공법·윤리</span>
+  <span class="tag muted">1편 심층 분석</span>
+</div>
+<p class="subtitle">공공 가치 관리, 자원기반관점, TOE 프레임워크를 결합해 73편의 문헌에서 공공부문 AI 도입 요인, 실행 전략, 윤리적 긴장을 분석한 체계적 리뷰</p>
+
+
+<section id="sec-tldr" class="tldr-box" data-toc="핵심 요약">
+  <h2>핵심 요약</h2>
+  <ul><li>기존 AI 문헌은 주로 정부를 &#x27;규제자&#x27;로만 다루고 실제 AI &#x27;사용자&#x27;로서 공공 행정이 직면하는 맥락적·과정적 도입 메커니즘과 공공 가치 충돌을 충분히 설명하지 못했다.</li><li>저자들은 PRISMA 방법론으로 3개 데이터베이스(EBSCO Host, SCOPUS, Web of Science)에서 선별한 최종 73편(저널 66%, 학술대회 34%, 2019년 이후 85%)을 템플릿 분석으로 종합했다.</li><li>분석 결과 공공부문 AI 도입은 기술·조직·환경(TOE) 맥락 요인과 이를 관통하는 &#x27;흡수 역량&#x27;에 의해 좌우되며, 실행 단계에서는 소규모 파일럿 실험과 애자일 기반 혁신 조달이 핵심 전략으로 나타났다.</li><li>그러나 실증적 정량 연구는 전체의 10%(7편)에 불과하고 58%(42편)가 개념적 연구·문헌 리뷰에 머물러 있으며, 거시적 윤리 원칙을 중·미시적 행정 현장의 가치 충돌 해소로 번역하는 연구가 시급하다.</li></ul>
+</section>
+
+<section id="sec-1" data-toc="1. 핵심 문제의식 및 테제">
+  <h2>1. 핵심 문제의식 및 테제</h2>
+  <p>공공 행정의 AI 도입은 개인화되고 효율적인 스마트 공공 서비스를 약속하지만, 공정성·투명성·프라이버시·인권 같은 윤리적 긴장(AI 긴장)을 수반한다. 기존 문헌은 주로 정부를 AI의 외부 규제자로만 상정할 뿐, 실제 공공 의사결정과 서비스 전달의 주체이자 사용자로서 정부가 겪는 맥락적·과정적 변화를 다루지 못했다.\n\n이에 저자들은 기계학습(ML)과 자연어 처리(NLP)를 중심으로 공공 행정 내 AI 도입에 영향을 미치는 핵심 요인(RQ1)과 실행·확산 과정에서 발생하는 핵심 긴장(RQ2)을 규명하고자 했다. 특히 거시적 수준의 윤리 가이드라인을 넘어, 조직 내부와 현장 수준에서 상충하는 공공 가치를 조율하는 이론적 토대를 마련하는 데 목적을 두었다.</p>
+</section>
+
+<section id="sec-2" data-toc="2. 연구 설계 및 검증 구조">
+  <h2>2. 연구 설계 및 검증 구조</h2>
+  <p>본 연구는 공공 가치 관리(PVM), 자원기반관점(RBV) 및 동적 역량, 기술-조직-환경(TOE) 프레임워크를 이론적 기반으로 삼고 PRISMA 지침에 따라 체계적 문헌 리뷰를 수행했다. 2010년 이후 영문 문헌을 대상으로 EBSCO Host, SCOPUS, Web of Science에서 7개 키워드 조합으로 검색해 221건을 찾고, 인용 추적과 구글 학술검색으로 27건을 추가했다.\n\n중복 제거 후 166편의 제목·초록을 검토해 117편을 전문 심사했고, 스마트시티·의료·치안 등 일반 공공 행정 외 분야나 ML·NLP 이외 기술을 제외한 최종 73편(저널 66%, 학술대회 34%)을 질적 종합했다. 분석에는 사전 템플릿을 활용한 3단계 템플릿 분석을 적용했으며, 문헌의 85%가 2019년 이후 출판되었으나 정량 연구는 10%(7편)에 그치고 개념·리뷰 연구가 58%(42편), 질적 연구가 29%(21편), 혼합 연구가 4%(3편)로 나타났다.</p>
+</section>
+
+<section id="sec-3" data-toc="3. 본문 핵심 분석 및 메커니즘">
+  <h2>3. 본문 핵심 분석 및 메커니즘</h2>
+  <div class='body-sec'><h3><span class='sec-idx'>1.</span> 이론적 토대: 공공 가치 관리, 동적 역량, TOE의 결합</h3><p>신공공관리(NPM)가 효율성과 성과 지표에 치우쳐 정치와 시민의 역할을 축소한 데 반해, 공공 가치 관리(PVM)는 선출직 정치인·이해관계자·시민과의 숙의를 통해 공공 가치를 정의하고 추구하는 것을 공공 관리자의 핵심 역할로 본다. 저자들은 맥락에 따라 가치가 형성된다는 생성적 관점과 기술 맥락의 공공 가치 유형학(의무·서비스·사회적 가치)을 결합해 분석 틀을 세웠다.\n\n여기에 무어(Moore)의 전략적 삼각형을 적용하면, 공공 관리자는 정치적 정당성과 시민의 지지를 확보하는 동시에 자원기반관점(RBV)과 동적 역량을 통해 관료제의 일상적 경직성과 경로 의존적 관성을 극복해야 한다. 또한 토르나츠키와 플라이셔의 TOE 프레임워크는 AI 도입이 단순한 기술 적용이 아니라 시민-AI-정부 간 상호작용과 권력 구조까지 재편하는 제도적 매트릭스임을 포착하는 렌즈 역할을 한다.</p></div><div class='body-sec'><h3><span class='sec-idx'>2.</span> AI 도입을 좌우하는 기술·조직·환경 맥락과 흡수 역량</h3><p>기술 맥락에서는 클라우드 컴퓨팅, 네트워크 대역폭, 기존 자산과의 호환성, 부처 간 데이터 접근성과 거버넌스 성숙도 같은 IT 자산이 기반이 되며, 직원의 AI·빅데이터 역량과 외부 상업 파트너 생태계가 IT 역량을 구성한다. 조직 맥락에서는 위험 감수와 실험을 허용하는 혁신 문화와 변혁적 리더십, 특히 기술 지식과 정치적 감각을 겸비한 CIO의 역할이 도입을 촉진하는 반면, 관료제적 경직성·데이터 공유 저항·예산 부족·노조의 일자리 대체 우려 같은 조직 관성이 강력한 저해 요인으로 작용한다.\n\n환경 맥락에서는 선거 주기와 중앙정부의 디지털 우선 정책, EU의 GDPR, 캐나다의 알고리즘 영향평가 같은 수직적 압력과, 기관 간 경쟁·24시간 맞춤형 서비스에 대한 시민 요구·언론과 야당의 감시라는 수평적 압력이 동시에 작동한다. 특히 이 세 맥락을 관통하는 핵심 요인으로 &#x27;흡수 역량&#x27;이 도출되었는데, 이는 과거 전자정부 인프라에서 축적된 경로 의존성, 지식 관리 관행, 동적 역량이 결합해 외부 압력에 맹목적으로 휩쓸리지 않고 원하는 공공 가치를 선별해 AI를 동화시키는 능력을 뜻한다.</p></div><div class='body-sec'><h3><span class='sec-idx'>3.</span> 공공부문 AI 실행 전략: 실험, 혁신 조달, 공동 창조</h3><p>공공 행정에서 AI 실행은 실패 시 시민 신뢰를 치명적으로 훼손할 수 있으므로, 대규모 전면 도입보다 파일럿 테스트와 혁신 랩을 통한 소규모 실험이 필수적이다. 작은 성공을 통해 조직이 위험을 식별·완화하고 내부 역량을 성숙시킨 뒤에야 대규모 과제로 확장할 수 있기 때문이다.\n\n이를 뒷받침하기 위해 상세한 사양서와 일괄 입찰에 의존하는 전통적 정부 조달 대신, 문제 정의에 집중하고 하드웨어와 소프트웨어를 단계적으로 확보하는 애자일 기반 혁신 조달이 요구된다. 아울러 시민과의 공동 창조는 AI 결정에 대한 수용성을 높이고, 직원 참여는 일자리 대체 불안을 완화하며, 부처 간 데이터 공유와 민간 기술 기업과의 협력은 부족한 내부 기술 전문성을 보완하고 복잡한 이해관계 조율을 가능하게 한다.</p></div><div class='body-sec'><h3><span class='sec-idx'>4.</span> AI 확산의 성과와 해결되지 않은 윤리적 긴장</h3><p>AI 확산이 지향하는 공공 가치는 크게 의무, 서비스, 사회적 가치로 나뉘며, 본문에서 구체적으로 다뤄진 의무 가치는 NLP 등을 활용해 비정형 시민 의견을 대규모로 정책에 반영하고 인간 편향을 배제한 객관적 의사결정으로 청렴성과 책임성을 높이는 데 있다. 서비스 가치는 개인과 기업의 상세 프로필을 바탕으로 관심 시점에 맞춤형 정보를 제공하고 응답성을 높이는 방향으로 구현된다.\n\n그러나 이러한 효율성과 서비스 고도화 이면에는 공정성, 투명성, 프라이버시, 인권이 충돌하는 &#x27;AI 긴장&#x27;이 자리한다. 저자들이 사전 분석 틀에서 제시한 바와 같이 설명가능성과 선행·무해성·정의 간의 충돌, 자율성과 정의 간의 충돌 등은 거시적 윤리 원칙만으로는 해결되지 않으며, 실제 행정 현장의 중·미시적 수준에서 어떻게 조율할지에 대한 메커니즘 규명이 향후 핵심 과제로 남아 있다.</p></div>
+</section>
+
+<section id="sec-4" data-toc="4. 주요 수치·내용 요약표">
+  <h2>4. 주요 수치·내용 요약표</h2>
+  <div class="table-wrap">
+    <table class="analysis-table">
+      <thead><tr><th scope="col">항목</th><th scope="col">원문 핵심 내용</th></tr></thead>
+      <tbody><tr><th scope='row'>분석 대상 문헌 규모</th><td>최종 73편 (검색 221건 + 추가 27건 → 중복 제거 166편 → 전문 검토 117편 → 최종 선정 73편)</td></tr><tr><th scope='row'>문헌 유형 및 시기 분포</th><td>개념·리뷰 연구 58%(42편), 질적 연구 29%(21편), 정량 연구 10%(7편), 혼합 연구 4%(3편) / 2019년 이후 출판 85%</td></tr><tr><th scope='row'>다뤄진 AI 기술 비중</th><td>기계학습·빅데이터·알고리즘 의사결정 45%(33편), 일반 AI 37%(27편), 인지 컴퓨팅 12%(9편), 자연어 처리 5%(4편)</td></tr><tr><th scope='row'>기술 맥락 도입 요인</th><td>클라우드·데이터 거버넌스·시스템 통합 등 IT 자산, 내부 데이터 문화·외부 전문가 생태계(IT 역량), 비용 절감 등 지각된 혜택</td></tr><tr><th scope='row'>조직 맥락 도입 요인</th><td>실험·위험 감수 문화, 변혁적 리더십 및 CIO 역량(촉진) vs 관료제 경직성·데이터 공유 저항·예산 부족·노조 반발(관성)</td></tr><tr><th scope='row'>환경 맥락 도입 요인</th><td>디지털 우선 지침·GDPR·알고리즘 영향평가(수직적 압력) vs 기관 간 경쟁·시민 요구·언론 감시(수평적 압력)</td></tr><tr><th scope='row'>핵심 실행 전략</th><td>파일럿·혁신 랩 기반 실험, 단계적 애자일 혁신 조달, 시민·직원·민간과의 공동 창조, 범부처 프로젝트 관리</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="sec-5" data-toc="5. 원문 핵심 문장 발췌">
+  <h2>5. 원문 핵심 문장 발췌</h2>
+  <blockquote class='quote-block'><p class='quote-en'>“However, at the meso and micro levels of public administration, the resolution of AI tensions resulting from public value conflicts remains elusive.”</p><p class='quote-kr'>그러나 공공 행정의 중·미시적 수준에서는 공공 가치 충돌로 인해 발생하는 AI 긴장을 해소하는 방안이 여전히 모호한 상태로 남아 있다.</p><footer>Madan &amp; Ashok (2023), Section 1. Introduction</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“The experience acquired through the use of deterministic systems facilitates clarity on the public value outcomes desired from AI than just following the herd and succumbing to external pressures”</p><p class='quote-kr'>기존의 결정론적 시스템을 운영하며 축적한 경험은 외부 압력에 굴복해 단순히 대세를 따르기보다, AI를 통해 달성하고자 하는 공공 가치 성과를 명확히 설정하는 데 기여한다.</p><footer>Madan &amp; Ashok (2023), Section 4.2.1.4 Absorptive capacity</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“Pilot testing and experimentation are considered critical for AI applications in public administration to identify and mitigate risks of failure which may prove disastrous in eroding citizen trust”</p><p class='quote-kr'>공공 행정의 AI 적용에서는 시민 신뢰를 치명적으로 훼손할 수 있는 실패 위험을 사전에 식별하고 완화하기 위해 파일럿 테스트와 실험이 핵심적으로 간주된다.</p><footer>Madan &amp; Ashok (2023), Section 4.2.2.1 Experimentation</footer></blockquote>
+</section>
+
+<section id="sec-6" data-toc="6. 원문이 밝힌 한계 및 경계 조건">
+  <h2>6. 원문이 밝힌 한계 및 경계 조건</h2>
+  <ul><li>정량적 실증 검증의 부재: 분석 대상 73편 중 개념적 모델이나 이론을 통계적으로 검증한 정량 연구는 10%(7편)에 불과하며, 58%(42편)가 개념 연구 또는 문헌 리뷰에 치우쳐 있다.</li><li>정부 &#x27;사용자&#x27; 관점의 연구 희소성: 기존 AI 문헌 대부분이 정부를 외부 규제자로만 다루고 있어, 공공 행정이 직접 AI를 도입·운영하며 겪는 내부 역량 구축과 실행 과정에 대한 연구가 부족하다.</li><li>중·미시적 윤리 긴장 해소의 한계: 국가·초국가 차원의 거시적 AI 윤리 가이드라인은 다수 존재하나, 실제 행정 현장(중·미시적 수준)에서 공공 가치 충돌(AI 긴장)을 &#x27;무엇으로, 어떻게&#x27; 해결할지에 대한 구체적 번역이 미흡하다.</li><li>리뷰 범위의 경계 조건: 2010년 이후 영문 문헌 중 기계학습(ML)과 자연어 처리(NLP) 기반의 일반 공공 행정 사례로 범위를 한정했으며, 스마트시티·의료·치안·고등교육 등 특수 분야나 거시 정책 논의는 제외되었다.</li></ul>
+</section>
+
+<section id="sec-7" data-toc="7. 결론 및 연구·실천적 함의">
+  <h2>7. 결론 및 연구·실천적 함의</h2>
+  <ul><li>공공부문 AI 도입은 기술적 인프라만으로 결정되지 않으며, 조직 내부의 관성을 극복하고 기존 전자정부 자산을 재구성하는 동적 역량과 흡수 역량이 성패를 좌우한다.</li><li>대규모 일괄 도입은 실패 시 시민 신뢰를 훼손할 위험이 크므로, 혁신 랩과 파일럿 테스트를 통한 점진적 실험 및 단계적 애자일 조달 방식으로 전환해야 한다.</li><li>AI 솔루션 설계 과정에서 시민과의 공동 창조를 통해 알고리즘 수용성을 높이고, 내부 직원 참여와 범부처 데이터 공유 거버넌스를 통해 일자리 대체 불안과 사일로 저항을 완화해야 한다.</li><li>향후 연구는 거시적 윤리 원칙을 넘어 도입·실행·확산의 전 생애주기에 걸쳐 공정성·투명성·프라이버시·인권 간 상충을 다루는 실증적 이론 검증으로 나아가야 한다.</li></ul>
+</section>
+
+<section id="sec-8" data-toc="8. 오디오 챕터 구성">
+  <h2>8. 오디오 챕터 구성</h2>
+  <ol class="chapter-list"><li><strong>Ch.1. 규제자를 넘어 사용자로: 공공 행정 AI 연구의 공백</strong> — 공공부문 AI가 약속하는 스마트 서비스의 이면과 기존 문헌이 놓친 &#x27;사용자&#x27; 관점의 문제의식을 짚는다.</li><li><strong>Ch.2. 공공 가치 관리, 동적 역량, TOE 프레임워크</strong> — 단순 기술 도입을 넘어 공공 가치와 조직 역량을 통합 분석하기 위해 저자들이 결합한 세 가지 이론적 렌즈를 살펴본다.</li><li><strong>Ch.3. AI 도입을 결정짓는 맥락 요인과 흡수 역량</strong> — 기술·조직·환경(TOE) 맥락의 세부 촉진·저해 요인과 이를 관통하는 흡수 역량의 작동 원리를 정리한다.</li><li><strong>Ch.4. 실패 비용을 줄이는 실행 전략과 향후 과제</strong> — 시민 신뢰 훼손을 막기 위한 파일럿 실험, 애자일 혁신 조달 전략과 함께 문헌이 드러낸 실증 연구의 한계를 짚는다.</li></ol>
+</section>
+
+<section id="sec-sources" data-toc="원문 출처">
+  <h2>원문 출처</h2>
+  <ul class="source-list"><li><span class='wos-badge'>SSCI</span> <strong>AI adoption and diffusion in public administration: A systematic literature review and future research agenda</strong> <span class='src-venue'>(Government Information Quarterly (OpenAlex OA), 2022-10-12)</span> <a href='https://doi.org/10.1016/j.giq.2022.101774' target='_blank' rel='noopener'>원문 보기</a> <span class='sep'>/</span> <a href='https://centaur.reading.ac.uk/107999/8/1-s2.0-S0740624X22001101-main.pdf' target='_blank' rel='noopener'>PDF 원문</a></li></ul>
+</section>
+
+<div class='usage-meta'><hr/><p><small><strong>📊 이번 회차 생성 리포트</strong><br/>• Gemini API (<code>gemini-embedding-2, gemini-decision-2, gemini-4-hydrogen, gemini-3.8-flash-tts</code>): 입력 116,463 + 출력 57,772 (추론 9,066 포함) = 총 174,235 토큰<br/>• 예상 API 비용: 무료 8회($0) + 유료 우회 8회 약 $0.2917 (약 408원 추정 · 전체 유료 환산 $0.6294)<br/>• 음성 합성(TTS): gemini_tts / <code>gemini-3.8-flash-tts</code> (<code>S1=Kore, S2=Charon</code>) · 10,570자 (무료 티어 $0 (유료 환산 $0.3369))</small></p></div>
+        <details class='transcript' id='sec-transcript' data-toc='전체 대화 대본'><summary>전체 대화 대본 (10,570자 / 59턴)</summary><div class='transcript-body'><div class='cast-box'><div><strong>진행 구성:</strong> 2인 대화 (지수(진행), 현수(해설))</div><div class='cast-reason'>단일 체계적 문헌 리뷰의 이론적 틀, 도입 요인, 실행 전략, 한계를 체계적으로 해설하는 데 사회자 1명과 해설자 1명의 대담 구성이 가장 적합하다.</div></div><input type='search' id='transcript-search' class='transcript-filter' placeholder='대본 내 키워드 검색' aria-label='대본 내 키워드 검색' /><h3>오프닝</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 살펴볼 논문은 2022년 10월 학술지 가버먼트 인포메이션 쿼털리에 게재된 로히트 마단과 모나 아쇼크의 체계적 문헌 리뷰입니다. 공공 행정에서의 AI 도입과 확산을 다루고 있는데요. 기존 연구들이 주로 정부를 AI의 규제자로만 봤다면, 이 논문은 정부가 직접 AI를 사용하는 주체로 나설 때 어떤 요인이 작동하고 어떤 윤리적 긴장이 발생하는지 파고듭니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 저자들은 73편의 문헌을 체계적으로 분석해 공공부문 AI 도입을 결정짓는 맥락 요인과 흡수 역량, 그리고 실행 과정에서 부딪히는 가치 충돌을 정리했습니다. 오늘은 먼저 기존 연구의 공백과 문제의식을 짚어보고, 이어서 저자들이 결합한 세 가지 이론적 틀, 실제 도입을 좌우하는 구체적 요인들, 마지막으로 실패 비용을 줄이는 실행 전략과 향후 과제까지 차례대로 살펴보겠습니다.</p><h3>Chapter 1. 규제자를 넘어 사용자로: 공공 행정 AI 연구의 공백</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 공공 행정에서 AI를 도입한다고 하면 흔히 민원 처리가 빨라지고, 맞춤형 행정 서비스를 제공하는 스마트 정부의 이미지가 떠오릅니다. 그런데 저자들은 이런 장밋빛 전망 이면에 심각한 긴장이 자리 잡고 있다고 지적하더군요. 구체적으로 어떤 문제를 말하는 건가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 공공 행정의 AI 도입은 효율성과 비용 절감이라는 지난 10년간의 전자정부 혁신을 잇는 흐름입니다. 하지만 AI가 단순한 도구를 넘어 공공 의사결정의 대리인이 되는 순간, 정부와 시민의 관계가 근본적으로 변하게 됩니다. 이때 공정성, 투명성, 프라이버시, 인권 같은 윤리적 문제들이 서로 충돌하게 되는데, 저자들은 이를 AI 긴장이라고 부릅니다. 예를 들어 서비스를 개인화하고 효율을 높이려다 보면 시민의 프라이버시가 침해되거나 알고리즘의 편향으로 공정성이 훼손될 수 있는 것이죠.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 윤리적 긴장이라는 개념이 흥미롭습니다. 사실 AI 윤리에 대해서는 이미 여러 국가나 국제기구에서 가이드라인을 많이 내놓지 않았나요? 유럽연합의 윤리 지침이나 캐나다의 알고리즘 영향 평가 같은 것들이 있는데, 왜 여전히 현장에서 이런 긴장이 해소되지 않는 걸까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 거시적 원칙과 현장 적용 사이의 괴리 때문입니다. 국가나 초국가적 기구가 만든 윤리 원칙은 거시적 수준에서 전체적인 경계선을 그어주는 역할은 합니다. 하지만 정작 공공기관 내부의 중간 관리자나 일선 공무원들이 시스템을 구축하고 운영하는 중·미시적 수준으로 내려오면, 상충하는 공공 가치를 어떻게 조율해야 할지 막막해집니다. 저자들이 인용한 연구에서도 지적하듯, 이미 합의된 추상적 원칙을 실제 현장의 무엇과 어떻게로 번역해 내는 작업이 여전히 부족한 상태입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그동안 학계에서도 공공부문 AI에 대한 연구가 적지 않았을 텐데, 왜 이런 현장 수준의 간극을 메우지 못했을까요? 기존 문헌들이 주로 어떤 관점에 치우쳐 있었는지 궁금합니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 기존 AI 문헌의 대다수는 정부를 외부에서 기술을 통제하고 규율하는 규제자로만 바라봤습니다. 정작 정부가 AI의 주요 사용자로서 정책을 집행하고 서비스를 전달할 때 조직 내부에서 어떤 변화가 일어나는지에 대한 연구는 매우 드물었습니다. 기술의 이점이나 위험, 도전 과제를 나열하는 수준을 넘어, 특정 맥락과 과정 속에서 AI가 어떻게 도입되고 확산되며 공공 가치를 창출하는지 설명하는 틀이 부재했던 겁니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그래서 저자들이 직접 두 가지 연구 질문을 던지고, 기존 문헌을 바닥부터 다시 훑어본 것이군요. 이번 리뷰에서는 AI의 범위를 어떻게 설정하고 문헌을 추려냈나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> AI라는 용어 자체가 워낙 포괄적이기 때문에 저자들은 공공 행정 현장에서 가장 널리 쓰이는 두 가지 기술에 초점을 맞췄습니다. 바로 기계학습과 자연어 처리입니다. 실제 공공부문 AI 사례들을 보면 프로세스 자동화, 가상 에이전트와 음성 분석, 예측 분석 기반 의사결정, 감성 분석, 문서 검토 등이 주를 이루는데, 이 대부분이 기계학습과 자연어 처리를 기반으로 하기 때문입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 기술 범위를 명확히 좁혔다는 점이 눈에 띕니다. 문헌을 선정하고 걸러내는 과정도 상당히 엄격하게 진행했을 것 같은데요. 구체적으로 어떤 절차를 거쳤습니까?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 체계적 문헌 리뷰의 표준 방법론인 PRISMA 절차를 따랐습니다. 먼저 EBSCO Host, SCOPUS, Web of Science 세 개의 데이터베이스에서 7가지 키워드 조합으로 2010년 이후 영문 문헌을 검색해 221편을 찾았습니다. 여기에 인용 추적과 구글 스칼라 검색 등을 통해 27편을 추가했고, 중복을 제거해 166편의 제목과 초록을 검토했습니다. 이후 117편의 전문을 꼼꼼히 읽고, 단순 전자정부 연구나 스마트시티, 의료, 치안 등 순수 공공 행정과 거리가 먼 논문들을 제외해 최종적으로 73편을 분석 대상으로 확정했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 248편에서 시작해 73편으로 압축된 셈이네요. 이렇게 추려진 73편의 문헌을 분석해 보니, 연구 동향에서 어떤 두드러진 특징이 나타났나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 가장 먼저 눈에 띄는 것은 연구의 시의성입니다. 73편 가운데 85퍼센트가 2019년 이후에 발표된 논문들이었습니다. 그만큼 공공 행정에서의 AI 도입 논의가 매우 최근에 급격히 활성화되었다는 뜻입니다. 학술지 논문이 66퍼센트, 학술대회 발표 논문이 34퍼센트를 차지했고, 특히 가버먼트 인포메이션 쿼털리에 가장 많은 10편이 실렸습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 2019년 이후에 85퍼센트가 몰려 있다는 건 정말 최근의 현상이라는 방증이네요. 그런데 연구 방법론 측면에서는 어떤 특징이 있었나요? 실증적인 데이터 분석이 많았을까요, 아니면 개념적인 논의가 많았을까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 안타깝게도 개념적 논의에 크게 치우쳐 있었습니다. 전체 73편 중 58퍼센트에 달하는 42편이 개념 연구나 문헌 리뷰였습니다. 질적 연구가 29퍼센트인 21편, 혼합 방법론이 4퍼센트인 3편이었고, 실제 데이터를 바탕으로 가설이나 개념 모델을 검증한 양적 연구는 고작 7편, 전체의 10퍼센트에 불과했습니다. 기술 유형별로는 기계학습과 빅데이터 분석, 알고리즘 의사결정을 다룬 논문이 45퍼센트로 가장 많았고, 포괄적 의미의 AI가 37퍼센트, 인지 컴퓨팅이 12퍼센트, 자연어 처리 특화 연구가 5퍼센트였습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 양적 연구가 10퍼센트밖에 되지 않는다는 점은, 아직 공공부문 AI 도입과 확산에 대한 실증적 검증이 초기 단계에 머물러 있다는 걸 보여주네요. 그렇다면 저자들은 이 73편의 문헌을 어떤 이론적 틀로 엮어내어 현장 수준의 해법을 찾으려 했는지, 다음 장에서 자세히 살펴보겠습니다.</p><h3>Chapter 2. 공공 가치 관리, 동적 역량, TOE 프레임워크</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 저자들이 공공부문 AI 도입을 분석하기 위해 세 가지 이론적 틀을 결합했다고 했는데, 첫 번째로 꼽은 것이 공공 가치 관리입니다. 기존 행정학에서 흔히 쓰던 신공공관리론과는 어떤 차이가 있기에 이 이론을 가져온 건가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 기존의 신공공관리론은 공공 목표를 정할 때 정치의 역할을 제한하고, 효율성이나 성과 측정 같은 좁은 경제적 지표로 환원하려는 경향이 있었습니다. 반면 공공 가치 관리는 선출된 정치인, 이해관계자, 그리고 시민들과의 적극적인 참여와 숙의를 통해 공공 가치를 결정하고 추구하는 데 초점을 맞춥니다. 특히 기술이 단순히 효율을 높이는 도구가 아니라, 시민과의 참여를 넓히는 플랫폼 역할을 한다고 봅니다. 따라서 AI 도입으로 인해 공정성이나 투명성 같은 가치가 충돌할 때, 이를 해결할 민주적 수단으로 공공 가치 관리가 적합하다고 본 것입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 단순히 비용을 얼마나 줄였느냐가 아니라, 시민과의 숙의를 통해 무엇이 진정한 공공 가치인지 정해야 한다는 점이군요. 그런데 원문을 보면 이 공공 가치 관리 안에서도 생성적 관점과 제도적 관점을 통합했다고 나옵니다. 두 관점이 어떻게 다른가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 제도적 관점은 기술의 맥락에서 의무, 서비스, 사회적 가치처럼 이미 정립된 공공 가치의 유형을 분류하는 데 집중합니다. 지배적인 공공 가치 지향성이 조직의 일상적인 루틴과 문화적 신념 속에 내재되어 있다고 보는 거죠. 반면 생성적 관점은 공공 가치가 고정된 것이 아니라, 특정한 맥락과 이해관계자들의 숙의 과정 자체에서 새롭게 만들어진다고 봅니다. 저자들은 이 두 관점을 통합해서, 기존 조직 루틴에 자리 잡은 가치들이 AI 도입이라는 새로운 상황에서 이해관계자들과 부딪히며 새로운 공공 가치를 낳는 과정을 포착하고자 했습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 그렇게 도출된 공공 가치를 실제 행정 현장에서 구현하려면, 조직 내부의 힘도 뒷받침되어야 할 텐데요. 여기서 두 번째 이론인 자원기반관점과 동적 역량이 등장하는 건가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 공공 가치 관리의 핵심 학자인 무어의 전략적 삼각형 모델을 보면, 공공 관리자는 공공 가치와 정당성 확보뿐만 아니라 내부 역량을 구축해야 합니다. 이를 설명하기 위해 저자들은 기업의 성과 차이를 내부 자원의 이질성으로 설명하는 자원기반관점을 가져왔습니다. 공공기관은 인력이나 토지, 건물, 인프라 같은 거대한 자원을 통제하지만, 동시에 변화를 가로막는 관료제 특유의 관성과 루틴의 경직성도 매우 강합니다. 아무리 좋은 AI 기술이 있어도 기존 업무 방식에 얽매여 있으면 새로운 역량을 키울 수 없다는 한계가 분명히 존재합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 공공기관이 가진 방대한 자원이 오히려 변화를 막는 관성으로 작용할 수 있다는 지적이 흥미롭네요. 이 경직성을 깨기 위해 동적 역량이 필요하다는 건데, 구체적으로 어떤 능력을 말하는 건가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 동적 역량은 빠르게 변하는 외부 환경에 대응하기 위해 조직 내부와 외부의 역량을 통합하고, 구축하며, 재구성하는 능력을 말합니다. 공공 행정은 잦은 정책 변화와 선거 주기라는 역동적인 환경에 놓여 있고, 동시에 상충하는 공공 가치를 조율해야 합니다. 이때 공공 관리자가 내부 지식 프로세스를 개발하고 기존 핵심 역량을 새롭게 갱신해야만 루틴의 경직성을 극복할 수 있습니다. 결국 AI 같은 급진적 혁신을 도입해 정책을 수행하고 서비스를 제공하려면, 민간 기업과 마찬가지로 공공부문 역시 동적 역량이 필수적이라는 것이 저자들의 논리입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 내부 역량을 재구성하는 동적 역량까지 짚어보았습니다. 마지막 세 번째 렌즈가 기술, 조직, 환경 프레임워크인 TOE 프레임워크인데요. 기존 전자정부 연구에서도 많이 쓰이던 틀인데, AI 시대에는 이 프레임워크가 어떤 의미를 갖게 되나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> TOE 프레임워크의 핵심 전제는 조직 수준에서 기술 도입과 확산을 연구할 때, 기술적 맥락뿐만 아니라 조직적 맥락과 환경적 맥락이 똑같이 중요하다는 것입니다. 특히 AI는 기존의 전자정부 이니셔티브를 넘어, AI 자체가 정부의 대리인 역할을 수행하면서 시민과 AI, 그리고 정부 간의 새로운 상호작용을 만들어냅니다. 이 과정에서 인간의 맥락적 지식과 AI 기술, 그리고 데이터가 결합된 일종의 제도적 매트릭스가 형성됩니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 시민과 AI, 정부가 직접 상호작용하는 구조가 된다면, 기술이 단순히 중립적인 도구로만 머물지는 않을 것 같습니다. 원문에서도 AI가 권력과 불평등의 문제와 얽혀 있다는 점을 지적하지 않았나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 저자들은 선행 연구를 인용해 현재의 AI가 지배적인 이익에 봉사하도록 설계된 정치적, 사회적 구조에 의존하고 있으며, 일종의 권력의 기록물 역할을 한다고 지적합니다. 즉 AI가 누구의 이익을 위해 작동하는지, 누가 기계를 소유하고 있는지에 대한 질문이 필수적입니다. 기술 기업들의 영향을 받는 정치적, 민주적 제도가 AI를 통해 불평등과 권력 문제를 완화할지, 아니면 오히려 심화시킬지를 결정하게 됩니다. 따라서 공공부문 AI 도입은 기술 자체의 이점뿐만 아니라 시민, 조직 문화, 제도적 장치를 아우르는 TOE 프레임워크로 입체적으로 봐야만 제대로 이해할 수 있습니다.</p><h3>Chapter 3. AI 도입을 결정짓는 맥락 요인과 흡수 역량</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이제 세 가지 이론적 틀을 바탕으로 실제 73편의 문헌에서 도출된 AI 도입 요인들을 하나씩 짚어보겠습니다. 먼저 기술적 맥락에서는 어떤 요소들이 핵심으로 꼽혔나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 기술적 맥락은 크게 IT 자산, IT 역량, 그리고 인지된 혜택이라는 세 가지 주제로 나뉩니다. 우선 IT 자산은 조직의 디지털 성숙도를 보여주는데, 클라우드 컴퓨팅, 네트워크 대역폭과 처리 능력 같은 디지털 인프라가 기본이 됩니다. 여기에 기존 자산과 새로운 AI 기술의 호환성, 그리고 시스템과 데이터를 통합할 수 있는 능력이 중요합니다. 특히 데이터와 관련해서는 조직 내외부의 데이터 접근성과 품질, 데이터베이스 관리 인프라, 그리고 정부 기관 간 데이터 소유권과 공유 체계가 핵심 요인으로 꼽혔습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 아무리 좋은 하드웨어나 데이터가 있어도 이를 다룰 수 있는 사람이 없으면 무용지물일 텐데요. IT 역량 측면에서는 공공부문의 현실이 어떤가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> IT 역량은 자산을 관리하는 현재의 능력, 직원들의 AI와 빅데이터에 대한 기본 지식, 그리고 데이터 중심 문화를 포함합니다. 하지만 현실적으로 공공 행정 내부에는 AI 자산을 개발하고 배포하며 관리할 전문가가 턱없이 부족합니다. 이 때문에 외부의 상업적 파트너나 외부 AI 전문가 생태계에 접근하고 협력하는 것이 필수적입니다. 또한 비용 절감이나 새로운 해결책 제시 같은 직접적 혜택과, 동료 기관이나 산업계와의 협업 증가 같은 간접적 혜택을 얼마나 명확히 인식하느냐도 도입에 큰 영향을 미칩니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 기술적 기반이 갖춰졌더라도 조직 내부가 움직이지 않으면 도입이 어려울 것 같습니다. 조직적 맥락에서는 문화와 리더십, 그리고 관성이 언급되었는데, 특히 최고정보책임자인 CIO의 역할이 강조된 점이 눈에 띕니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 조직적 맥락에서는 혁신적이고 위험을 감수하며 실험을 장려하는 문화가 AI 도입과 확산에 훨씬 수용적인 것으로 나타났습니다. 이를 이끌기 위해서는 구성원들에게 혁신의 동기를 부여하고 학습을 제도화하는 변혁적 리더십이 필요합니다. 특히 CIO의 경우 단순히 AI에 대한 기술적 지식만 갖추는 것으로는 부족합니다. 정부 기관 내부와 부처 간 경계를 넘어 전사적 시스템 설계에 실질적인 영향력을 행사할 수 있는 정치적 통찰력까지 겸비해야 한다는 점이 핵심으로 강조되었습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 기술적 전문성과 정치적 통찰력을 모두 갖춘 리더십이 필요하다는 거군요. 반대로 조직 내부에서 AI 도입을 가장 강하게 가로막는 요인, 즉 조직 관성은 어떤 형태로 나타나나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 조직 관성은 크게 루틴의 경직성과 자원의 경직성 두 가지로 나타납니다. 루틴의 경직성은 관료제 특유의 중앙집권적 의사결정, 직원들의 권한 부여 부족, 현상 유지 편향, 그리고 부처 내외부에서 데이터를 공유하기 꺼리는 저항감으로 드러납니다. 자원의 경직성은 혁신 프로젝트에 투입할 자원의 부족, AI 전문가에 대한 높은 수요, 정치적 승인이 필요한 경제적 투자, 그리고 파일럿 실험을 위한 예산 부족을 의미합니다. 여기에 더해 인력 감축이나 일자리 대체 위협을 느낀 노동조합의 반발 역시 주요한 저해 요인으로 지적되었습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 내부의 관성뿐만 아니라 외부에서 가해지는 압력도 상당할 텐데요. 환경적 맥락에서 수직적 압력과 수평적 압력은 어떻게 작용하나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 수직적 압력은 주로 정치적 리더십과 선거 주기에 따른 정책 신호, 지침, 법적 규제에서 나옵니다. 캐나다의 디지털 우선 지침, 영국의 AI 부문 거래에 따른 거브테크 기금, 미국의 국가 AI 이니셔티브, 아랍에미리트의 국가 AI 전략 2031 같은 거시적 정책들이 대표적입니다. 또한 캐나다의 알고리즘 영향 평가, 유럽연합의 일반 개인정보보호법, 영국의 AI 조달 가이드라인 같은 규제와 조달 관행도 수직적 압력으로 작용합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 수평적 압력은 다른 정부 기관이나 시민, 언론으로부터 오는 압력을 말하는 거겠네요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 수평적 압력은 정부 기관 간의 경쟁, 개인화되고 24시간 중단 없는 서비스를 요구하는 시민들의 목소리, 기술을 공급하려는 산업계의 압력, 그리고 언론의 감시를 포함합니다. 특히 공공부문은 어항 속 물고기처럼 언론의 끊임없는 감시와 야당의 비판에 노출되어 있어서, 다른 기관의 성공 사례를 모방하려는 경향이 강합니다. 또한 알고리즘이 공공 결정을 내리기 위해 데이터를 사용하는 것에 대한 시민들의 인식이 공공 가치 숙의에서 매우 중요한 수요 측면을 형성합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이렇게 기술, 조직, 환경의 세 가지 맥락을 모두 살펴봤는데, 저자들은 이 모든 맥락을 관통하는 글로벌 주제로 흡수 역량을 제시했습니다. 흡수 역량이 구체적으로 어떻게 작동하는 건가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 흡수 역량은 조직이 외부의 새로운 지식을 인식하고, 동화하며, 이를 실제 업무에 적용하는 능력을 뜻합니다. AI 도입 맥락에서 흡수 역량은 과거 전자정부 혁신을 통해 구축해 온 기존 인프라에 대한 강력한 경로 의존성, 기관 간 협업, 그리고 외부 기술 전문가 네트워크를 통해 발현됩니다. 기술적 역량과 데이터 중심 문화를 키우는 지식 관리 관행이 뒷받침되어야 시민의 요구와 외부 압력에 대응해 AI를 탐색할 수 있습니다. 결국 동적 역량을 통해 자원을 최적으로 재구성하고, 남들이 하니까 무작정 따라 하는 군집 행동을 피하면서, 원하는 공공 가치 결과를 명확히 도출해 내는 힘이 바로 흡수 역량입니다.</p><h3>Chapter 4. 실패 비용을 줄이는 실행 전략과 향후 과제</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 흡수 역량을 갖추고 도입 요인을 파악했다면, 이제 실제로 현장에 적용하는 실행 전략이 중요할 텐데요. 공공부문에서 AI 프로젝트를 추진할 때 기존의 전통적인 정보화 사업 방식과 어떤 점이 달라야 하나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 기존의 공공 기술 도입은 요구사항을 명확히 정하고, 시민과 소통하며, 변화 관리와 기술 교육을 진행하는 표준적인 절차를 따랐습니다. 하지만 AI는 불확실성과 위험이 크기 때문에 저자들은 두 가지 차별화된 실행 전략을 강조합니다. 바로 실험과 혁신적 조달입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 공공 행정은 실패에 따른 비판이나 시민의 신뢰 하락에 민감할 수밖에 없는데, 오히려 실험을 강조하는 이유가 무엇인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 오히려 그 실패 비용을 줄이기 위해서입니다. 대규모로 한꺼번에 시스템을 도입했다가 실패하면 시민들의 신뢰가 치명적으로 훼손될 수 있습니다. 그래서 현재 정부 내 대부분의 기계학습 프로젝트는 파일럿 형태로 진행되고 있습니다. 혁신 랩 같은 공간이 늘어나는 것도 새로운 기술 적용을 미리 시험해 보려는 흐름입니다. 작은 성공을 통해 조직이 성숙해지고 역량을 쌓은 뒤에야 비로소 대규모 AI 과제에 도전할 수 있다는 것입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 작은 실험을 반복하려면 필요한 기술이나 장비를 사들이는 조달 방식도 바뀌어야 할 것 같습니다. 정부의 기존 입찰 방식으로는 이런 유연한 실험이 어렵지 않나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 이미 검증된 기술을 도입할 때처럼 방대한 제안요청서와 까다로운 입찰 평가 절차를 거치는 표준 조달 방식은 AI 실험에 적합하지 않습니다. 대신 단계적으로 하드웨어와 소프트웨어를 확보하며 반복적인 개발 주기를 가져가는 애자일 조달 방식이 필요합니다. 처음부터 세부적인 해결책 명세를 완벽하게 짜기보다, 해결해야 할 문제를 명확히 정의하고 산업계의 전문성을 조기에 끌어들이는 데 초점을 맞추는 전략입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 기술을 유연하게 들여오는 것만큼이나, 그 기술을 실제로 마주하는 시민들과 내부 직원들의 반발을 줄이는 것도 큰 과제일 텐데요. 문헌에서는 어떤 해법을 제시하고 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 저자들이 핵심으로 꼽는 또 하나의 전략은 협업과 공동 창조입니다. 먼저 시민들과 함께 AI 솔루션을 설계하면 다양한 관점을 반영해 문제를 더 정확히 정의할 수 있고, 결과적으로 AI의 결정에 대한 시민의 긍정적 인식과 수용성이 높아집니다. 내부 직원들과의 협업 역시 중요합니다. 서비스 설계 과정에 직원들이 직접 참여하면 AI가 내 일자리를 빼앗을 것이라는 불안을 덜 수 있고, 조직 내부의 실제 활용도와 도입률도 함께 올라갑니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 부처 간의 칸막이나 데이터 공유에 대한 저항도 앞서 큰 장애물로 꼽혔는데, 실행 단계에서는 어떻게 조율해야 할까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 정부 부처 간에 협업하고 데이터를 공유해야 더 나은 모델을 만들 수 있습니다. 또한 공공 행정은 기술 전문성이 부족한 경우가 많아 민간 기술 기업과의 협업도 필수적입니다. 다만 이렇게 부처 간, 민관 간 협업이 늘어나면 복잡성도 커지기 때문에 강력한 프로젝트 관리 문화가 뒷받침되어야 합니다. 데이터 공유에 대한 관성이나 현상 유지 편향, 그리고 노조의 저항을 관리하는 체계적인 조율 역량이 요구되는 것입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이렇게 실행 전략까지 살펴봤는데, 이번 리뷰에 포함된 73편의 논문을 전체적으로 조망했을 때 현재 공공부문 AI 연구가 가진 한계나 공백도 뚜렷하게 드러났을 것 같습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 연구 방법론의 불균형이 매우 심각한 수준입니다. 전체 73편 중 개념적 연구나 문헌 리뷰가 58퍼센트인 42편에 달합니다. 질적 연구가 29퍼센트인 21편, 혼합 방법 연구가 4퍼센트인 3편이었고, 정량적 연구와 개념 모델 검증 연구는 단 7편, 전체의 10퍼센트에 불과했습니다. 게다가 전체 논문의 85퍼센트가 2019년 이후에 발표되었을 정도로 논의가 시작된 지 얼마 되지 않았습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이론적 논의는 무성하지만 실제 현장에서 데이터를 통해 검증된 실증 연구는 턱없이 부족하다는 뜻이네요. 앞으로의 연구는 어떤 방향으로 나아가야 할까요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 저자들은 거시적인 수준의 윤리 원칙을 선언하는 데 그치지 말고, AI의 도입과 실행, 그리고 확산이라는 전체 혁신 생애주기에 걸쳐 실증적인 이론 검증으로 나아가야 한다고 제언합니다. 특히 공공 가치 창출이라는 목표 아래 공정성, 투명성, 프라이버시, 인권 같은 가치가 현장에서 어떻게 충돌하고 조율되는지 구체적인 데이터를 바탕으로 규명하는 것이 시급한 과제입니다.</p><h3>클로징</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 로히트 마단과 모나 아쇼크의 체계적 문헌 리뷰를 통해 공공 행정의 AI 도입을 둘러싼 맥락과 긴장을 깊이 있게 짚어봤습니다. 마지막으로 이 연구가 남기는 핵심 메시지를 정리해 주시죠.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 공공부문의 AI 도입은 단순히 첨단 기술을 들여놓는 문제가 아닙니다. 조직 내부의 관성을 극복하고 기존 전자정부 자산을 재구성하는 동적 역량과 흡수 역량이 성패를 좌우합니다. 혁신 랩을 통한 점진적 파일럿 실험과 애자일 조달로 실패 비용을 줄이고, 시민과의 공동 창조 및 부처 간 데이터 공유로 수용성을 높여야 합니다. 무엇보다 향후 연구는 선언적 윤리를 넘어 도입과 확산의 전 과정에서 상충하는 공공 가치를 실증적으로 조율하는 방향으로 나아가야 할 것입니다.</p></div></details>
+      </main>
+    </article>
+  </div>
+
+  <script>
+(function(){
+  var modeBtn = document.getElementById('color-mode-btn');
+  if (modeBtn) {
+    modeBtn.addEventListener('click', function(){
+      var root = document.documentElement;
+      var current = root.getAttribute('data-color-mode');
+      var isDark = current ? current === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var next = isDark ? 'light' : 'dark';
+      root.setAttribute('data-color-mode', next);
+      try { localStorage.setItem('briefing-color-mode', next); } catch (e) {}
+    });
+  }
+  document.querySelectorAll('[data-copy-rss]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var url = btn.getAttribute('data-copy-rss');
+      if (!url || !navigator.clipboard) return;
+      var orig = btn.textContent;
+      navigator.clipboard.writeText(url).then(function(){
+        btn.textContent = 'RSS 주소 복사됨';
+        setTimeout(function(){ btn.textContent = orig; }, 1800);
+      });
+    });
+  });
+  document.querySelectorAll('[data-speed]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var rate = parseFloat(btn.getAttribute('data-speed') || '1');
+      var container = btn.closest('.audio-deck') || document;
+      var audio = container.querySelector('audio');
+      if (audio) audio.playbackRate = rate;
+      container.querySelectorAll('[data-speed]').forEach(function(b){
+        b.classList.toggle('active', b === btn);
+      });
+    });
+  });
+})();
+</script>
+  <script>
+  (function(){
+    var bar = document.getElementById('reading-progress');
+    window.addEventListener('scroll', function(){
+      if (!bar) return;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - doc.clientHeight;
+      bar.style.width = max > 0 ? Math.min(100, (doc.scrollTop / max) * 100) + '%' : '0%';
+    }, { passive: true });
+
+    var tocList = document.getElementById('toc-list');
+    var mainEl = document.getElementById('article-main');
+    if (tocList && mainEl) {
+      var secs = Array.prototype.slice.call(mainEl.querySelectorAll('section, details.transcript'));
+      var links = [];
+      secs.forEach(function(sec, idx){
+        if (!sec.id) sec.id = 'auto-sec-' + (idx + 1);
+        var label = sec.getAttribute('data-toc');
+        if (!label) {
+          var h = sec.querySelector('h2, summary');
+          label = h ? h.textContent.replace(/^[^가-힣a-zA-Z0-9]+/, '').trim() : ('섹션 ' + (idx + 1));
+        }
+        if (label.length > 22) label = label.slice(0, 22) + '…';
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.className = 'toc-link';
+        a.href = '#' + sec.id;
+        a.textContent = label;
+        li.appendChild(a);
+        tocList.appendChild(li);
+        links.push({ sec: sec, link: a });
+      });
+
+      if ('IntersectionObserver' in window && links.length) {
+        var obs = new IntersectionObserver(function(entries){
+          entries.forEach(function(entry){
+            if (entry.isIntersecting) {
+              links.forEach(function(item){
+                item.link.classList.toggle('active', item.sec === entry.target);
+              });
+            }
+          });
+        }, { rootMargin: '-15% 0px -72% 0px' });
+        links.forEach(function(item){ obs.observe(item.sec); });
+      }
+    }
+
+    var tf = document.getElementById('transcript-search');
+    if (tf) {
+      tf.addEventListener('input', function(){
+        var q = tf.value.trim().toLowerCase();
+        document.querySelectorAll('.transcript-body .turn').forEach(function(p){
+          p.classList.toggle('hidden', Boolean(q) && p.textContent.toLowerCase().indexOf(q) === -1);
+        });
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

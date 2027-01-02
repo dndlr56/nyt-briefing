@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[인문·철학·역사·제도] 법적 확률주의: 재판 증거 평가와 확률론적 추론의 구조 | 2026.12.11 — Deep Dive Knowledge Briefing</title>
+  <link rel="alternate" type="application/rss+xml" title="Deep Dive Knowledge Briefing" href="../feed.xml" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" />
+  <script>
+(function(){
+  try {
+    var saved = localStorage.getItem('briefing-color-mode');
+    if (saved === 'dark' || saved === 'light') {
+      document.documentElement.setAttribute('data-color-mode', saved);
+    }
+  } catch (e) {}
+})();
+</script>
+  <style>
+    
+    :root {
+      --surface-page: #F5F7FA;
+      --surface-sheet: #FFFFFF;
+      --surface-subtle: #EDF1F6;
+      --ink-primary: #0F172A;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --accent: #1E40AF;
+      --accent-hover: #1E3A8A;
+      --accent-soft: #EBF2FF;
+      --speaker-alt: #0F766E;
+      --border: #D8E0EA;
+      --border-strong: #BAC6D6;
+      --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --font-serif: "Noto Serif KR", Georgia, serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) {
+        --surface-page: #0B1018;
+        --surface-sheet: #121A26;
+        --surface-subtle: #1A2434;
+        --ink-primary: #E6EDF6;
+        --ink-secondary: #B4C2D4;
+        --ink-muted: #7C8FA6;
+        --accent: #7FB3FF;
+        --accent-hover: #A5C8FF;
+        --accent-soft: #172742;
+        --speaker-alt: #5EEAD4;
+        --border: #233044;
+        --border-strong: #33455F;
+      }
+    }
+    :root[data-color-mode="dark"] {
+      --surface-page: #0B1018;
+      --surface-sheet: #121A26;
+      --surface-subtle: #1A2434;
+      --ink-primary: #E6EDF6;
+      --ink-secondary: #B4C2D4;
+      --ink-muted: #7C8FA6;
+      --accent: #7FB3FF;
+      --accent-hover: #A5C8FF;
+      --accent-soft: #172742;
+      --speaker-alt: #5EEAD4;
+      --border: #233044;
+      --border-strong: #33455F;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      line-height: 1.78;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); text-decoration: underline; }
+    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .masthead {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .masthead-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .channel-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface-subtle);
+      padding: 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .channel-tab {
+      padding: 0.38rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-decoration: none;
+    }
+    .channel-tab:hover { color: var(--ink-primary); text-decoration: none; }
+    .channel-tab.active {
+      background: var(--surface-sheet);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .masthead-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.36rem 0.72rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tool-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      background: transparent; z-index: 40; pointer-events: none;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; background: var(--accent);
+      transition: width 80ms linear;
+    }
+    .reader-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.25rem;
+    }
+    @media (min-width: 1040px) {
+      .reader-shell {
+        grid-template-columns: 210px minmax(0, 740px);
+        justify-content: space-between;
+        align-items: start;
+      }
+    }
+    .toc-rail {
+      display: none;
+    }
+    @media (min-width: 1040px) {
+      .toc-rail {
+        display: block;
+        position: sticky;
+        top: 1.5rem;
+        padding-right: 0.75rem;
+        border-right: 1px solid var(--border);
+      }
+    }
+    .toc-heading {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin: 0 0 0.65rem;
+    }
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .toc-link {
+      display: block;
+      font-size: 0.83rem;
+      line-height: 1.4;
+      color: var(--ink-muted);
+      padding: 0.25rem 0.45rem;
+      border-radius: 5px;
+      text-decoration: none;
+    }
+    .toc-link:hover { color: var(--ink-primary); text-decoration: none; background: var(--surface-subtle); }
+    .toc-link.active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .paper-sheet {
+      background: var(--surface-sheet);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.25rem 2.25rem 2.75rem;
+    }
+    @media (max-width: 640px) {
+      .paper-sheet { padding: 1.4rem 1.15rem 2rem; border-radius: 10px; }
+    }
+    .date-meta {
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      margin-bottom: 0.55rem;
+    }
+    h1 {
+      font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+      line-height: 1.32;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.9rem;
+      color: var(--ink-primary);
+    }
+    .meta-tags, .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0.75rem 0 0.9rem;
+    }
+    .tag, .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.22rem 0.62rem;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+    .tag.primary, .badge:first-child {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+    .tag.muted, .badge.outline {
+      background: transparent;
+      color: var(--ink-muted);
+    }
+    .wos-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.1rem 0.44rem;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      vertical-align: middle;
+    }
+    .subtitle {
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      line-height: 1.7;
+      color: var(--ink-secondary);
+      margin: 0.6rem 0 1.4rem;
+    }
+    .audio-deck {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.05rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+    .audio-deck-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .audio-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+    .speed-group { display: inline-flex; gap: 0.25rem; }
+    .speed-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-sheet);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.18rem 0.48rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .speed-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-mode="light"]) .speed-btn.active { color: #0B1018; }
+    }
+    :root[data-color-mode="dark"] .speed-btn.active { color: #0B1018; }
+    audio { width: 100%; height: 38px; display: block; }
+    main { max-width: 68ch; }
+    .tldr-box {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 1.05rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0 2rem;
+    }
+    .tldr-box h2 {
+      margin: 0 0 0.55rem;
+      padding: 0;
+      border: none;
+      font-size: 1.02rem;
+      color: var(--accent);
+    }
+    .tldr-box ul { margin: 0; padding-left: 1.2rem; }
+    .tldr-box li { margin-bottom: 0.4rem; }
+    .tldr-box li:last-child { margin-bottom: 0; }
+    section { margin: 2.15rem 0; scroll-margin-top: 1.2rem; }
+    section > h2 {
+      font-size: 1.2rem;
+      letter-spacing: -0.015em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+      margin: 0 0 0.95rem;
+      color: var(--ink-primary);
+    }
+    section p { margin: 0 0 0.9rem; color: var(--ink-primary); }
+    section p:last-child { margin-bottom: 0; }
+    .body-sec {
+      margin: 1.4rem 0;
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--border);
+    }
+    .body-sec h3 {
+      font-size: 1.04rem;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .sec-idx { color: var(--accent); margin-right: 0.2rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    .analysis-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: 2px solid var(--border-strong);
+    }
+    .analysis-table th, .analysis-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 0.85rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .analysis-table thead th {
+      background: var(--surface-subtle);
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .analysis-table tbody th {
+      width: 27%;
+      font-weight: 600;
+      color: var(--ink-primary);
+      background: transparent;
+    }
+    .quote-block {
+      background: var(--surface-subtle);
+      border-left: 3px solid var(--border-strong);
+      margin: 1.1rem 0;
+      padding: 1rem 1.2rem;
+      border-radius: 0 8px 8px 0;
+    }
+    .quote-en {
+      font-family: var(--font-serif);
+      font-size: 0.96rem;
+      line-height: 1.68;
+      margin: 0 0 0.5rem;
+      color: var(--ink-primary);
+    }
+    .quote-kr {
+      font-size: 0.94rem;
+      margin: 0 0 0.4rem;
+      color: var(--ink-secondary);
+    }
+    .quote-block footer {
+      font-size: 0.81rem;
+      color: var(--ink-muted);
+    }
+    .chapter-list, .source-list { padding-left: 1.25rem; }
+    .chapter-list li, .source-list li { margin-bottom: 0.45rem; }
+    .src-venue, .sep { color: var(--ink-muted); }
+    .usage-meta {
+      margin-top: 2rem;
+      padding-top: 0.9rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+    .transcript {
+      margin-top: 2.5rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+    .transcript summary {
+      cursor: pointer;
+      padding: 0.95rem 1.15rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--ink-primary);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .transcript summary::-webkit-details-marker { display: none; }
+    .transcript summary::after {
+      content: "펼치기";
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .transcript[open] summary::after { content: "접기"; }
+    .transcript-body {
+      padding: 0.25rem 1.2rem 1.35rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-sheet);
+    }
+    .transcript-filter {
+      width: 100%;
+      margin: 0.9rem 0 1rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-page);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    .cast-box {
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin: 0.85rem 0 1.2rem;
+      font-size: 0.88rem;
+    }
+    .cast-reason { color: var(--ink-muted); font-size: 0.83rem; margin-top: 0.2rem; }
+    .transcript-body h3 {
+      font-size: 1rem;
+      margin: 1.4rem 0 0.6rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .turn { margin: 0.7rem 0; line-height: 1.74; font-size: 0.94rem; }
+    .turn.hidden { display: none; }
+    .speaker {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-right: 0.4rem;
+    }
+    .speaker.s2 { color: var(--speaker-alt); }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="reading-progress"></div></div>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <nav class="channel-tabs" aria-label="브리핑 채널 전환">
+        <a class="channel-tab" href="../../index.html">글로벌 모닝 뉴스</a>
+        <a class="channel-tab active" href="../index.html">Deep Dive 심층 연구</a>
+      </nav>
+      <div class="masthead-tools">
+        <button type="button" class="tool-btn" data-copy-rss="https://dndlr56.github.io/nyt-briefing/deep/feed.xml">RSS 주소 복사</button>
+        <button type="button" class="tool-btn" id="color-mode-btn">화면 테마 전환</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="reader-shell">
+    <aside class="toc-rail" aria-label="문서 목차">
+      <a class="back-link" href="../index.html">아카이브 목록으로</a>
+      <p class="toc-heading">문서 구성</p>
+      <ul class="toc-list" id="toc-list"></ul>
+    </aside>
+
+    <article class="paper-sheet">
+      <header>
+        <div class="date-meta">2026년 12월 11일 (Fri) KST</div>
+        <h1>법적 확률주의: 재판 증거 평가와 확률론적 추론의 구조</h1>
+      </header>
+      <div class="audio-deck">
+          <div class="audio-deck-top">
+            <span class="audio-title">오디오 브리핑 / 2인 대화 (지수(진행), 현수(해설)) (00:26:25)</span>
+            <div class="speed-group" role="group" aria-label="재생 배속">
+              <button type="button" class="speed-btn active" data-speed="1">1.0x</button>
+              <button type="button" class="speed-btn" data-speed="1.25">1.25x</button>
+              <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
+              <button type="button" class="speed-btn" data-speed="1.75">1.75x</button>
+            </div>
+          </div>
+          <audio controls preload="metadata" src="../episodes/deep_dive_2026-12-11_humanities_society_200447.mp3"></audio>
+        </div>
+      <main id="article-main">
+        <div class="meta-tags">
+  <span class="tag primary">🏛️ 인문·철학·역사·제도</span>
+  <span class="tag">법철학·인식론·증거법</span>
+  <span class="tag muted">1편 심층 분석</span>
+</div>
+<p class="subtitle">형사·민사 재판에서 확률 공리와 베이즈 정리, 우도비가 증거의 증명력을 측정하고 법정의 추론 오류를 교정하는 원리와 한계</p>
+
+
+<section id="sec-tldr" class="tldr-box" data-toc="핵심 요약">
+  <h2>핵심 요약</h2>
+  <ul><li>법적 확률주의는 재판의 증거 평가와 의사결정 과정을 확률론으로 분석하며, 과거 사건에 대한 진술의 확률을 객관적 빈도가 아닌 증거 기반의 믿음의 정도로 해석해 비반복적 개별 행위에도 적용한다.</li><li>1968년 콜린스 판결과 2000년 샐리 클라크 판결은 사건 간 독립성을 부당하게 가정해 결합 확률을 각각 1,200만 분의 1과 7,300만 분의 1로 왜곡하고, 조건부 확률의 방향을 혼동하는 검사 오류를 범한 대표적 사례다.</li><li>증거의 증명력은 사후 확률 자체가 아니라 베이즈 갱신 인자나 경쟁 가설 간 우도비로 측정해야 하며, 출처·행위·범죄 수준 가설을 엄격히 구분해야 DNA 일치 같은 물적 증거의 비약을 막을 수 있다.</li><li>데이터베이스 검색으로 용의자를 특정하는 콜드 히트 DNA 일치에서 무작위 일치 확률에 데이터베이스 크기(푸켓 사건의 33만 8,000명)를 곱해 증명력을 낮춰야 한다는 주장은 다중 검정과 개별 가설 배제를 혼동한 오류다.</li></ul>
+</section>
+
+<section id="sec-1" data-toc="1. 사안의 배경 및 핵심 쟁점">
+  <h2>1. 사안의 배경 및 핵심 쟁점</h2>
+  <p>재판에서 서로 엇갈리는 DNA 일치 증거와 알리바이 증언을 어떻게 결합하고, &#x27;합리적 의심 없는 증명&#x27;이라는 판결 기준을 어떻게 가늠할 것인가는 증거법의 핵심 난제다. 18세기 베르누이의 초기 확률론에서 기원해 20세기 후반 법경제학 운동 및 DNA 지문 감식 도입과 함께 자리 잡은 법적 확률주의는, 확률론과 의사결정 이론을 통해 사실인정자의 증거 평가와 판결 구조를 정식화하는 연구 프로그램이다.</p><p>그러나 트라이브(1971)를 비롯한 법학자와 철학자들은 법적 책임의 수치화 난점, 재판의 비인간화, 그리고 높은 유죄 확률에도 판결이 정당화되지 않는 &#x27;순수 통계적 증거의 역설&#x27;을 들어 강한 비판을 제기해 왔다. 본 문헌은 이러한 논쟁 속에서 확률의 기초 공리와 베이즈 정리가 법정 추론의 오류를 어떻게 식별·교정하며, 증거의 증명력을 어떤 척도로 측정해야 하는지 체계적으로 검토한다.</p>
+</section>
+
+<section id="sec-2" data-toc="2. 관련 법리 및 판단 기준">
+  <h2>2. 관련 법리 및 판단 기준</h2>
+  <p>본 문헌은 비음성, 정규성, 가법성의 세 가지 표준 확률 공리와 조건부 확률 정의를 이론적 출발점으로 삼아, 재판 쟁점에 부여되는 확률을 &#x27;증거 기반 믿음의 정도&#x27;로 해석한다. 사전 확률의 자의성을 둘러싼 우려에 대해서는 경험적 빈도나 상식·경험을 반영하되, 단일 수치를 합의하기 어려울 때 확률 구간을 검토하는 민감도 분석을 대안으로 제시한다.</p><p>논거 검증을 위해 콜린스 사건(People v. Collins, 1968), 샐리 클라크 사건(R. v. Clark, 2000), 보이드 친자 확인 사건(State v. Boyd, 1983), 푸켓 콜드 히트 사건(2008) 등 영미 주요 판례와 법과학 통계를 수리적으로 재구성한다. 이를 통해 독립성 오류·검사 오류·기저율 오류·변호인 오류·기대값 오류의 작동 메커니즘을 해부하고, 베이즈 갱신 인자와 우도비, 섬 문제 공식의 판별력을 비교 분석한다.</p>
+</section>
+
+<section id="sec-3" data-toc="3. 핵심 논거 및 사안 포섭">
+  <h2>3. 핵심 논거 및 사안 포섭</h2>
+  <div class='body-sec'><h3><span class='sec-idx'>1.</span> 믿음의 정도 해석과 민감도 분석을 통한 확률 부여</h3><p>표준 확률론은 확률이 0 이상이라는 비음성, 논리적 항진명제의 확률이 1이라는 정규성, 양립 불가능한 두 명제의 선언 확률은 각 확률의 합이라는 가법성 공리로 구성된다. 법적 확률주의자들은 과거에 실제로 일어났거나 일어나지 않은 사건의 객관적 확률이 1 또는 0이라는 반론을 피하고 비반복적인 개인의 행위에 확률을 적용하기 위해, 재판 진술의 확률을 &#x27;증거 기반 믿음의 정도&#x27;로 해석한다.</p><p>경험적 빈도가 없는 경우에도 상식과 경험을 동원할 수 있으며, 1983년 미네소타 주 보이드 친자 확인 사건(State v. Boyd)은 정확한 사전 확률 없이 구간으로 판단하는 민감도 분석의 위력을 보여준다. 전문가는 무작위 남성이 일치할 확률을 1,121분의 1로 증언했는데, 피고가 친부일 사전 확률을 보수적으로 0.01로만 잡아도 베이즈 정리에 따른 사후 확률은 약 0.92에 달하며, 민감도 분석 결과 사전 확률이 약 0.008만 넘으면 사후 확률이 0.90을 상회해 민사 소송의 우월한 증거 기준을 충분히 충족한다.</p></div><div class='body-sec'><h3><span class='sec-idx'>2.</span> 법정의 4대 확률 오류: 독립성 가정과 검사·기저율·변호인 오류</h3><p>1968년 캘리포니아 대법원 콜린스 판결과 2000년 영국 샐리 클라크 판결은 상관관계가 있는 사건을 독립 사건으로 간주해 결합 확률을 곱한 대표적 오심 사례다. 콜린스 사건에서는 수염·콧수염·금발·포니테일 등 6가지 특징의 확률을 임의로 곱해 1,200만 분의 1을 산출했고, 클라크 사건에서는 영아돌연사증후군(SIDS) 확률 8,543분의 1을 단순 제곱해 7,300만 분의 1이라는 수치를 제시했으나 유전적·환경적 요인 때문에 두 사망은 독립이 아니었다.</p><p>조건부 확률의 방향을 혼동하는 검사 오류는 범인이 아닐 때 우연히 일치할 확률 Pr(일치|~출처) 5%를 일치했을 때 범인이 아닐 확률 Pr(~출처|일치) 5%로 오인해 유죄 확률을 95%로 과장한다. 반면 기저율 오류를 피하려 사전 확률 Pr(출처)=0.01을 반영하면 사후 확률은 약 0.17로 급감하지만, 반대로 마을 인구 1만 명 중 5%인 500명이 일치하므로 유죄 확률이 0.2%(500분의 1)에 불과해 무가치한 증거라고 주장하는 것은 수사 대상 축소나 1만 분의 1에서 500분의 1로의 확률 상승을 무시한 변호인 오류다.</p></div><div class='body-sec'><h3><span class='sec-idx'>3.</span> 베이즈 정리의 오즈 형식과 가설 수준의 3단계 구분</h3><p>전체 확률의 법칙을 계산해야 하는 일반 베이즈 정리보다 실용적인 오즈 형식은 &#x27;사후 오즈 = 우도비 × 사전 오즈&#x27;로 표현되며, 두 경쟁 가설 하에서 동일한 증거가 관측될 확률의 비를 비교한다. 샐리 클라크 사건에서 두 아기가 자연사할 가설과 어머니가 살해할 가설 모두 두 아이의 사망이라는 증거를 똑같이 예측하므로 우도비는 1이며, 영국 연간 출생아 100만 명 중 모친 살해 100건(1만 분의 1)을 제곱한 사전 확률 1억 분의 1과 7,300만 분의 1을 비교하면 사전 오즈 및 사후 오즈는 0.73이 되어 자연사 가설이 살해 가설보다 1.37배 더 유력해진다.</p><p>한편 증거 평가에서는 범죄 수준(&#x27;갑은 살인죄 유죄다&#x27;), 행위 수준(&#x27;갑이 피해자를 찔렀다&#x27;), 출처 수준(&#x27;현장 혈흔은 갑의 것이다&#x27;) 가설을 엄격히 구별해야 한다. 무작위 일치 확률이 1억 분의 1 이하로 낮더라도 이는 출처 수준에만 해당할 뿐, 피고인이 현장에 방문해 피해자와 접촉했는지(행위 수준)나 범죄를 저질렀는지(범죄 수준)를 직접 입증하지 못하므로 이를 곧바로 Pr(일치|무죄)와 등치시켜서는 안 된다.</p></div><div class='body-sec'><h3><span class='sec-idx'>4.</span> 증거의 증명력 측정: 베이즈 갱신 인자와 우도비의 대비</h3><p>사후 확률 자체가 높지 않더라도(예: 사전 확률 0.001에서 사후 확률 0.35로 상승) 증거가 가설 확률을 크게 끌어올렸다면 그 증거의 증명력(강도)은 매우 크다. 증거의 절대적 지지도를 측정하는 베이즈 갱신 인자 Pr(E|H)/Pr(E)가 1보다 크면 사후 확률이 상승하고, 두 경쟁 가설을 대비하는 우도비 Pr(E|H)/Pr(E|H&#x27;)가 1보다 크면 증거가 대립 가설 H&#x27;보다 H를 더 강하게 지지함을 뜻한다.</p><p>단순히 대립 가설 하에서의 증거 확률 Pr(E|H&#x27;)가 낮다는 이유만으로 유죄의 강한 증거라고 단정해서는 안 된다. 트릭스와 버클턴(2004)이 든 아동 학대 사례처럼 학대받지 않은 아동 중 특정 흔들기 행동을 보일 확률이 3%라 하더라도 학대받은 아동에게서 그 행동이 나타날 확률 역시 3%라면 우도비는 1이 되어 증거 가치가 전혀 없으며, 법적 의사결정자에게 이러한 우도비와 지지 강도를 오해 없이 전달할 최적의 표현 형식은 아직 확립되지 않았다(Morrison et al. 2025).</p></div><div class='body-sec'><h3><span class='sec-idx'>5.</span> 콜드 히트 DNA 일치의 증명력 논쟁과 섬 문제 공식</h3><p>다른 수사 단서 없이 DNA 데이터베이스 검색만으로 용의자를 찾아낸 &#x27;콜드 히트&#x27; 사건에서는 데이터베이스 크기로 증명력을 보정해야 하는지를 두고 논쟁이 벌어졌다. 2008년 푸켓 사건에서 33만 8,000명의 데이터베이스를 검색해 백인 남성 중 110만 분의 1 빈도의 유전자형 일치가 나오자, 변호인 측 전문가 발로우는 1996년 NRC II 보고서 권고에 따라 두 수를 곱한 &#x27;데이터베이스 일치 확률&#x27; 약 3분의 1을 제시하며 증거 가치가 미약하다고 반박했다.</p><p>그러나 도넬리와 프리드먼(1999), 볼딩(2002, 2005)은 데이터베이스 내 각 인물은 각기 다른 개별 가설로서 단 한 번씩만 검증되어 불일치 시 배제되므로 동일 가설을 반복 검증하는 다중 가설 검정과 다르다고 반박했으며, 케이(2025)는 무작위 일치 확률을 데이터베이스 크기로 부풀릴 필요가 없다는 것이 최근 학계의 합의라고 정리한다. 오히려 섬 문제 문헌에 기반한 우도비 공식 V = [Pr(M|Hp,D)/Pr(M|Hd,D)] × [Pr(D|Hp)/Pr(D|Hd)]를 적용하면, 일치 사실(M)뿐 아니라 데이터베이스 내 다른 모든 이가 배제되었다는 사실(D)까지 함께 반영하여 정합적인 증명력을 산출할 수 있다.</p></div>
+</section>
+
+<section id="sec-4" data-toc="4. 쟁점·판단 구조 요약표">
+  <h2>4. 쟁점·판단 구조 요약표</h2>
+  <div class="table-wrap">
+    <table class="analysis-table">
+      <thead><tr><th scope="col">항목</th><th scope="col">원문 핵심 내용</th></tr></thead>
+      <tbody><tr><th scope='row'>독립성 오류 (콜린스·클라크 판결)</th><td>상관관계가 있는 사건의 확률을 독립 가정 하에 곱해 결합 확률을 각각 1,200만 분의 1, 7,300만 분의 1로 왜곡한 오류</td></tr><tr><th scope='row'>검사 오류 (전치 오류)</th><td>범인이 아닐 때 일치할 확률 Pr(일치|~출처)=5%를 일치 시 범인이 아닐 확률 Pr(~출처|일치)=5%와 혼동해 유죄 확률을 95%로 과장</td></tr><tr><th scope='row'>기저율 오류 vs 변호인 오류</th><td>사전 확률(0.01)을 무시해 사후 확률(0.17)을 놓치는 것이 기저율 오류, 전체 인구 1만 명 중 500명 일치를 들어 0.2%로 치부하며 확률 상승(1/10,000→1/500)을 무시하는 것이 변호인 오류</td></tr><tr><th scope='row'>민감도 분석 (보이드 사건)</th><td>무작위 일치 확률 1/1,121에서 단일 사전 확률을 정하는 대신 사전 확률 0.008 이상이면 사후 확률이 0.90을 넘는 구간 강건성을 검증</td></tr><tr><th scope='row'>가설의 3단계 구분</th><td>출처 수준(혈흔 일치)과 행위 수준(가해 행위), 범죄 수준(유죄 여부) 가설을 구분해야 무작위 일치 확률의 부당한 비약을 차단 가능</td></tr><tr><th scope='row'>우도비와 아동 흔들기 사례</th><td>비학대 아동(3%)과 학대 아동(3%) 모두 행동 비율이 같으면 우도비가 1이므로, 한쪽 확률 Pr(E|~H)의 낮음만으로는 증거가 될 수 없음</td></tr><tr><th scope='row'>콜드 히트 DNA와 데이터베이스 크기</th><td>푸켓 사건(DB 33만 8,000명, 빈도 1/110만)에서 단순 곱셈(~1/3)은 오류이며, 배제 정보(D)까지 포함한 섬 문제 우도비로 평가해야 타당</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="sec-5" data-toc="5. 원문 핵심 판시·문장 발췌">
+  <h2>5. 원문 핵심 판시·문장 발췌</h2>
+  <blockquote class='quote-block'><p class='quote-en'>“Most legal probabilists agree that the probabilities ascribed to statements that are disputed in a trial—such as “The defendant is the source of the crime traces” or “The defendant was at the crime scene when the crime was committed”—should be understood as evidence-based degrees of belief”</p><p class='quote-kr'>대부분의 법적 확률주의자들은 &#x27;피고인이 범죄 흔적의 출처다&#x27; 혹은 &#x27;범행 당시 피고인이 현장에 있었다&#x27;처럼 재판에서 다투어지는 진술에 부여되는 확률을 증거 기반의 믿음의 정도로 이해해야 한다는 데 동의한다.</p><footer>Stanford Encyclopedia of Philosophy, Legal Probabilism (§1.1)</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“The posterior probability of a hypothesis given the evidence should not be confused with the strength (or probative value) of the evidence in favor of the hypothesis. The strength of an item of evidence reflects its impact on the probability of the hypothesis.”</p><p class='quote-kr'>증거가 주어졌을 때 가설의 사후 확률을 그 가설을 지지하는 증거의 강도(또는 증명력)와 혼동해서는 안 된다. 증거의 강도는 가설의 확률에 미치는 영향력을 반영한다.</p><footer>Stanford Encyclopedia of Philosophy, Legal Probabilism (§2)</footer></blockquote><blockquote class='quote-block'><p class='quote-en'>“Even if the suspect is the source of the genetic material at the scene, the match does not establish that the defendant did visit the scene and came into contact with the victim, and even if they did, it does not follow that they committed the crime they were accused of.”</p><p class='quote-kr'>용의자가 현장에 남은 유전 물질의 출처라 하더라도 그 일치가 피고인이 현장을 방문해 피해자와 접촉했음을 입증하지는 않으며, 설령 접촉했다 하더라도 기소된 범죄를 저질렀다는 결론이 뒤따르지는 않는다.</p><footer>Stanford Encyclopedia of Philosophy, Legal Probabilism (§1.5)</footer></blockquote>
+</section>
+
+<section id="sec-6" data-toc="6. 반대의견·한계 및 구별 포인트">
+  <h2>6. 반대의견·한계 및 구별 포인트</h2>
+  <ul><li>오즈 형식의 사후 오즈 비율(예: 샐리 클라크 사건의 0.73)은 두 경쟁 가설이 상호 배타적이고 전체 가능성을 포괄하는 여사건 관계가 아닌 한 개별 가설의 사후 확률로 직접 변환할 수 없다.</li><li>사전 확률에 대한 정확한 단일 수치를 합의하기 어렵다는 점은 법적 확률주의의 주요 과제이며, DNA 일치 등 정량적 증거는 출처 수준 가설에만 답할 뿐 행위나 범죄 수준 가설의 확률을 직접 제공하지 못한다.</li><li>우도비나 무작위 일치 확률, 언어적 지지 강도 진술 등 증거의 강도를 법정 의사결정자에게 전달할 때 일반인의 이해를 가장 잘 돕는 최선의 제시 형식은 아직 규명되지 않았다.</li><li>수리적 계산과 별개로, 높은 유죄 확률에도 불구하고 순수 통계적 증거만으로 유죄를 선고할 수 없는 증명의 역설과 결합 문제, 준거 집단 문제가 핵심 이론적 도전으로 남아 있다.</li></ul>
+</section>
+
+<section id="sec-7" data-toc="7. 판시 결론 및 실무·법리적 함의">
+  <h2>7. 판시 결론 및 실무·법리적 함의</h2>
+  <ul><li>재판 쟁점의 확률은 빈도가 아닌 증거 기반 믿음의 정도로 해석해야 개별적이고 비반복적인 사건에 적용 가능하며, 정확한 수치를 정하기 어려울 때는 민감도 분석으로 구간별 결론을 점검해야 한다.</li><li>증거의 증명력을 판단할 때는 특정 가설 하의 증거 확률이나 사후 확률이 아니라, 두 경쟁 가설 하에서의 증거 관측 확률을 비교하는 우도비 또는 베이즈 갱신 인자를 기준으로 삼아야 한다.</li><li>과학자·수사관·변호사는 출처·행위·범죄 수준 가설의 차이를 엄격히 인식하고, 행위 수준 명제 평가를 위해 베이즈 네트워크 등의 방법론을 도입해 긴밀히 협력해야 한다.</li><li>콜드 히트 DNA 일치에서는 무작위 일치 확률에 데이터베이스 크기를 곱해 증명력을 깎지 말고, 일치 사실과 다른 인물들의 배제 정보를 함께 반영하는 우도비(섬 문제 공식)를 사용해야 한다.</li></ul>
+</section>
+
+<section id="sec-8" data-toc="8. 오디오 챕터 구성">
+  <h2>8. 오디오 챕터 구성</h2>
+  <ol class="chapter-list"><li><strong>Ch.1. 법적 확률주의의 문제의식과 믿음의 정도 해석</strong> — 상충하는 증거와 &#x27;합리적 의심 없는 증명&#x27; 기준을 확률론으로 다루는 법적 확률주의의 배경과 비판 지형을 개관합니다. 이어서 과거의 비반복적 사건에 확률을 적용하기 위해 확률을 &#x27;증거 기반 믿음의 정도&#x27;로 해석하는 원리와 보이드 친자 확인 사건의 민감도 분석을 설명합니다.</li><li><strong>Ch.2. 법정에서 반복되는 4가지 확률 추론 오류</strong> — 실제 영미 판례에서 사실인정자와 전문가가 빠진 대표적인 확률 오류 네 가지를 해부합니다. 독립성 가정이 무너진 콜린스·클라크 사건과 조건부 확률 방향이나 사전 확률의 비중을 잘못 다룬 검사·기저율·변호인 오류의 수치적 구조를 대비합니다.</li><li><strong>Ch.3. 오즈 형식의 활용과 가설 3단계 구분</strong> — 두 경쟁 가설을 직접 비교하는 베이즈 정리의 오즈 형식을 샐리 클라크 사건에 적용해 보고, 개별 사후 확률로 환산할 수 없는 경계 조건을 짚습니다. 또한 DNA 증거 해석에서 출처·행위·범죄 수준 가설을 구별해야 하는 이유를 설명합니다.</li><li><strong>Ch.4. 사후 확률이 아닌 우도비로 증거의 힘 측정하기</strong> — 사후 확률의 크기와 증거의 증명력을 구별하고, 베이즈 갱신 인자와 우도비의 차이를 정리합니다. 아울러 대립 가설 하의 낮은 확률만 보고 증거를 과대평가할 때 발생하는 오류를 아동 학대 사례로 검증합니다.</li><li><strong>Ch.5. 콜드 히트 DNA 일치 논쟁과 섬 문제 공식</strong> — 다른 단서 없이 데이터베이스 검색으로만 용의자를 찾은 푸켓 사건을 중심으로, 무작위 일치 확률에 데이터베이스 크기를 곱해야 하는지 둘러싼 논쟁을 다룹니다. 다중 검정 유비에 대한 반론과 섬 문제 우도비 공식을 통해 최신 학계의 합의를 정리합니다.</li></ol>
+</section>
+
+<section id="sec-sources" data-toc="원문 출처">
+  <h2>원문 출처</h2>
+  <ul class="source-list"><li><strong>Legal Probabilism</strong> <span class='src-venue'>(Stanford Encyclopedia of Philosophy, Thu, 10 Dec 2026 17:47:51 -0800)</span> <a href='https://plato.stanford.edu/entries/legal-probabilism/' target='_blank' rel='noopener'>원문 보기</a></li></ul>
+</section>
+
+<div class='usage-meta'><hr/><p><small><strong>📊 이번 회차 생성 리포트</strong><br/>• Gemini API (<code>gemini-decision-1, gemini-4-hydrogen, gemini-3.8-flash-tts</code>): 입력 114,510 (캐시 18,220 포함) + 출력 63,237 (추론 9,433 포함) = 총 177,747 토큰<br/>• 예상 API 비용: 무료 7회($0) + 유료 우회 7회 약 $0.2860 (약 400원 추정 · 전체 유료 환산 $0.6454)<br/>• 음성 합성(TTS): gemini_tts / <code>gemini-3.8-flash-tts</code> (<code>S1=Kore, S2=Charon</code>) · 11,564자 (무료 티어 $0 (유료 환산 $0.3594))</small></p></div>
+        <details class='transcript' id='sec-transcript' data-toc='전체 대화 대본'><summary>전체 대화 대본 (11,564자 / 64턴)</summary><div class='transcript-body'><div class='cast-box'><div><strong>진행 구성:</strong> 2인 대화 (지수(진행), 현수(해설))</div><div class='cast-reason'>단일 철학 백과사전 문헌이 제시하는 법적 확률주의의 원리, 판례 기반 오류 분석, 우도비 및 콜드 히트 논쟁을 체계적으로 문답 정리하기 위해 기본 2인 구성을 선택했습니다.</div></div><input type='search' id='transcript-search' class='transcript-filter' placeholder='대본 내 키워드 검색' aria-label='대본 내 키워드 검색' /><h3>오프닝</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 살펴볼 문헌은 스탠퍼드 철학 백과사전에 실린 라팔 우르바니악과 마르첼로 디 벨로의 법적 확률주의입니다. 재판에서 서로 충돌하는 증거들을 어떻게 결합하고, 합리적 의심 없는 증명이라는 판결 기준을 어떻게 가늠할 것인가 하는 문제를 확률론으로 풀어낸 연구 프로그램을 다루고 있습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 이 글은 먼저 법적 확률주의의 배경과 한계를 짚고, 확률의 기초 공리와 믿음의 정도 해석을 소개합니다. 이어서 실제 판례에서 반복되는 네 가지 확률 추론 오류, 오즈 형식과 가설의 3단계 구분, 우도비를 통한 증거력 측정, 그리고 콜드 히트 DNA 논쟁까지 다섯 단계로 체계적으로 정리하고 있습니다.</p><h3>Chapter 1. 법적 확률주의의 문제의식과 믿음의 정도 해석</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 법적 확률주의라는 개념이 구체적으로 어떤 문제의식에서 출발했는지부터 짚어보겠습니다. 재판은 결국 과거에 일어난 사건을 다투는 자리인데, 여기에 수학적 확률을 끌어들이는 흐름은 언제 어떻게 자리 잡았나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 법적 확률주의라는 표현 자체는 2014년 하크가 처음 썼지만, 그 뿌리는 1713년 베르누이 같은 초기 확률론자들까지 거슬러 올라갑니다. 현대에 들어서는 20세기 후반 법경제학 운동과 맞물리고, 특히 DNA 지문 감식 기술이 도입되면서 증거의 강도를 수치화하려는 시도가 본격화되었습니다. 예를 들어 살인 사건에서 DNA 일치 증거와 목격자 진술, 그리고 피고인의 알리바이 증언이 서로 엇갈릴 때 이를 어떻게 통합해 판단할 것인지, 또 유죄 판결 기준을 충족할 만큼 증거가 충분한지를 확률론과 의사결정 이론으로 분석하려는 것입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 하지만 재판이라는 인간의 판단 영역에 수학을 적용하는 데 대해서는 법학계와 철학계의 반발도 만만치 않을 것 같습니다. 실제로 어떤 비판들이 제기되었나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 1971년 로렌스 트라이브가 수학에 의한 재판이라는 표현을 쓰며 비판한 이후 논쟁이 계속되고 있습니다. 비판론자들은 누군가의 형사적, 민사적 책임 확률을 수치로 매기는 것 자체가 어렵고, 재판 과정을 비인간화하며, 실제 법정에서 증거를 평가하고 결정을 내리는 방식을 왜곡한다고 지적합니다. 또한 순수 통계적 증거의 역설처럼, 확률상 유죄 가능성이 매우 높아 보여도 그것만으로 유죄 판결을 내리는 것은 정당화되지 않는 상황들이 법적 확률주의의 큰 난제로 꼽힙니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이런 논쟁 속에서도 법적 확률주의가 도구로 삼는 표준 확률론의 기초는 무엇인가요? 법정 추론에 적용할 때 가장 핵심이 되는 개념이 궁금합니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 표준 확률론은 세 가지 공리로 이루어집니다. 어떤 명제의 확률도 0 이상이라는 비음성 공리, 논리적 항진명제의 확률은 1이라는 정규성 공리, 그리고 양립 불가능한 두 명제가 함께 성립하지 않을 때 둘 중 하나가 일어날 확률은 각 확률의 합과 같다는 가법성 공리입니다. 여기에 재판에서 가장 중요한 개념이 조건부 확률입니다. 증거 E가 주어졌을 때 가설 H가 참일 확률, 즉 조건부 확률을 통해 사실인정자는 목격자 증언이나 DNA 일치 보고 같은 증거를 바탕으로 피고인이 범행 현장에 있었을 확률을 가늠하게 됩니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 여기서 한 가지 의문이 듭니다. 동전 던지기처럼 반복할 수 있는 실험이라면 빈도로 확률을 구할 수 있겠지만, 재판에서 다루는 과거 사건은 이미 일어났거나 일어나지 않았거나 둘 중 하나잖아요. 객관적 확률이 1 아니면 0일 텐데, 어떻게 확률을 부여할 수 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그래서 대부분의 법적 확률주의자들은 재판에서 다투어지는 진술에 부여하는 확률을 객관적 빈도가 아니라 증거에 기반한 믿음의 정도로 해석합니다. 과거 사건의 실제 발생 여부는 이미 결정되어 있더라도, 현재 확보된 증거를 바탕으로 사실인정자가 그 진술을 얼마나 신뢰할 수 있는지는 정도의 차이로 나타낼 수 있기 때문입니다. 게다가 개인의 행위처럼 반복 불가능한 단일 사건에는 빈도 해석보다 믿음의 정도 해석이 훨씬 적합합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 믿음의 정도라고 하면 결국 사람마다 주관적이고 자의적으로 숫자를 정하는 것 아니냐는 우려가 나올 법도 합니다. 원문에서는 이 문제를 어떻게 해결하나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 믿음의 정도 역시 이용 가능한 증거를 성실하게 평가한 결과여야 하며, 경험적 빈도 자료가 있다면 이를 적극 반영해야 합니다. 물론 모든 사건에 정확한 수치를 매기기 어려울 때도 있습니다. 그럴 때는 딱 떨어지는 하나의 숫자 대신 타당한 범위, 즉 구간을 설정하고 그에 따라 결론이 어떻게 달라지는지 살피는 민감도 분석을 활용합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 민감도 분석이 실제 재판에서 어떻게 쓰이는지 구체적인 사례가 있다면 들어보고 싶습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 1983년 미네소타 주 대법원의 보이드 친자 확인 사건이 좋은 예입니다. 당시 전문가는 해당 아이의 유전자를 모두 가진 다른 남성을 찾으려면 무작위로 1,121명의 남성을 뽑아야 한다고 증언했습니다. 이는 무작위로 뽑힌 사람이 우연히 일치할 확률이 1,121분의 1이라는 뜻입니다. 만약 피고인이 친부일 사전 확률을 0.01로 아주 낮게 잡아도, 베이즈 정리에 따라 유전자 일치 증거를 반영하면 피고인이 친부일 사후 확률은 약 0.92까지 올라갑니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그런데 왜 하필 사전 확률을 0.01로 잡았는지 따질 수 있지 않나요? 다른 숫자를 넣으면 결과가 달라질 수도 있을 텐데요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 그 지점에서 민감도 분석이 힘을 발휘합니다. 피고인에게 가장 유리한 쪽으로 사전 확률을 다양하게 가정해 보더라도, 보이드 사건에서는 사전 확률이 0.008만 넘으면 사후 확률이 항상 0.90을 초과합니다. 어머니의 증언 등 다른 정황을 고려할 때 사전 확률이 0.008보다 높다는 것은 분명하므로, 정확한 사전 확률에 합의하지 못하더라도 민사 사건의 증명 기준인 증거의 우월을 충분히 충족한다는 결론을 내릴 수 있습니다.</p><h3>Chapter 2. 법정에서 반복되는 4가지 확률 추론 오류</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 확률론이 이렇게 정교한 도구를 제공하지만, 실제 법정에서는 전문가나 배심원이 확률 추론에서 치명적인 실수를 저지르는 경우가 적지 않다고 들었습니다. 원문에서 꼽는 대표적인 오류들은 무엇인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 원문은 법정에서 반복되는 네 가지 대표적인 오류를 해부합니다. 첫째는 두 사건이 서로 독립적이라고 함부로 가정하는 독립성 오류, 둘째는 조건부 확률의 방향을 뒤바꾸는 검사의 오류, 셋째는 사전 확률을 무시하는 기저율 오류, 넷째는 반대로 기저율에만 매몰되어 다른 증거를 무시하는 변호인의 오류입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 먼저 독립성 오류부터 살펴보죠. 두 사건이 독립이 아닌데도 확률을 그냥 곱해버려서 문제가 된 유명한 판례가 있다고요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 1964년 로스앤젤레스에서 일어난 콜린스 부부 강도 사건이 대표적입니다. 당시 검사는 수학 교수를 증인으로 불러 수염 난 흑인 남성 10분의 1, 콧수염 4분의 1, 금발 백인 여성 3분의 1, 포니테일 머리 10분의 1, 인종이 다른 커플 1,000분의 1, 노란색 컨버터블 차량 10분의 1 같은 특징들의 확률을 모두 곱해 1,200만 분의 1이라는 수치를 제시했습니다. 배심원은 이 숫자에 압도되어 유죄를 선고했지만, 1968년 캘리포니아 대법원은 이를 파기했습니다. 턱수염과 콧수염, 금발과 포니테일처럼 서로 상관관계가 있는 특징들을 독립 사건처럼 곱한 잘못을 지적한 것입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 비슷한 오류가 영국의 샐리 클라크 사건에서도 일어났다고 하는데, 여기서는 어떤 점이 문제였나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 2000년 항소심이 다룬 샐리 클라크 사건에서, 클라크의 두 아들은 각각 1996년과 1998년 생후 몇 주 만에 잇달아 사망했습니다. 법정에 선 소아과 의사 로이 메도우는 부유한 가정의 아이가 영아돌연사증후군으로 사망할 확률이 8,543분의 1이라며, 두 죽음을 독립 사건으로 보고 이를 제곱해 약 7,300만 분의 1이라는 수치를 내놓았습니다. 이 극단적으로 낮은 수치 때문에 클라크는 두 아들을 살해한 혐의로 유죄 판결을 받았습니다. 하지만 한 가정에 영아돌연사증후군을 일으키는 유전적, 환경적 요인이 공유될 수 있으므로 두 죽음은 독립이 아니었고, 결국 항소심에서 유죄가 뒤집혔습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 두 번째 오류인 검사의 오류는 조건부 확률의 방향을 헷갈리는 문제라고 하셨는데, 구체적으로 어떤 착각을 일으키나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 예를 들어 현장의 혈흔이 피고인과 일치하고, 범행과 무관한 사람이 우연히 일치할 확률이 5퍼센트라고 전문가가 증언했다고 해봅시다. 이걸 듣고 피고인이 범인이 아닐 확률이 5퍼센트이고, 따라서 범인일 확률이 95퍼센트라고 해석하면 바로 검사의 오류에 빠지는 것입니다. 5퍼센트는 피고인이 혈흔의 출처가 아닐 때 우연히 일치할 확률이지, 혈흔이 일치했을 때 피고인이 출처가 아닐 확률이 아닙니다. 앞서 본 콜린스 사건의 1,200만 분의 1 역시 무고한 커플이 그 특징과 일치할 확률일 뿐, 특징이 일치하는 커플이 무고할 확률은 아니었습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 검사의 오류를 피하고 실제로 피고인이 출처일 확률을 구하려면 어떻게 해야 하나요? 여기서 세 번째 오류인 기저율 오류가 연결될 것 같습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 베이즈 정리에 따르면 사후 확률을 구하려면 반드시 사전 확률, 즉 기저율을 반영해야 합니다. 이를 무시하는 것이 기저율 오류입니다. 방금 든 혈흔 예시에서 다른 증거가 없어 피고인이 혈흔의 출처일 사전 확률을 0.01로 보고, 출처가 맞다면 100퍼센트 일치한다고 가정해 보겠습니다. 여기에 우연히 일치할 확률 0.05를 베이즈 정리에 넣으면, 피고인이 혈흔의 출처일 사후 확률은 95퍼센트가 아니라 약 0.17, 즉 17퍼센트에 불과합니다. 사전 확률이 낮을수록 사후 확률도 그만큼 낮아지는 것입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 반대로 네 번째인 변호인의 오류는 이 기저율을 너무 과도하게 강조하다가 생기는 오류겠군요. 어떤 식의 주장을 펼칠 때 문제가 되나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 같은 예시에서 변호인이 이렇게 주장하는 경우입니다. 마을 인구가 1만 명인데 5퍼센트가 우연히 일치한다면 마을에 일치하는 사람이 500명이나 있으니, 피고인이 범인일 확률은 500분의 1, 즉 0.2퍼센트밖에 안 되므로 이 혈흔 증거는 아무 가치가 없다는 식입니다. 하지만 이 주장에는 두 가지 맹점이 있습니다. 우선 수사관이 다른 단서로 용의자를 100명으로 좁혔다면 일치 확률은 16퍼센트로 뜁니다. 설령 용의자 풀이 1만 명 전체라 하더라도, 증거가 나오기 전 1만 분의 1이었던 확률이 증거로 인해 500분의 1로 크게 올라갔으므로 이 증거를 무가치하다고 볼 수는 없습니다.</p><h3>Chapter 3. 오즈 형식의 활용과 가설 3단계 구분</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 앞서 살펴본 베이즈 정리의 기본 공식은 가능한 모든 대안 가설을 다 따져야 해서 계산이 꽤 복잡해 보입니다. 법정에서 두 가지 경쟁 가설을 직접 맞붙여서 비교하는 더 간편한 방식은 없나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 그럴 때 베이즈 정리의 오즈 형식을 사용합니다. 기본 공식에서는 증거의 전체 확률을 구하기 위해 특정 가설뿐만 아니라 그 여사건에 해당하는 모든 대안까지 고려해야 하는데요. 오즈 형식은 두 경쟁 가설의 확률 비율만 직접 비교하기 때문에 훨씬 실용적입니다. 공식으로 정리하면 사후 오즈는 우도비에 사전 오즈를 곱한 값과 같습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 사후 오즈는 우도비 곱하기 사전 오즈라는 말씀이군요. 이 공식을 앞서 이야기했던 샐리 클라크 사건에 적용해 보면 어떤 결과가 나오나요? 당시 소아과 의사는 두 아이가 모두 영아돌연사증후군으로 숨질 확률을 7300만 분의 1이라고 증언했었죠.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 오즈 형식으로 보면 두 아이가 자연사했다는 가설과 클라크가 아이들을 살해했다는 가설을 직접 비교하게 됩니다. 먼저 우도비를 살펴보면, 자연사 가설에서든 살해 가설에서든 두 아이가 모두 사망했다는 결과는 똑같이 발생하므로 우도비는 1이 됩니다. 결국 승부는 사전 오즈에서 갈리는데요. 1년에 100만 명이 태어나는 영국에서 어머니가 아이를 살해하는 사건이 100건 일어난다고 가정하면, 한 아이를 살해할 확률은 1만 분의 1이고, 독립성을 가정해 두 아이를 모두 살해할 확률은 1억 분의 1이 됩니다. 이 1억 분의 1을 자연사 확률인 7300만 분의 1과 비교하면 사전 오즈는 0.73이 나오고, 우도비 1을 곱한 사후 오즈 역시 0.73이 됩니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 사후 오즈가 0.73이라는 것은, 클라크가 아이들을 살해했을 가능성이 자연사했을 가능성보다 0.73배로 더 낮다는 뜻이네요. 반대로 말하면 자연사 가설이 살해 가설보다 약 1.37배 더 우위에 있다는 의미가 되겠습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 정확합니다. 그런데 여기서 반드시 짚고 넘어가야 할 한계가 하나 있습니다. 이 0.73이라는 사후 오즈만 가지고 클라크가 유죄일 개별 사후 확률이나 무죄일 개별 사후 확률을 곧바로 계산해 낼 수는 없다는 점입니다. 두 가설이 서로 배타적이면서 동시에 모든 가능성을 포괄하는 여사건 관계일 때만 사후 오즈를 개별 사후 확률로 환산할 수 있습니다. 하지만 살해와 자연사 외에도 두 아이가 숨질 수 있는 다른 원인들이 존재하므로, 이 경우에는 사후 오즈를 개별 가설의 사후 확률로 바꿀 수 없습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 가설을 어떻게 설정하느냐에 따라 계산의 범위와 해석이 달라진다는 점이 흥미롭습니다. DNA 일치 증거처럼 아주 정밀한 과학적 수치가 제시될 때도 가설의 수준을 엄격하게 구분해야 한다고 들었는데, 구체적으로 어떤 단계로 나뉘나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 법적 확률주의에서는 가설을 크게 출처 수준, 행위 수준, 그리고 범죄 수준이라는 세 단계로 구분합니다. 출처 수준 가설은 현장의 혈흔이나 DNA가 누구의 것인지 묻는 것이고, 행위 수준 가설은 피고인이 피해자를 찔렀는지처럼 실제로 어떤 행동이 있었는지를 다룹니다. 마지막으로 범죄 수준 가설은 피고인이 과실치사나 살인죄에 해당하는 유죄인지 여부를 직접 묻는 단계입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 DNA 감식에서 무작위 일치 확률이 1억 분의 1 정도로 극도로 낮게 나왔을 때, 이를 곧바로 피고인이 무죄일 때 DNA가 일치할 확률로 간주해 버리면 안 되겠군요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 무작위 일치 확률은 어디까지나 출처 수준 가설에 대한 수치일 뿐입니다. 설령 피고인이 현장에 남은 유전 물질의 출처가 맞다고 하더라도, 그 사실만으로 피고인이 범죄 당시에 현장을 방문해 피해자와 접촉했다거나 나아가 범죄를 저질렀다는 행위 및 범죄 수준 가설이 자동으로 증명되지는 않습니다. 최근에는 법정에서 법과학 전문가들에게 행위 수준 명제에 대한 평가를 요구하는 경우가 늘고 있어서, 베이즈 네트워크를 활용해 행위 수준 가설의 확률을 평가하는 방법론이 활발히 연구되고 있습니다. 결국 출처 수준을 넘어 행위와 범죄 수준으로 논의를 확장하려면 과학자와 수사관, 그리고 변호사 간의 긴밀한 협력이 필수적입니다.</p><h3>Chapter 4. 사후 확률이 아닌 우도비로 증거의 힘 측정하기</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 지금까지는 증거를 바탕으로 가설의 사후 확률을 구하는 과정에 초점을 맞췄습니다. 그런데 정작 어떤 증거가 얼마나 강력한 증명력을 가졌는지 따질 때는, 사후 확률의 절대적인 크기만 보고 판단하면 안 된다고 하죠?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 가설의 사후 확률과 증거의 힘은 엄연히 다른 개념입니다. 예를 들어 어떤 가설의 사전 확률이 0.001로 극도로 낮았는데, 새로운 증거를 반영하고 나니 사후 확률이 35퍼센트, 즉 0.35로 올라갔다고 해보죠. 사후 확률 0.35만 놓고 보면 그리 높은 수치가 아니지만, 0.001에서 0.35로 무려 수백 배나 뛰어올랐다는 점에서 이 증거는 해당 가설을 매우 강력하게 지지하는 셈입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 결국 증거의 힘이란 사전 확률에서 사후 확률로 얼마나 큰 폭의 변화를 이끌어냈는지를 뜻하는 거군요. 이를 공식으로 측정하는 대표적인 척도가 베이즈 갱신 인자와 우도비인데, 두 척도는 어떤 차이가 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 베이즈 갱신 인자는 특정 가설 하에서 증거가 관측될 확률을 그 증거가 일반적으로 관측될 전체 확률로 나눈 값입니다. 즉, 나머지 모든 대안 가설을 포괄하는 전체 확률과 비교하기 때문에 증거가 특정 가설을 지지하는 절대적인 척도라고 볼 수 있습니다. 반면 우도비는 두 개의 경쟁 가설을 직접 맞세워, 첫 번째 가설 하에서 증거가 나올 확률을 두 번째 가설 하에서 증거가 나올 확률로 나눈 비교 척도입니다. 우도비가 1보다 크면 첫 번째 가설을 더 강하게 지지하고, 1보다 작으면 두 번째 가설을 더 강하게 지지한다는 뜻이 됩니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그런데 법정에서는 우도비처럼 두 가설을 비교하지 않고, 어느 한쪽 가설 하에서 증거가 나타날 확률이 아주 낮다는 사실만 부각해서 증거의 힘을 과대평가하는 실수도 자주 벌어질 것 같습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 실제로 아주 흔하게 지적되는 오류입니다. 트릭스와 버클턴이 2004년에 제시한 아동 학대 사례를 보면 그 문제가 명확히 드러납니다. 이 사건에서 검사는 피해 아동이 몸을 앞뒤로 흔드는 행동을 보였는데, 학대받지 않은 아동 중에서 이런 행동을 하는 비율은 3퍼센트에 불과하다는 증거를 제출했습니다. 언뜻 듣기에는 학대받지 않은 아이에게서 3퍼센트밖에 나타나지 않는 희귀한 행동이니, 이 아이가 학대받았다는 강력한 증거처럼 보입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 하지만 우도비의 관점에서 보려면, 반대로 학대받은 아동 중에서는 몇 퍼센트가 몸을 흔드는지도 함께 따져봐야겠네요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 그렇습니다. 만약 학대받은 아동 중에서도 몸을 흔드는 비율이 똑같이 3퍼센트라면 어떻게 될까요? 비학대 가설 하에서의 확률도 0.03이고 학대 가설 하에서의 확률도 0.03이므로, 두 값을 나눈 우도비는 정확히 1이 됩니다. 우도비가 1이라는 것은 이 증거가 학대 가설과 비학대 가설 중 어느 쪽도 더 지지하지 않는다는 뜻이므로, 몸을 흔드는 행동은 학대의 증거로 쓸 수 없습니다. 이처럼 증거의 힘을 과장하지 않으려면 단일 가설 하의 확률이 아니라 반드시 우도비로 평가해야 합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 이렇게 구한 우도비나 증거의 힘을 판사나 배심원 같은 법률 의사결정자들에게 어떻게 전달하는 것이 가장 효과적인지에 대해서도 논의가 많을 것 같은데요. 학계에서는 어떤 결론을 내리고 있나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 아직 명확한 정답은 찾지 못한 상태입니다. 모리슨과 발리 등이 2025년에 발표한 연구 리뷰를 보면, 수치로 된 우도비, 무작위 일치 확률, 언어적 우도비 척도, 그리고 언어적 지지 강도 진술 등 여러 전달 형식을 비교했지만 어느 하나가 가장 뛰어나다고 결론짓지 못했습니다. 다만 연구진은 두 경쟁 가설 하에서의 증거 확률을 직접 표현하지 않는 언어적 지지 강도 진술을 수치적 우도비와 혼동해서는 안 된다는 점을 분명히 경고하고 있습니다.</p><h3>Chapter 5. 콜드 히트 DNA 일치 논쟁과 섬 문제 공식</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 우도비를 활용해 증거의 힘을 평가하는 대표적인 사례로 DNA 증거를 들 수 있을 텐데요. 다른 수사 단서가 전혀 없는 상태에서 데이터베이스 검색만으로 용의자를 찾아내는 이른바 콜드 히트 일치의 경우에는 그 증명력을 어떻게 봐야 하는지 논쟁이 치열하다고 들었습니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 그렇습니다. 보통 다른 단서가 이미 특정인을 가리키고 있을 때 DNA 일치는 기존 증거를 보강하는 역할을 합니다. 하지만 콜드 히트 사건에서는 데이터베이스 검색으로 찾은 일치 사실 자체가 사실상 유일하고 핵심적인 유죄 증거가 됩니다. 이 때문에 콜드 히트 일치의 증명력이 약화되는지 여부를 두고 학계에서 큰 논쟁이 벌어졌고, 이를 가장 잘 보여주는 사례가 2008년 존 푸켓 사건입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 푸켓 사건에서는 구체적으로 어떤 수치들이 쟁점이 되었나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 푸켓은 1972년에 발생한 성폭행 사건의 범행 현장 흔적과 관련해, 33만 8,000명의 유전자 프로필이 담긴 데이터베이스 검색을 통해 유일한 일치자로 지목되었습니다. 당시 전문가 증인은 백인 남성 집단에서 푸켓의 유전자 프로필이 무작위로 일치할 확률이 110만 분의 1에 불과하다고 증언했습니다. 겉으로 보기에는 무척 강력한 유죄 증거처럼 보입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 110만 분의 1이라면 정말 희박한 확률인데, 변호인 측에서는 이 수치를 그대로 받아들이지 않았겠군요.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 맞습니다. 변호인 측 DNA 전문가였던 비카 발로우는 콜드 히트 일치 외에는 푸켓을 지목할 다른 증거가 거의 없다는 점을 지적하며, 무작위 일치 확률인 110만 분의 1에 데이터베이스 크기인 33만 8,000을 곱해야 한다고 주장했습니다. 이렇게 계산한 데이터베이스 일치 확률은 약 3분의 1이 됩니다. 데이터베이스 안에서 누군가가 우연히 일치할 확률이 3분의 1이나 된다면, 이 일치를 강력한 증거로 볼 수 없다는 것이 변호인 측의 논리였습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 데이터베이스 크기를 곱해야 한다는 주장은 어떤 근거에서 나온 것인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 발로우는 1996년 미국 국립연구위원회 보고서, 흔히 NRC II로 불리는 보고서의 권고를 따랐습니다. 이 보고서는 데이터베이스에 등록된 무고한 사람들이 잘못 일치할 위험을 막기 위해 무작위 일치 확률에 데이터베이스 크기를 곱해야 한다고 권고했습니다. 보고서는 동전 던지기 비유를 들었는데요. 여러 개의 동전을 한 번 던져 모두 앞면이 나오면 동전이 조작되었다는 강한 증거가 되지만, 그 실험을 아주 여러 번 반복하면 언젠가 한 번은 모두 앞면이 나오기 마련이므로 이를 조작의 증거로 볼 수 없다는 것입니다. 데이터베이스 검색도 이처럼 여러 번 시도를 반복하는 것과 같다고 본 셈입니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 언뜻 들으면 꽤 그럴듯한 비유처럼 들리는데, 학계에서는 이 비유에 대해 어떤 반론을 제기했나요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 도넬리와 프리드먼 같은 학자들은 이 비유가 핵심 명제를 잘못 짚었다고 반박했습니다. 데이터베이스가 커질수록 그 안에서 누군가 한 명이라도 일치할 확률이 높아지는 것은 사실이지만, 재판에서 중요한 명제는 데이터베이스 내 최소 한 명이 일치할 확률이 아니라 재판에 넘겨진 바로 그 피고인의 프로필이 우연히 일치할 확률입니다. 다른 사람들의 프로필을 검사한다고 해서 피고인 본인이 일치할 확률이 높아지지는 않습니다. 극단적으로 전 세계 모든 사람이 데이터베이스에 등록되어 있다고 가정해 보면, 단 한 명만 일치하고 나머지가 모두 배제되었다면 이는 엄청나게 강력한 증거여야 하는데, 데이터베이스 크기를 곱하면 오히려 증명력이 턱없이 낮아지는 역설이 발생합니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 통계학에서 말하는 다중 검정 문제와 연결 짓는 시각도 있지 않나요? 같은 검정을 여러 번 하면 우연한 오류가 발생할 가능성이 커진다는 논리 말입니다.</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 네, 하지만 볼딩은 그 유비 역시 성립하지 않는다고 지적했습니다. 고전적인 다중 가설 검정은 동일한 하나의 가설을 새로운 증거에 대입해 여러 번 반복해서 시험하기 때문에 제1종 오류의 위험이 커집니다. 반면 콜드 히트 검색에서는 데이터베이스에 있는 서로 다른 개인들에 관한 수많은 가설을 각각 딱 한 번씩만 시험하고, 일치하지 않으면 즉시 배제합니다. 즉 피고인이 출처라는 가설은 딱 한 번 검증되어 살아남았고 나머지 가설들은 탈락한 것이므로 다중 검정과는 구조가 다릅니다. 케이가 2025년에 정리한 바에 따르면, 최근 학계에서는 콜드 히트 사건에서도 무작위 일치 확률에 데이터베이스 크기를 곱해 부풀릴 필요가 없다는 합의가 이루어졌습니다.</p><p class='turn'><strong class='speaker'>지수 (진행)</strong> 그렇다면 단순히 데이터베이스 크기를 곱하는 대신, 콜드 히트 일치의 증명력을 가장 원칙적으로 정확하게 계산하는 방법은 무엇인가요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 바로 섬 문제 공식으로 알려진 우도비 접근법입니다. 용의자가 흔적의 출처라는 검찰 측 가설과 출처가 아니라는 변호인 측 가설을 비교할 때, 두 가지 정보를 함께 고려합니다. 첫째는 용의자와 범죄 흔적의 DNA가 일치한다는 사실이고, 둘째는 데이터베이스 안의 다른 모든 인물들은 일치하지 않고 배제되었다는 정보입니다. 이 두 정보를 결합해 우도비를 구하면, 무작위 일치 확률의 역수에 해당하는 일치 비율과 데이터베이스 내 배제 정보를 반영한 검색 비율의 곱으로 나타나게 됩니다. 이 방식이 무작위 일치와 배제 효과를 가장 일관되게 반영하는 해법입니다.</p><h3>클로징</h3><p class='turn'><strong class='speaker'>지수 (진행)</strong> 오늘 법적 확률주의의 기초 공리부터 판례 속 추론 오류, 우도비와 콜드 히트 논쟁까지 폭넓게 짚어보았습니다. 마지막으로 원문이 전하는 핵심 제언을 정리해 주시겠어요?</p><p class='turn'><strong class='speaker s2'>현수 (해설)</strong> 원문은 먼저 재판의 쟁점처럼 반복되지 않는 과거 사건에 확률을 적용하려면 빈도가 아니라 증거 기반 믿음의 정도로 해석해야 하며, 정확한 수치를 정하기 어려울 때는 민감도 분석으로 구간별 결론을 점검해야 한다고 말합니다. 또한 증거의 증명력은 사후 확률이 아니라 두 경쟁 가설을 비교하는 우도비나 베이즈 갱신 인자로 측정해야 하며, 과학자와 수사관, 변호사는 출처·행위·범죄 수준 가설의 차이를 엄격히 구분해 협력해야 합니다. 콜드 히트 DNA 역시 데이터베이스 크기를 곱해 증명력을 깎기보다 배제 정보까지 함께 반영하는 우도비로 평가해야 한다는 것이 이 연구 프로그램이 제시하는 일관된 결론입니다.</p></div></details>
+      </main>
+    </article>
+  </div>
+
+  <script>
+(function(){
+  var modeBtn = document.getElementById('color-mode-btn');
+  if (modeBtn) {
+    modeBtn.addEventListener('click', function(){
+      var root = document.documentElement;
+      var current = root.getAttribute('data-color-mode');
+      var isDark = current ? current === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var next = isDark ? 'light' : 'dark';
+      root.setAttribute('data-color-mode', next);
+      try { localStorage.setItem('briefing-color-mode', next); } catch (e) {}
+    });
+  }
+  document.querySelectorAll('[data-copy-rss]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var url = btn.getAttribute('data-copy-rss');
+      if (!url || !navigator.clipboard) return;
+      var orig = btn.textContent;
+      navigator.clipboard.writeText(url).then(function(){
+        btn.textContent = 'RSS 주소 복사됨';
+        setTimeout(function(){ btn.textContent = orig; }, 1800);
+      });
+    });
+  });
+  document.querySelectorAll('[data-speed]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var rate = parseFloat(btn.getAttribute('data-speed') || '1');
+      var container = btn.closest('.audio-deck') || document;
+      var audio = container.querySelector('audio');
+      if (audio) audio.playbackRate = rate;
+      container.querySelectorAll('[data-speed]').forEach(function(b){
+        b.classList.toggle('active', b === btn);
+      });
+    });
+  });
+})();
+</script>
+  <script>
+  (function(){
+    var bar = document.getElementById('reading-progress');
+    window.addEventListener('scroll', function(){
+      if (!bar) return;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - doc.clientHeight;
+      bar.style.width = max > 0 ? Math.min(100, (doc.scrollTop / max) * 100) + '%' : '0%';
+    }, { passive: true });
+
+    var tocList = document.getElementById('toc-list');
+    var mainEl = document.getElementById('article-main');
+    if (tocList && mainEl) {
+      var secs = Array.prototype.slice.call(mainEl.querySelectorAll('section, details.transcript'));
+      var links = [];
+      secs.forEach(function(sec, idx){
+        if (!sec.id) sec.id = 'auto-sec-' + (idx + 1);
+        var label = sec.getAttribute('data-toc');
+        if (!label) {
+          var h = sec.querySelector('h2, summary');
+          label = h ? h.textContent.replace(/^[^가-힣a-zA-Z0-9]+/, '').trim() : ('섹션 ' + (idx + 1));
+        }
+        if (label.length > 22) label = label.slice(0, 22) + '…';
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.className = 'toc-link';
+        a.href = '#' + sec.id;
+        a.textContent = label;
+        li.appendChild(a);
+        tocList.appendChild(li);
+        links.push({ sec: sec, link: a });
+      });
+
+      if ('IntersectionObserver' in window && links.length) {
+        var obs = new IntersectionObserver(function(entries){
+          entries.forEach(function(entry){
+            if (entry.isIntersecting) {
+              links.forEach(function(item){
+                item.link.classList.toggle('active', item.sec === entry.target);
+              });
+            }
+          });
+        }, { rootMargin: '-15% 0px -72% 0px' });
+        links.forEach(function(item){ obs.observe(item.sec); });
+      }
+    }
+
+    var tf = document.getElementById('transcript-search');
+    if (tf) {
+      tf.addEventListener('input', function(){
+        var q = tf.value.trim().toLowerCase();
+        document.querySelectorAll('.transcript-body .turn').forEach(function(p){
+          p.classList.toggle('hidden', Boolean(q) && p.textContent.toLowerCase().indexOf(q) === -1);
+        });
+      });
+    }
+  })();
+  </script>
+</body>
+</html>
